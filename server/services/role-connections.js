@@ -2,6 +2,26 @@
 const policy=require('./role-policy');
 function pair(a,b){return [a,b].sort((x,y)=>x.type.localeCompare(y.type)||Number(x.id)-Number(y.id));}
 async function relationship(db,a,b){const [left,right]=pair(a,b);const [rows]=await db.execute('SELECT * FROM role_connections WHERE left_type=? AND left_id=? AND right_type=? AND right_id=?',[left.type,left.id,right.type,right.id]);return rows[0] || null;}
+async function projectRelationship(db,a,b){
+    const [rows]=await db.execute(
+        `SELECT a.opportunity_id, o.title AS opportunity_title, a.status
+         FROM applications a
+         JOIN opportunities o ON o.id = a.opportunity_id
+         WHERE a.status IN ('approved','awarded')
+           AND ((a.applicant_type=? AND a.applicant_id=? AND o.posted_by_type=? AND o.posted_by=?)
+             OR (a.applicant_type=? AND a.applicant_id=? AND o.posted_by_type=? AND o.posted_by=?))
+         ORDER BY a.applied_date DESC LIMIT 1`,
+        [a.type,Number(a.id),b.type,Number(b.id),b.type,Number(b.id),a.type,Number(a.id)]
+    );
+    return rows[0] || null;
+}
+async function canCommunicate(db,a,b){
+    if(a.type==='admin' || b.type==='admin')return true;
+    if(!policy.canConnect(a.type,b.type))return false;
+    const conn=await relationship(db,a,b);
+    if(conn && conn.status==='accepted')return true;
+    return !!(await projectRelationship(db,a,b));
+}
 async function notify(db,from,to,subject,body){
     const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,message_type,subject,body) VALUES (?,?,?,?,?,?,'system',?,?)",[from.type,from.id,from.name||'EVOGovCon',to.type,to.id,to.name||'Member',subject,body]);
     await db.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[to.type,to.id,message.insertId]);
@@ -16,8 +36,29 @@ async function list(db,actor){
 }
 async function recipients(db,actor){
     const peers=(await list(db,actor)).filter(row=>row.status==='accepted').map(row=>({type:row.peer.type,id:row.peer.id,name:row.peer.name,label:`${row.peer.name} (${row.peer.type==='worker'?'Labor':row.peer.type})`}));
+    const seen=new Set(peers.map(p=>`${p.type}:${p.id}`));
+    const [projectRows]=await db.execute(
+        `SELECT a.applicant_type, a.applicant_id, o.posted_by_type, o.posted_by, o.title
+         FROM applications a
+         JOIN opportunities o ON o.id = a.opportunity_id
+         WHERE a.status IN ('approved','awarded')
+           AND ((a.applicant_type=? AND a.applicant_id=?) OR (o.posted_by_type=? AND o.posted_by=?))
+         ORDER BY a.applied_date DESC`,
+        [actor.type,Number(actor.id),actor.type,Number(actor.id)]
+    );
+    for(const row of projectRows){
+        const isApplicant=row.applicant_type===actor.type && Number(row.applicant_id)===Number(actor.id);
+        const type=isApplicant?row.posted_by_type:row.applicant_type;
+        const id=isApplicant?row.posted_by:row.applicant_id;
+        const key=`${type}:${id}`;
+        if(seen.has(key) || !policy.canConnect(actor.type,type))continue;
+        const other=await policy.account(db,type,id);
+        if(!other)continue;
+        seen.add(key);
+        peers.push({type,id:other.id,name:other.name,label:`${other.name} (${type==='worker'?'Labor':type} — Project: ${row.title})`});
+    }
     if(actor.type==='admin'){
-        for(const type of ['worker','business','prime']){const [rows]=await db.execute(`SELECT id,${type==='worker'?'full_name':'company_name'} AS name FROM ${policy.tables[type]} WHERE ${type==='prime'?'active=1':"status='active'"} ORDER BY id LIMIT 100`);for(const row of rows)peers.push({type,id:row.id,name:row.name,label:`${row.name} (${type})`});}
+        for(const type of ['worker','business','prime']){const [rows]=await db.execute(`SELECT id,${type==='worker'?'full_name':'company_name'} AS name FROM ${policy.tables[type]} WHERE ${type==='prime'?'active=1':"status='active'"} ORDER BY id LIMIT 100`);for(const row of rows)if(!seen.has(`${type}:${row.id}`))peers.push({type,id:row.id,name:row.name,label:`${row.name} (${type})`});}
     }
     // Support is available without an accepted business connection. Never send
     // a real member's message to the retired public demo administrator.
@@ -29,4 +70,4 @@ async function recipients(db,actor){
     }
     return peers;
 }
-module.exports={pair,relationship,notify,list,recipients};
+module.exports={pair,relationship,projectRelationship,canCommunicate,notify,list,recipients};

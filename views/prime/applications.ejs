@@ -56,6 +56,9 @@
                                 </select>
                                 <button type="submit" class="btn btn-sm btn-primary">Save</button>
                             <input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
+                            <% if(['approved','awarded'].includes(app.status)) { %>
+                                <div style="margin-top:0.4rem;"><a class="btn btn-sm btn-secondary" href="<%= locals.basePath || '/prime' %>/messages?recipient=<%= encodeURIComponent(app.applicant_type + ':' + app.applicant_id) %>#message-compose">Message &amp; Share Docs</a></div>
+                            <% } %>
                         </td>
                     </tr>
                     <% }) %>

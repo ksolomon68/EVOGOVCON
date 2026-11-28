@@ -2,14 +2,15 @@
 <% const basePath = locals.basePath || (locals.user?.type === 'business' ? '/business' : (locals.user?.type === 'prime' ? '/prime' : (locals.user?.type === 'admin' ? '/admin' : '/labor'))) %>
 <% const inbox = locals.inbox || [] %>
 <% const sent = locals.sent || [] %>
+<% const sharedDocs = locals.sharedDocs || [] %>
 <% const recipients = locals.recipients || [] %>
 
 <%- include('../partials/flash') %>
 
 <section class="hero-section">
     <div class="hero-content hero-welcome">
-        <h1>💬 Messages & Communications</h1>
-        <p>Message accepted connections and platform support. Labor communicates with small businesses; small businesses communicate with labor and primes.</p>
+        <h1>💬 Messages &amp; Document Sharing</h1>
+        <p>Message and share project documents with accepted connections, approved/awarded project partners, and platform support. Labor communicates with small businesses; small businesses communicate with labor and primes.</p>
         <% if (locals.supportRecipient) { %>
             <a class="btn btn-primary" href="<%= basePath %>/messages?recipient=<%= encodeURIComponent('admin:' + supportRecipient.id) %>#message-compose">Message EVOBRAND</a>
             <p>Contact the admin for account help, questions, or platform support. No connection request is needed.</p>
@@ -19,12 +20,12 @@
 
 <div class="communications-grid">
 
-    <!-- Compose Message -->
+    <!-- Compose Message & Share Document -->
     <div id="message-compose" class="recommendations-list" style="padding: var(--space-xl);">
         <div class="section-header">
-            <h2>✉️ Send New Message</h2>
+            <h2>✉️ Send Message / Share Document</h2>
         </div>
-        <form method="POST" action="<%= basePath %>/messages/send"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <form method="POST" action="<%= basePath %>/messages/send" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <div class="form-group" style="margin-bottom:1rem;">
                 <label for="message-recipient" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Recipient *</label>
                 <select id="message-recipient" name="recipient_key" class="form-control" required>
@@ -36,11 +37,16 @@
             </div>
             <div class="form-group" style="margin-bottom:1rem;">
                 <label for="message-subject" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Subject *</label>
-                <input id="message-subject" type="text" name="subject" class="form-control" required maxlength="255" value="<%= locals.replySubject || '' %>" placeholder="e.g. Subcontracting Inquiry / RFQ Follow-up">
+                <input id="message-subject" type="text" name="subject" class="form-control" required maxlength="255" value="<%= locals.replySubject || '' %>" placeholder="e.g. Subcontracting Inquiry / RFQ Follow-up / Project Docs">
             </div>
             <div class="form-group" style="margin-bottom:1rem;">
                 <label for="message-body" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Message *</label>
                 <textarea id="message-body" name="body" rows="4" class="form-control" required maxlength="10000" placeholder="Write your message here..."></textarea>
+            </div>
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label for="message-document" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Attach Document (Optional)</label>
+                <input id="message-document" type="file" name="document" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg">
+                <small style="display:block;margin-top:.35rem;color:var(--text-muted);font-size:.8rem;">Share PDF, Word, Excel, CSV, TXT, PNG, or JPG files (max 10 MB) privately with this recipient.</small>
             </div>
             <button type="submit" class="btn btn-primary">Send Message</button>
         </form>
@@ -63,6 +69,13 @@
                         From: <%= msg.sender_name || msg.sender_type %>
                     </div>
                     <p style="margin:0;font-size:0.92rem;color:var(--color-text-secondary);white-space:pre-line;"><%= msg.body %></p>
+                    <% if (msg.attachments && msg.attachments.length) { %>
+                        <div style="margin-top:0.65rem;display:flex;flex-wrap:wrap;gap:0.5rem;">
+                            <% msg.attachments.forEach(function(doc) { %>
+                                <a class="btn btn-sm btn-secondary" href="/shared-documents/<%= doc.id %>?download=1">📎 <%= doc.original_name %> (<%= Math.max(1, Math.round(doc.size_bytes / 1024)) %> KB)</a>
+                            <% }) %>
+                        </div>
+                    <% } %>
                     <% if (msg.can_reply) { %>
                         <a class="btn btn-sm btn-secondary" style="margin-top:.75rem;" href="<%= basePath %>/messages?reply=<%= msg.id %>#message-compose">Reply</a>
                     <% } %>
@@ -88,11 +101,54 @@
                         To: <%= msg.receiver_name || msg.receiver_type %>
                     </div>
                     <p style="margin:0;font-size:0.88rem;color:var(--color-text-secondary);"><%= msg.body %></p>
+                    <% if (msg.attachments && msg.attachments.length) { %>
+                        <div style="margin-top:0.55rem;display:flex;flex-wrap:wrap;gap:0.5rem;">
+                            <% msg.attachments.forEach(function(doc) { %>
+                                <a class="btn btn-sm btn-secondary" href="/shared-documents/<%= doc.id %>?download=1">📎 <%= doc.original_name %> (<%= Math.max(1, Math.round(doc.size_bytes / 1024)) %> KB)</a>
+                            <% }) %>
+                        </div>
+                    <% } %>
                 </div>
                 <% }) %>
             </div>
         <% } else { %>
             <div class="empty-state-inline"><p>No sent messages yet.</p></div>
+        <% } %>
+
+        <div id="shared-documents" class="section-header" style="margin-top:2rem;">
+            <h2>📁 Shared Documents (<%= sharedDocs.length %>)</h2>
+        </div>
+        <% if (sharedDocs.length > 0) { %>
+            <div class="message-list" style="display:grid;gap:0.75rem;">
+                <% sharedDocs.forEach(function(doc) { %>
+                <div class="message-card" style="padding:0.85rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+                    <div>
+                        <strong class="dashboard-list-title" title="<%= doc.original_name %>">📄 <%= doc.original_name %></strong>
+                        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.2rem;">
+                            <span><%= doc.is_sender ? 'Shared with' : 'Received from' %> <strong><%= doc.peer_name %></strong></span>
+                            <span>•</span>
+                            <span><%= Math.max(1, Math.round(doc.size_bytes / 1024)) %> KB</span>
+                            <span>•</span>
+                            <span><%= new Date(doc.created_at).toLocaleDateString() %></span>
+                            <% if (doc.opportunity_title) { %>
+                                <span>• Project: <%= doc.opportunity_title %></span>
+                            <% } %>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:0.5rem;align-items:center;">
+                        <a class="btn btn-sm btn-primary" href="/shared-documents/<%= doc.id %>?download=1">Download</a>
+                        <% if (doc.is_sender || (locals.user && locals.user.type === 'admin')) { %>
+                            <form method="POST" action="<%= basePath %>/shared-documents/<%= doc.id %>/delete" style="margin:0;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="btn btn-sm btn-secondary">Remove</button>
+                            </form>
+                        <% } %>
+                    </div>
+                </div>
+                <% }) %>
+            </div>
+        <% } else { %>
+            <div class="empty-state-inline"><p>No shared documents yet. Attach a file when messaging a linked or matched partner.</p></div>
         <% } %>
     </div>
 

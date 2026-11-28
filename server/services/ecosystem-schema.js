@@ -25,4 +25,21 @@ module.exports=async db=>{
     // Preserve legacy prime–business relationships; prime–labor histories remain in the legacy table.
     await db.execute(`INSERT IGNORE INTO role_connections (left_type,left_id,right_type,right_id,requester_type,requester_id,status,message,created_at,updated_at)
         SELECT 'business',target_id,'prime',prime_id,'prime',prime_id,status,message,created_at,updated_at FROM connections WHERE target_type='business'`);
+    await db.execute(`CREATE TABLE IF NOT EXISTS shared_documents (
+        id CHAR(36) PRIMARY KEY,
+        sender_type VARCHAR(20) NOT NULL,
+        sender_id INT NOT NULL,
+        receiver_type VARCHAR(20) NOT NULL,
+        receiver_id INT NOT NULL,
+        opportunity_id VARCHAR(100) NULL,
+        message_id INT NULL,
+        storage_name VARCHAR(100) NOT NULL,
+        original_name VARCHAR(255) NOT NULL,
+        mime_type VARCHAR(120) NOT NULL,
+        size_bytes INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_shared_receiver (receiver_type, receiver_id),
+        KEY idx_shared_sender (sender_type, sender_id),
+        KEY idx_shared_msg (message_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 };

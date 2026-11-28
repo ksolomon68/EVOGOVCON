@@ -32,7 +32,7 @@ const pdf=Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 
 before(async()=>{
     const database=process.env.TEST_DB_NAME || 'evoconnect_test';
     assert.match(database,/_test$/);
-    server=spawn(process.execPath,['server/index.js'],{cwd:require('node:path').join(__dirname,'..'),env:{...process.env,NODE_ENV:'development',PORT:String(port),DB_HOST:process.env.DB_HOST || '127.0.0.1',DB_USER:process.env.DB_USER || 'dev',DB_NAME:database,CAPABILITY_STORAGE_DIR:`/tmp/evo-capabilities-${port}`,CMS_ADMIN_PASSWORD:'Legacy-cms-fixture-secret',EMAIL_USER:'',EMAIL_PASSWORD:''},stdio:['ignore','pipe','pipe']});
+    server=spawn(process.execPath,['server/index.js'],{cwd:require('node:path').join(__dirname,'..'),env:{...process.env,NODE_ENV:'development',PORT:String(port),DB_HOST:process.env.DB_HOST || '127.0.0.1',DB_USER:process.env.DB_USER || 'dev',DB_NAME:database,CAPABILITY_STORAGE_DIR:`/tmp/evo-capabilities-${port}`,SHARED_DOCS_STORAGE_DIR:`/tmp/evo-shared-docs-${port}`,CMS_ADMIN_PASSWORD:'Legacy-cms-fixture-secret',EMAIL_USER:'',EMAIL_PASSWORD:''},stdio:['ignore','pipe','pipe']});
     server.stdout.on('data',data=>{serverLog+=data;});server.stderr.on('data',data=>{serverLog+=data;});
     let ready=false;
     for(let i=0;i<100;i++){try{const r=await fetch(base+'/api/health');if((await r.json()).status==='ok'){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
@@ -40,7 +40,7 @@ before(async()=>{
     db=await mysql.createConnection({host:process.env.DB_HOST || '127.0.0.1',user:process.env.DB_USER || 'dev',password:process.env.DB_PASSWORD,database:process.env.TEST_DB_NAME || 'evoconnect_test'});
     // Dedicated test schema; never run destructive fixtures against an app database.
     assert.match(process.env.TEST_DB_NAME || 'evoconnect_test',/_test$/);
-    for(const table of ['performance_events','opportunity_attachments','capability_documents','applications','saved_opportunities','notifications','messages'])await db.execute(`DELETE FROM ${table}`);
+    for(const table of ['shared_documents','performance_events','opportunity_attachments','capability_documents','applications','saved_opportunities','notifications','messages'])await db.execute(`DELETE FROM ${table}`);
     await db.execute("DELETE FROM opportunities WHERE id LIKE 'flagship-%' OR title LIKE 'Flagship %'");
     const [[admin]]=await db.execute('SELECT id FROM admins LIMIT 1');
     const [[prime]]=await db.execute('SELECT id FROM primes WHERE active = 1 LIMIT 1');
@@ -271,7 +271,7 @@ test('administrators create, edit and suspend members; existing tokens lose acce
 test('Caltrans-equivalent role pages and shared services render without broken destinations',async()=>{
     for(const [role,portal,paths] of [
         ['worker','labor',['dashboard','profile','checklist','connections','messages','settings','resources','faq','saved','applications']],
-        ['business','business',['dashboard','profile','checklist','connections','messages','settings','resources','faq','saved','applications','capability-statement']],
+        ['business','business',['dashboard','profile','readiness','checklist','connections','messages','settings','resources','faq','saved','applications','capability-statement']],
         ['prime','prime',['dashboard','profile/edit','connections','messages','settings','faq','post-rfq','opportunities']],
         ['admin','admin',['dashboard','users','approvals','naics','resources','announcements','issues','tutorial','cms-tutorial','messages','settings','post-opportunity','applications']]
     ])for(const page of paths){const result=await clients[role].page(`/${portal}/${page}`);assert.equal(result.res.status,200,`${role} ${page}\n${serverLog}`);}
@@ -747,4 +747,40 @@ test('real admin sign-in works after demo sessions and displays rejected credent
             const roleCheck=await fetch(base+'/admin/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email,password:'Worker-signin-fixture-only',userType:'worker'}),redirect:'manual'});assert.equal(roleCheck.headers.get('location'),'/admin/login');assert.ok(!roleCheck.headers.getSetCookie().some(c=>c.startsWith('evo_token=')));
         }finally{await db.execute('DELETE FROM workers WHERE id=?',[worker.insertId]);}
     }finally{await db.execute('DELETE FROM admins WHERE id=?',[account.id]);}
+});
+
+test('linked and project-matched members can message and share private documents',async()=>{
+    const [b]=await db.execute("INSERT INTO businesses (company_name,contact_name,email,password_hash,phone,status) VALUES ('Share Business','B',?, 'unused','0','active')",[ `share-b-${Date.now()}@example.invalid` ]);
+    const [p]=await db.execute("INSERT INTO primes (company_name,contact_name,email,password_hash,phone,sam_uei,active) VALUES ('Share Prime','P',?, 'unused','0','UEI',1)",[ `share-p-${Date.now()}@example.invalid` ]);
+    const business=client('business',b.insertId), prime=client('prime',p.insertId);
+    const oppId=`flagship-share-${Date.now()}`;
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,posted_by,posted_by_type,posted_by_name,listing_type) VALUES (?,'Shared Project','Scope','General','General','published','2099-01-01',?,'prime','Share Prime','opportunity')",[oppId,p.insertId]);
+    await db.execute("INSERT INTO applications (opportunity_id,applicant_type,applicant_id,status) VALUES (?,'business',?,'approved')",[oppId,b.insertId]);
+    try{
+        const msgPage=await business.page('/business/messages');
+        assert.equal(msgPage.res.status,200);
+        assert.match(msgPage.text,new RegExp(`value="prime:${p.insertId}"`));
+        const csrfToken=msgPage.text.match(/name="_csrf" value="([^"]+)"/)[1];
+        const form=new FormData();
+        form.set('_csrf',csrfToken);
+        form.set('recipient_key',`prime:${p.insertId}`);
+        form.set('subject','Project COI');
+        form.set('body','Attached is our insurance certificate.');
+        form.set('document',new Blob([pdf],{type:'application/pdf'}),'coi.pdf');
+        const sendRes=await business.request('/business/messages/send',{method:'POST',body:form});
+        assert.equal(sendRes.status,302);
+        const [[doc]]=await db.execute('SELECT * FROM shared_documents WHERE sender_type=? AND sender_id=? AND receiver_type=? AND receiver_id=?',['business',b.insertId,'prime',p.insertId]);
+        assert.ok(doc);
+        assert.equal(doc.opportunity_id,oppId);
+        assert.equal((await prime.request(`/shared-documents/${doc.id}?download=1`)).status,200);
+        assert.equal((await clients.other.request(`/shared-documents/${doc.id}`)).status,404);
+        assert.equal((await prime.post(`/prime/shared-documents/${doc.id}/delete`)).status,404);
+        assert.equal((await business.post(`/business/shared-documents/${doc.id}/delete`)).status,302);
+        assert.equal((await prime.request(`/shared-documents/${doc.id}`)).status,404);
+    }finally{
+        await db.execute('DELETE FROM applications WHERE opportunity_id=?',[oppId]);
+        await db.execute('DELETE FROM opportunities WHERE id=?',[oppId]);
+        await db.execute('DELETE FROM businesses WHERE id=?',[b.insertId]);
+        await db.execute('DELETE FROM primes WHERE id=?',[p.insertId]);
+    }
 });

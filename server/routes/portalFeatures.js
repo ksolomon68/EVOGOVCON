@@ -3,8 +3,9 @@
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
 const { openSql } = require('../services/opportunity-lifecycle');
-const policy=require('../services/role-policy');
-const roles=require('../services/role-connections');
+const policy = require('../services/role-policy');
+const roles = require('../services/role-connections');
+const sharedDocuments = require('../services/shared-documents');
 
 function flash(req, type, message) {
     req.session.flash = { type, message };
@@ -22,7 +23,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
         const db = getDb();
         const { q, category, naics } = req.query;
 
-        const conditions = [openSql,'listing_type=?'];
+        const conditions = [openSql, 'listing_type=?'];
         const params = [policy.listingType(roleType) || 'opportunity'];
 
         if (q && q.trim()) {
@@ -61,7 +62,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
         }
 
         res.render('shared/opportunities-search', {
-            title: roleType==='worker'?'Find Jobs | EVOGovCon':'Search Opportunities | EVOGovCon',
+            title: roleType === 'worker' ? 'Find Jobs | EVOGovCon' : 'Search Opportunities | EVOGovCon',
             flash: getFlash(req),
             basePath,
             opportunities,
@@ -85,7 +86,7 @@ async function toggleSavedOpportunity(req, res, roleType, basePath) {
         if (!oppId) return res.redirect(redirectTo);
         const [available] = await db.execute(`SELECT * FROM opportunities WHERE id = ? AND ${openSql}`, [oppId]);
         if (!available.length) return res.status(404).send('Listing unavailable.');
-        if(!policy.canApply(roleType,available[0]))return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');
+        if (!policy.canApply(roleType, available[0])) return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');
 
         const [existing] = await db.execute(
             'SELECT id FROM saved_opportunities WHERE user_type = ? AND user_id = ? AND opportunity_id = ?',
@@ -120,7 +121,7 @@ async function renderSavedOpportunities(req, res, roleType, basePath) {
             JOIN opportunities o ON s.opportunity_id = o.id
             WHERE s.user_type = ? AND s.user_id = ? AND o.listing_type = ?
             ORDER BY s.saved_at DESC
-        `, [roleType, req.user.id,policy.listingType(roleType)]);
+        `, [roleType, req.user.id, policy.listingType(roleType)]);
 
         const [aRows] = await db.execute(
             'SELECT opportunity_id FROM applications WHERE applicant_type = ? AND applicant_id = ?',
@@ -143,34 +144,34 @@ async function renderSavedOpportunities(req, res, roleType, basePath) {
 
 // ── Submit Application ───────────────────────────────────────────────────────
 async function submitApplication(req, res, roleType, basePath) {
-    const payload=req.body || {};
-    const oppId=typeof payload.opportunity_id==='string'?payload.opportunity_id.trim():'';
-    const notes=typeof payload.notes==='string'?payload.notes.trim():'';
-    const amount=typeof payload.proposed_amount==='string'?payload.proposed_amount.trim():'';
-    if(!oppId || !notes || notes.length>10000 || amount.length>100)return res.status(400).send('Provide an application note of up to 10,000 characters.');
+    const payload = req.body || {};
+    const oppId = typeof payload.opportunity_id === 'string' ? payload.opportunity_id.trim() : '';
+    const notes = typeof payload.notes === 'string' ? payload.notes.trim() : '';
+    const amount = typeof payload.proposed_amount === 'string' ? payload.proposed_amount.trim() : '';
+    if (!oppId || !notes || notes.length > 10000 || amount.length > 100) return res.status(400).send('Provide an application note of up to 10,000 characters.');
     let connection;
     try {
-        connection=await getDb().getConnection();
+        connection = await getDb().getConnection();
         await connection.beginTransaction();
         // Serializing submissions for this listing also prevents duplicate applications on double clicks.
-        const [available]=await connection.execute(`SELECT * FROM opportunities WHERE id=? AND ${openSql} FOR UPDATE`,[oppId]);
-        const listing=available[0];
-        if(!listing){await connection.rollback();return res.status(404).send('Listing unavailable.');}
-        if(!policy.canApply(roleType,listing)){await connection.rollback();return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');}
-        const [existing]=await connection.execute('SELECT id,status FROM applications WHERE opportunity_id=? AND applicant_type=? AND applicant_id=? FOR UPDATE',[oppId,roleType,req.user.id]);
-        if(existing.length && existing[0].status!=='withdrawn'){await connection.rollback();return res.status(409).send('You have already applied to this listing.');}
-        const body=amount?`[Proposed: ${amount}] ${notes}`:notes;
-        if(existing.length)await connection.execute("UPDATE applications SET notes=?,status='submitted',applied_date=CURRENT_TIMESTAMP WHERE id=?",[body,existing[0].id]);
-        else await connection.execute("INSERT INTO applications (opportunity_id,applicant_type,applicant_id,notes,status) VALUES (?,?,?,?,'submitted')",[oppId,roleType,req.user.id,body]);
-        const owner=await policy.account(connection,listing.posted_by_type,listing.posted_by);
-        const actor=await policy.account(connection,roleType,req.user.id);
-        if(owner && actor){
-            const [message]=await connection.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,?,?,'application',?,?)",[roleType,req.user.id,actor.name,owner.type,owner.id,owner.name,oppId,`New Application: ${listing.title}`,`${actor.name} applied for ${listing.title}.\n\n${body}`]);
-            await connection.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[owner.type,owner.id,message.insertId]);
+        const [available] = await connection.execute(`SELECT * FROM opportunities WHERE id=? AND ${openSql} FOR UPDATE`, [oppId]);
+        const listing = available[0];
+        if (!listing) { await connection.rollback(); return res.status(404).send('Listing unavailable.'); }
+        if (!policy.canApply(roleType, listing)) { await connection.rollback(); return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.'); }
+        const [existing] = await connection.execute('SELECT id,status FROM applications WHERE opportunity_id=? AND applicant_type=? AND applicant_id=? FOR UPDATE', [oppId, roleType, req.user.id]);
+        if (existing.length && existing[0].status !== 'withdrawn') { await connection.rollback(); return res.status(409).send('You have already applied to this listing.'); }
+        const body = amount ? `[Proposed: ${amount}] ${notes}` : notes;
+        if (existing.length) await connection.execute("UPDATE applications SET notes=?,status='submitted',applied_date=CURRENT_TIMESTAMP WHERE id=?", [body, existing[0].id]);
+        else await connection.execute("INSERT INTO applications (opportunity_id,applicant_type,applicant_id,notes,status) VALUES (?,?,?,?,'submitted')", [oppId, roleType, req.user.id, body]);
+        const owner = await policy.account(connection, listing.posted_by_type, listing.posted_by);
+        const actor = await policy.account(connection, roleType, req.user.id);
+        if (owner && actor) {
+            const [message] = await connection.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,?,?,'application',?,?)", [roleType, req.user.id, actor.name, owner.type, owner.id, owner.name, oppId, `New Application: ${listing.title}`, `${actor.name} applied for ${listing.title}.\n\n${body}`]);
+            await connection.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)', [owner.type, owner.id, message.insertId]);
         }
-        await connection.commit();flash(req,'success','Application submitted.');res.redirect(`${basePath}/applications`);
-    }catch(err){if(connection)await connection.rollback().catch(()=>{});console.error('Application submission:',err.code || err.message);res.status(500).send('Unable to submit your application. Please try again.');}
-    finally{if(connection)connection.release();}
+        await connection.commit(); flash(req, 'success', 'Application submitted.'); res.redirect(`${basePath}/applications`);
+    } catch (err) { if (connection) await connection.rollback().catch(() => { }); console.error('Application submission:', err.code || err.message); res.status(500).send('Unable to submit your application. Please try again.'); }
+    finally { if (connection) connection.release(); }
 }
 
 // ── My Applications List ─────────────────────────────────────────────────────
@@ -178,7 +179,7 @@ async function renderApplicationsList(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const [applications] = await db.execute(`
-            SELECT a.*, o.title AS opportunity_title, o.id AS project_ref, o.posted_by_name
+            SELECT a.*, o.title AS opportunity_title, o.id AS project_ref, o.posted_by_name, o.posted_by_type, o.posted_by
             FROM applications a
             JOIN opportunities o ON a.opportunity_id = o.id
             WHERE a.applicant_type = ? AND a.applicant_id = ?
@@ -217,21 +218,27 @@ async function renderMessages(req, res, roleType, basePath) {
             'SELECT * FROM messages WHERE receiver_type = ? AND receiver_id = ? ORDER BY created_at DESC LIMIT 50',
             [roleType, userId]
         );
-        const inbox = inboxRows.map(m => ({
-            ...m,
-            sender_name: m.sender_type === 'admin' ? 'EVOBRAND' : (m.sender_business_name || m.sender_name || m.sender_type)
-        }));
-
         const [sentRows] = await db.execute(
             'SELECT * FROM messages WHERE sender_type = ? AND sender_id = ? ORDER BY created_at DESC LIMIT 50',
             [roleType, userId]
         );
+        const attachmentsMap = await sharedDocuments.attachmentsByMessage(db, [
+            ...inboxRows.map(m => m.id),
+            ...sentRows.map(m => m.id)
+        ]);
+        const inbox = inboxRows.map(m => ({
+            ...m,
+            sender_name: m.sender_type === 'admin' ? 'EVOBRAND' : (m.sender_business_name || m.sender_name || m.sender_type),
+            attachments: attachmentsMap.get(m.id) || []
+        }));
         const sent = sentRows.map(m => ({
             ...m,
-            receiver_name: m.receiver_type === 'admin' ? 'EVOBRAND' : (m.receiver_business_name || m.receiver_name || m.receiver_type)
+            receiver_name: m.receiver_type === 'admin' ? 'EVOBRAND' : (m.receiver_business_name || m.receiver_name || m.receiver_type),
+            attachments: attachmentsMap.get(m.id) || []
         }));
+        const sharedDocs = await sharedDocuments.listForUser(db, { type: roleType, id: userId });
 
-        const recipients = await roles.recipients(db,{type:roleType,id:userId});
+        const recipients = await roles.recipients(db, { type: roleType, id: userId });
         const recipientKeys = new Set(recipients.map(r => `${r.type}:${r.id}`));
         for (const message of inbox) {
             const key = `${message.sender_type}:${message.sender_id}`;
@@ -257,10 +264,11 @@ async function renderMessages(req, res, roleType, basePath) {
             basePath,
             inbox,
             sent,
+            sharedDocs,
             recipients,
             selectedRecipient,
             supportRecipient,
-            replySubject: reply ? (/^re:/i.test(reply.subject || '') ? reply.subject : `Re: ${reply.subject || 'Your message'}`).slice(0,255) : ''
+            replySubject: reply ? (/^re:/i.test(reply.subject || '') ? reply.subject : `Re: ${reply.subject || 'Your message'}`).slice(0, 255) : ''
         });
     } catch (err) {
         console.error(`EVOGovCon [${basePath}/messages]:`, err);
@@ -280,27 +288,44 @@ async function sendMessage(req, res, roleType, basePath) {
         const parts = recipient_key.split(':');
         const receiverType = parts[0];
         const receiverId = Number(parts[1]);
-        const target=await policy.account(db,receiverType,receiverId);
-        if(!target)return res.status(404).send('Recipient unavailable.');
-        if(roleType!=='admin' && receiverType!=='admin') {
-            if(!policy.canConnect(roleType,receiverType))return res.status(403).send('These roles cannot communicate directly.');
-            const connection=await roles.relationship(db,{type:roleType,id:req.user.id},target);
-            if(!connection || connection.status!=='accepted')return res.status(403).send('Accept a connection request before sending direct messages.');
+        const target = await policy.account(db, receiverType, receiverId);
+        if (!target) return res.status(404).send('Recipient unavailable.');
+        if (roleType !== 'admin' && receiverType !== 'admin') {
+            if (!policy.canConnect(roleType, receiverType)) return res.status(403).send('These roles cannot communicate directly.');
+            const allowed = await roles.canCommunicate(db, { type: roleType, id: req.user.id }, target);
+            if (!allowed) return res.status(403).send('Accept a connection request or have an approved project match before sending direct messages.');
         }
-        const receiverName=receiverType === 'admin' ? 'EVOBRAND' : target.name;
-        if(typeof body!=='string' || body.trim().length>10000 || typeof subject!=='string' || subject.length>255)return res.status(400).send('Enter a valid subject and a message up to 10,000 characters.');
+        if (req.file) {
+            const check = sharedDocuments.validateFile(req.file);
+            if (check.error) return res.status(400).send(check.error);
+        }
+        const receiverName = receiverType === 'admin' ? 'EVOBRAND' : target.name;
+        if (typeof body !== 'string' || body.trim().length > 10000 || typeof subject !== 'string' || subject.length > 255) return res.status(400).send('Enter a valid subject and a message up to 10,000 characters.');
 
+        const projectRel = (roleType !== 'admin' && receiverType !== 'admin') ? await roles.projectRelationship(db, { type: roleType, id: req.user.id }, target) : null;
         const [msgRes] = await db.execute(`
-            INSERT INTO messages (sender_type, sender_id, sender_business_name, receiver_type, receiver_id, receiver_business_name, message_type, subject, body)
-            VALUES (?, ?, ?, ?, ?, ?, 'reply', ?, ?)
-        `, [roleType, req.user.id, roleType === 'admin' ? 'EVOBRAND' : (req.user.name || req.user.email), receiverType, receiverId, receiverName, (subject || '').trim() || 'New Message', body.trim()]);
+            INSERT INTO messages (sender_type, sender_id, sender_business_name, receiver_type, receiver_id, receiver_business_name, opportunity_id, message_type, subject, body)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'reply', ?, ?)
+        `, [roleType, req.user.id, roleType === 'admin' ? 'EVOBRAND' : (req.user.name || req.user.email), receiverType, receiverId, receiverName, projectRel?.opportunity_id || null, (subject || '').trim() || 'New Message', body.trim()]);
+
+        if (req.file) {
+            await sharedDocuments.saveSharedDocument(db, {
+                senderType: roleType,
+                senderId: req.user.id,
+                receiverType,
+                receiverId,
+                opportunityId: projectRel?.opportunity_id || null,
+                messageId: msgRes.insertId,
+                file: req.file
+            });
+        }
 
         await db.execute(
             'INSERT INTO notifications (user_type, user_id, message_id) VALUES (?, ?, ?)',
             [receiverType, receiverId, msgRes.insertId]
         );
 
-        flash(req, 'success', `Message sent to ${receiverName}.`);
+        flash(req, 'success', req.file ? `Message and document sent to ${receiverName}.` : `Message sent to ${receiverName}.`);
         res.redirect(`${basePath}/messages`);
     } catch (err) {
         console.error(`EVOGovCon [${basePath}/messages/send]:`, err);

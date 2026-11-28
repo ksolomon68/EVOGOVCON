@@ -1,11 +1,13 @@
 'use strict';
-const express=require('express'),crypto=require('crypto');
+const express=require('express'),crypto=require('crypto'),multer=require('multer');
 const {getDb}=require('../database');
 const {requireAuth}=require('../middleware/auth');
 const policy=require('../services/role-policy'),connections=require('../services/role-connections');
+const fileStorage=require('../services/file-storage');
 const lifecycle=require('../services/opportunity-lifecycle');
 const validate=require('../services/listing-validation');
 const router=express.Router();
+const messageUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:10*1024*1024,files:1,fields:10}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 router.use((req,res,next)=>{if(!req.session.csrfToken)req.session.csrfToken=crypto.randomBytes(32).toString('hex');res.locals.csrfToken=req.session.csrfToken;next();});
 const auth=[requireAuth,wrap(async(req,res,next)=>{
@@ -72,7 +74,38 @@ router.get('/:portal(labor|business|prime)/directory/:type(worker|business|prime
     const [rows]=await getDb().execute(`SELECT ${fields[type]} FROM ${policy.tables[type]} WHERE ${conditions.join(' AND ')} ORDER BY ${type==='worker'?'full_name':'company_name'} LIMIT 100`,params);
     res.render('shared/member-directory',{title:type==='worker'?'Labor directory':type==='prime'?'Prime contractor directory':'Small business directory',profiles:await require('../services/directory-profiles')(getDb(),type,rows),profileType:type,filters:req.query});
 }));
-router.post('/:portal(labor|business|prime|admin)/messages/send',...auth,csrf,(req,res,next)=>next());
+function optionalMessageUpload(req,res,next){
+    if(!req.is('multipart/form-data'))return next();
+    messageUpload.single('document')(req,res,err=>{
+        if(err)return res.status(400).send(err.code==='LIMIT_FILE_SIZE'?'Document must be 10 MB or smaller.':'Unable to process attached document.');
+        next();
+    });
+}
+router.post('/:portal(labor|business|prime|admin)/messages/send',...auth,optionalMessageUpload,csrf,(req,res,next)=>next());
+router.get('/shared-documents/:id',requireAuth,wrap(async(req,res)=>{
+    const [rows]=await getDb().execute('SELECT * FROM shared_documents WHERE id=?',[req.params.id]);
+    const doc=rows[0];
+    if(!doc)return res.status(404).send('Document unavailable.');
+    const isSender=doc.sender_type===req.user.type && Number(doc.sender_id)===Number(req.user.id);
+    const isReceiver=doc.receiver_type===req.user.type && Number(doc.receiver_id)===Number(req.user.id);
+    if(req.user.type!=='admin' && !isSender && !isReceiver)return res.status(404).send('Document unavailable.');
+    const stored=await fileStorage.get('shared',doc.storage_name);
+    if(!stored)return res.status(404).send('Document unavailable.');
+    const safeName=String(doc.original_name || 'document').replace(/["\r\n]/g,'_');
+    res.set({'Content-Type':doc.mime_type || 'application/octet-stream','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});
+    res.set('Content-Disposition',`${req.query.download==='1'?'attachment':'inline'}; filename="${safeName}"`);
+    res.send(stored.buffer);
+}));
+router.post('/:portal(labor|business|prime|admin)/shared-documents/:id/delete',...auth,csrf,wrap(async(req,res)=>{
+    const [rows]=await getDb().execute('SELECT * FROM shared_documents WHERE id=?',[req.params.id]);
+    const doc=rows[0];
+    const isSender=doc && doc.sender_type===req.user.type && Number(doc.sender_id)===Number(req.user.id);
+    if(!doc || (req.user.type!=='admin' && !isSender))return res.status(404).send('Document unavailable.');
+    await getDb().execute('DELETE FROM shared_documents WHERE id=?',[doc.id]);
+    await fileStorage.remove('shared',doc.storage_name).catch(err=>{if(err.code!=='ENOENT')throw err;});
+    flash(req,'Shared document removed.');
+    res.redirect(`/${req.params.portal}/messages#shared-documents`);
+}));
 router.get('/prime/search/workers',requireAuth,(req,res)=>res.status(403).send('Primes connect with small businesses. Labor hiring is managed by small businesses.'));
 const jobAuth=[requireAuth,wrap(async(req,res,next)=>{if(req.user.type!=='business')return res.status(403).send('Only small businesses can post jobs.');req.actor=await policy.account(getDb(),'business',req.user.id);if(!req.actor)return res.status(403).send('Account unavailable.');next();})];
 async function ownJob(req){const [rows]=await getDb().execute("SELECT * FROM opportunities WHERE id=? AND posted_by_type='business' AND posted_by=? AND listing_type='job'",[req.params.id,req.user.id]);return rows[0];}

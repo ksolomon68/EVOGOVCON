@@ -623,6 +623,88 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
     }
 });
 
+// ── GET /business/readiness ────────────────────────────────────────────────────
+router.get('/readiness', requireType('business'), async (req, res) => {
+    try {
+        const db = getDb();
+        const crypto = require('crypto');
+        if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
+        if (!bRows.length) return res.redirect('/business/dashboard');
+
+        const business = bRows[0];
+        business.certifications = safeJson(business.certifications, []);
+        business.naics_codes = safeJson(business.naics_codes, []);
+
+        const [documents] = await db.execute(
+            'SELECT id, original_name, size_bytes, created_at FROM capability_documents WHERE owner_type = ? AND owner_id = ?',
+            ['business', req.user.id]
+        );
+        const [progressRows] = await db.execute(
+            `SELECT track, item_key FROM checklist_progress WHERE user_type='business' AND user_id=? AND completed=1`,
+            [req.user.id]
+        );
+        const checklistByTrack = { federal: [], state: [], subcontractor: [] };
+        for (const row of progressRows) {
+            if (checklistByTrack[row.track]) checklistByTrack[row.track].push(row.item_key);
+        }
+
+        const readinessService = require('../services/business-readiness');
+        const readiness = readinessService.evaluateReadiness(business, documents.length > 0, checklistByTrack);
+
+        res.render('business/readiness', {
+            title: 'GovCon Readiness Center | EVOGovCon Business',
+            flash: getFlash(req),
+            csrfToken: req.session.csrfToken,
+            business,
+            capabilityDocument: documents[0] || null,
+            readiness,
+            samPrepSteps: readinessService.SAM_PREP_STEPS,
+            capabilitySections: readinessService.CAPABILITY_SECTIONS,
+            certificationGuides: readinessService.CERTIFICATION_GUIDES,
+            subcontractorDocs: readinessService.SUBCONTRACTOR_DOCS
+        });
+    } catch (err) {
+        console.error('EVOGovCon [business/readiness GET]:', err);
+        flash(req, 'error', 'Failed to load GovCon Readiness Center.');
+        res.redirect('/business/dashboard');
+    }
+});
+
+// ── POST /business/readiness/sam ───────────────────────────────────────────────
+router.post('/readiness/sam', requireType('business'), async (req, res) => {
+    try {
+        if (typeof req.body?._csrf !== 'string' || req.body._csrf !== req.session.csrfToken) {
+            return res.status(403).send('Please refresh the page and try again.');
+        }
+        const db = getDb();
+        const samRegistered = ['yes', 'no', 'needs_help'].includes(req.body.sam_registered) ? req.body.sam_registered : 'no';
+        const samUei = (req.body.sam_uei || '').trim().toUpperCase().slice(0, 50);
+
+        if (samUei && !/^[A-Z0-9-]{6,50}$/.test(samUei)) {
+            flash(req, 'error', 'Enter a valid SAM.gov UEI (alphanumeric, at least 6 characters).');
+            return res.redirect('/business/readiness#sam-prep');
+        }
+
+        await db.execute(
+            'UPDATE businesses SET sam_registered = ?, sam_uei = ? WHERE id = ?',
+            [samRegistered, samUei || null, req.user.id]
+        );
+        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
+        if (bRows.length) {
+            const pct = calcBusinessPct(bRows[0]);
+            await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, req.user.id]);
+        }
+
+        flash(req, 'success', 'SAM.gov registration details updated.');
+        res.redirect('/business/readiness#sam-prep');
+    } catch (err) {
+        console.error('EVOGovCon [business/readiness/sam POST]:', err);
+        flash(req, 'error', 'Failed to update SAM.gov details.');
+        res.redirect('/business/readiness#sam-prep');
+    }
+});
+
 // ── GET /business/checklist ────────────────────────────────────────────────────
 router.get('/checklist', requireType('business'), async (req, res) => {
     try {

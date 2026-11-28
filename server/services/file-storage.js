@@ -4,6 +4,7 @@ const path=require('path');
 const roots={
     resumes:()=>path.join(__dirname,'../../uploads/resumes'),
     capabilities:()=>path.resolve(process.env.CAPABILITY_STORAGE_DIR || path.join(__dirname,'../../../evoconnect-private/capabilities')),
+    shared:()=>path.resolve(process.env.SHARED_DOCS_STORAGE_DIR || path.join(__dirname,'../../../evoconnect-private/shared-documents')),
     media:()=>path.join(__dirname,'../../uploads/cms-media')
 };
 function validate(group,key){

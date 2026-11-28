@@ -1,0 +1,207 @@
+<% const title = locals.title || 'GovCon Readiness Center | EVOGovCon Business' %>
+<% const r = locals.readiness || { score: 0, level: 'Getting Started', pillars: [], nextSteps: [] } %>
+
+<%- include('../partials/flash') %>
+
+<section class="hero-section evo-dashboard-hero">
+    <div class="hero-content hero-welcome">
+        <div class="wfc-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>Small Business Preparation &amp; Launchpad</span>
+        </div>
+        <h1>GovCon <span>Readiness Center</span></h1>
+        <p>Everything your small business needs to prepare for government contracting — SAM.gov &amp; UEI registration, capability statements, set-aside certifications, and prime-ready compliance documents.</p>
+        <div class="hero-telemetry-chips">
+            <span class="telemetry-chip">
+                <span class="chip-dot <%= r.score >= 85 ? 'chip-success' : (r.score >= 55 ? 'chip-cyan' : 'chip-info') %>"></span>
+                Readiness Score: <strong><%= r.score %>%</strong> (<%= r.level %>)
+            </span>
+            <span class="telemetry-chip">
+                <span class="chip-dot <%= r.samReady ? 'chip-success' : 'chip-info' %>"></span>
+                SAM.gov: <%= r.samReady ? 'Verified' : 'In Progress' %>
+            </span>
+            <span class="telemetry-chip">
+                <span class="chip-dot <%= (r.hasUploadedCapDoc || r.hasGeneratedCap) ? 'chip-success' : 'chip-info' %>"></span>
+                Capability Statement: <%= (r.hasUploadedCapDoc || r.hasGeneratedCap) ? 'Ready' : 'Needed' %>
+            </span>
+        </div>
+    </div>
+</section>
+
+<!-- Overall Progress & Next Steps -->
+<section class="dash-card" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
+    <div class="dash-card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div>
+            <h2 style="margin:0;">Your Contracting Readiness: <%= r.score %>%</h2>
+            <p style="margin:0.25rem 0 0 0;color:var(--text-muted);font-size:0.9rem;">
+                <%= r.score >= 85 ? 'Your business is well-positioned to bid on opportunities and connect with prime contractors.' : 'Complete the priority steps below to maximize your visibility and contract eligibility.' %>
+            </p>
+        </div>
+        <span class="status-badge <%= r.score >= 85 ? 'badge-success' : (r.score >= 55 ? 'badge-cyan' : 'badge-amber') %>"><%= r.level %></span>
+    </div>
+    <div class="progress-bar-wrap" style="margin-bottom:1.25rem;">
+        <div class="progress-bar" style="width:<%= r.score %>%"></div>
+    </div>
+
+    <% if (r.nextSteps && r.nextSteps.length) { %>
+        <h3 style="font-size:1rem;margin:0 0 0.75rem 0;">Priority Next Steps</h3>
+        <div style="display:grid;gap:0.75rem;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));">
+            <% r.nextSteps.forEach(function(step) { %>
+                <div style="padding:1rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#F8FAFC;display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem;">
+                    <div>
+                        <strong style="display:block;font-size:0.95rem;margin-bottom:0.25rem;"><%= step.title %></strong>
+                        <p style="margin:0;font-size:0.84rem;color:var(--text-muted);"><%= step.summary %></p>
+                    </div>
+                    <a class="btn btn-sm btn-primary" href="<%= step.actionHref %>"><%= step.actionLabel %> &rarr;</a>
+                </div>
+            <% }) %>
+        </div>
+    <% } %>
+</section>
+
+<!-- 6-Pillar Readiness Scorecard -->
+<section class="dash-card" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
+    <div class="section-header" style="margin-bottom:1rem;">
+        <h2>📊 Readiness Scorecard</h2>
+    </div>
+    <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));">
+        <% r.pillars.forEach(function(p) { %>
+            <article style="padding:1.1rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem;">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                        <strong style="font-size:0.98rem;"><%= p.title %></strong>
+                        <span class="status-badge <%= p.status === 'ready' ? 'badge-success' : (p.status === 'in_progress' ? 'badge-cyan' : 'badge-amber') %>" style="text-transform:capitalize;">
+                            <%= p.status === 'ready' ? 'Ready' : (p.status === 'in_progress' ? 'In Progress' : 'Action Needed') %>
+                        </span>
+                    </div>
+                    <p style="margin:0;font-size:0.86rem;color:var(--text-muted);line-height:1.5;"><%= p.summary %></p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                    <span style="font-size:0.8rem;color:var(--text-muted);"><%= p.earned %>/<%= p.weight %> pts</span>
+                    <a class="btn btn-sm btn-secondary" href="<%= p.actionHref %>"><%= p.actionLabel %></a>
+                </div>
+            </article>
+        <% }) %>
+    </div>
+</section>
+
+<!-- SAM.gov & UEI Registration Prep -->
+<section id="sam-prep" class="dash-card" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
+    <div class="section-header" style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+            <h2 style="margin:0;">🏛️ SAM.gov &amp; UEI Registration Prep</h2>
+            <p style="margin:0.25rem 0 0 0;color:var(--text-muted);font-size:0.88rem;">SAM.gov registration and your Unique Entity Identifier (UEI) are <strong>100% free</strong>. Never pay third-party filing fees.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="https://sam.gov/content/entity-registration" target="_blank" rel="noopener noreferrer">Open Official SAM.gov &rarr;</a>
+    </div>
+
+    <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));margin-bottom:1.5rem;">
+        <% (locals.samPrepSteps || []).forEach(function(item) { %>
+            <div style="padding:1rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#F8FAFC;">
+                <div style="font-size:0.78rem;font-weight:700;color:var(--color-primary);text-transform:uppercase;margin-bottom:0.25rem;">Step <%= item.step %></div>
+                <strong style="display:block;font-size:0.94rem;margin-bottom:0.35rem;"><%= item.title %></strong>
+                <p style="margin:0;font-size:0.84rem;color:var(--text-muted);line-height:1.5;"><%= item.detail %></p>
+            </div>
+        <% }) %>
+    </div>
+
+    <form method="POST" action="/business/readiness/sam" style="padding:1.1rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <h3 style="font-size:0.98rem;margin:0 0 0.75rem 0;">Update Your SAM.gov &amp; UEI Status</h3>
+        <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));align-items:end;">
+            <div class="form-group" style="margin:0;">
+                <label for="sam-status" style="display:block;font-weight:600;margin-bottom:0.35rem;font-size:0.86rem;">SAM.gov Registration Status</label>
+                <select id="sam-status" name="sam_registered" class="form-control">
+                    <option value="no" <%= business.sam_registered === 'no' ? 'selected' : '' %>>Not Registered Yet</option>
+                    <option value="needs_help" <%= business.sam_registered === 'needs_help' ? 'selected' : '' %>>In Progress / Need Help</option>
+                    <option value="yes" <%= business.sam_registered === 'yes' ? 'selected' : '' %>>Active &amp; Registered on SAM.gov</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label for="sam-uei" style="display:block;font-weight:600;margin-bottom:0.35rem;font-size:0.86rem;">Unique Entity Identifier (UEI)</label>
+                <input id="sam-uei" type="text" name="sam_uei" class="form-control" maxlength="50" value="<%= business.sam_uei || '' %>" placeholder="e.g. K7M4P9Q2L8N1">
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">Save SAM.gov Info</button>
+                <a class="btn btn-secondary" href="/business/messages#message-compose">Ask EVOBRAND for Help</a>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Capability Statement Builder & Upload -->
+<section id="capability-prep" class="dash-card" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
+    <div class="section-header" style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+            <h2 style="margin:0;">📄 Capability Statement Prep</h2>
+            <p style="margin:0.25rem 0 0 0;color:var(--text-muted);font-size:0.88rem;">A one-page Capability Statement is your government contracting resume for prime contractors and agency buyers.</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <form method="POST" action="/business/capability-statement/generate" style="margin:0;">
+                <button type="submit" class="btn btn-primary btn-sm">Generate 1-Page Statement</button>
+            </form>
+            <a class="btn btn-secondary btn-sm" href="/business/profile#capability-statement">Upload Custom PDF</a>
+        </div>
+    </div>
+
+    <% if (locals.capabilityDocument) { %>
+        <div style="padding:0.85rem 1rem;border-radius:var(--border-radius-md);background:#F0FDF4;border:1px solid #BBF7D0;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <span style="font-size:0.9rem;color:#166534;"><strong>Uploaded PDF:</strong> <%= capabilityDocument.original_name %></span>
+            <a class="btn btn-sm btn-secondary" href="/capabilities/<%= capabilityDocument.id %>?download=1">Download PDF</a>
+        </div>
+    <% } else if (business.capability_statement_generated_at) { %>
+        <div style="padding:0.85rem 1rem;border-radius:var(--border-radius-md);background:#F0F9FF;border:1px solid #BAE6FD;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <span style="font-size:0.9rem;color:#075985;"><strong>Generated Statement Ready:</strong> Last generated <%= new Date(business.capability_statement_generated_at).toLocaleDateString() %>.</span>
+            <a class="btn btn-sm btn-secondary" href="/business/capability-statement">View &amp; Print PDF</a>
+        </div>
+    <% } %>
+
+    <div style="display:grid;gap:0.85rem;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
+        <% (locals.capabilitySections || []).forEach(function(sec) { %>
+            <div style="padding:0.95rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#F8FAFC;">
+                <strong style="display:block;font-size:0.92rem;margin-bottom:0.25rem;"><%= sec.title %></strong>
+                <p style="margin:0;font-size:0.83rem;color:var(--text-muted);line-height:1.5;"><%= sec.detail %></p>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<!-- Certifications & Subcontractor Compliance Packet -->
+<section id="certifications-prep" class="dash-card" style="padding:var(--space-xl);">
+    <div style="display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));">
+        <div>
+            <div class="section-header" style="margin-bottom:0.75rem;">
+                <h2 style="margin:0;">🏅 Set-Aside &amp; HUB Certifications</h2>
+            </div>
+            <div style="display:grid;gap:0.65rem;">
+                <% (locals.certificationGuides || []).forEach(function(cert) { %>
+                    <div style="padding:0.85rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#fff;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                            <strong style="font-size:0.92rem;"><%= cert.name %></strong>
+                            <a href="<%= cert.url %>" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem;">Learn more &rarr;</a>
+                        </div>
+                        <p style="margin:0.3rem 0 0 0;font-size:0.82rem;color:var(--text-muted);"><%= cert.summary %></p>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+
+        <div>
+            <div class="section-header" style="margin-bottom:0.75rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <h2 style="margin:0;">📁 Prime-Ready Compliance Packet</h2>
+                <a class="btn btn-sm btn-secondary" href="/business/checklist">Checklist &rarr;</a>
+            </div>
+            <div style="display:grid;gap:0.65rem;">
+                <% (locals.subcontractorDocs || []).forEach(function(doc) { %>
+                    <div style="padding:0.85rem;border:1px solid var(--border-color);border-radius:var(--border-radius-md);background:#F8FAFC;">
+                        <strong style="display:block;font-size:0.92rem;"><%= doc.name %></strong>
+                        <p style="margin:0.25rem 0 0 0;font-size:0.82rem;color:var(--text-muted);"><%= doc.purpose %></p>
+                    </div>
+                <% }) %>
+            </div>
+            <p style="margin:0.9rem 0 0 0;font-size:0.84rem;color:var(--text-muted);">
+                Once linked or matched on a project, you can share these documents directly in <a href="/business/messages">Messages &amp; Document Sharing</a>.
+            </p>
+        </div>
+    </div>
+</section>
