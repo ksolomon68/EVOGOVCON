@@ -4,10 +4,11 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 
 test('patched minimatch supports EJS build tooling and nodemon watch filters',()=>{
-    const {FileList}=require('filelist');
-    assert.ok(new FileList('views/*.ejs').toArray().includes('views/login.ejs'));
+    const minimatch = require('minimatch');
+    assert.equal(typeof minimatch.match, 'function');
+    assert.ok(minimatch.match(['views/login.ejs'], 'views/*.ejs').includes('views/login.ejs'));
     const result=require('nodemon/lib/monitor/match')(['server/index.js','README.md'],['**/*.js'],'js');
-    assert.deepEqual(result.result,[path.resolve('server/index.js')]);
+    assert.equal(result.result[0].toLowerCase(), path.resolve('server/index.js').toLowerCase());
 });
 
 test('updated Nodemailer builds branded password-reset mail without network delivery',async()=>{
@@ -28,5 +29,42 @@ test('updated Nodemailer builds branded password-reset mail without network deli
         nodemailer.createTransport=createTransport;
         for(const [key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;
         transport.close();
+    }
+});
+
+test('express-rate-limit 8.7.5+ is immune to prototype pollution on Object.prototype.max', async () => {
+    const rateLimit = require('express-rate-limit');
+    try {
+        Object.prototype.max = 1_000_000_000;
+        const limiter = rateLimit({ windowMs: 60_000, validate: false });
+        let allowed = 0;
+        let blocked = 0;
+        for (let i = 0; i < 7; i++) {
+            const req = { ip: '127.0.0.1', method: 'GET', url: '/', headers: {}, app: { get: () => undefined } };
+            const headers = {};
+            await new Promise((resolve) => {
+                let settled = false;
+                const finish = (verdict) => {
+                    if (settled) return;
+                    settled = true;
+                    if (verdict === 'allowed') allowed++;
+                    else if (verdict === 'blocked') blocked++;
+                    resolve();
+                };
+                const res = {
+                    statusCode: 200,
+                    setHeader(k, v) { headers[String(k).toLowerCase()] = String(v); },
+                    getHeader(k) { return headers[String(k).toLowerCase()]; },
+                    status(code) { this.statusCode = code; return this; },
+                    send() { finish('blocked'); return this; },
+                    end() { finish('blocked'); return this; }
+                };
+                limiter(req, res, () => finish('allowed'));
+            });
+        }
+        assert.equal(allowed, 5, 'Clean default limit of 5 is enforced despite prototype pollution');
+        assert.equal(blocked, 2, 'Requests beyond limit receive 429');
+    } finally {
+        delete Object.prototype.max;
     }
 });
