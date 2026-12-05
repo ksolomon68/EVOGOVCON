@@ -1,6 +1,7 @@
 'use strict';
 
-// One-time, idempotent removal of the public phone number from CMS content
+// One-time, idempotent removal of the public phone number (and switch of the
+// public contact email to info@evobrand.net) in CMS content
 // that was already copied into the cms_content table. The content/*.json
 // files carry the same change for environments that haven't seeded yet.
 
@@ -27,6 +28,15 @@ module.exports = async db => {
                 if (json !== row.data) {
                     await connection.execute('UPDATE cms_content SET data = ? WHERE content_key = ?', [json, row.content_key]);
                 }
+            }
+        }
+        // Public contact email now matches where the contact form is sent.
+        const [emailMarker] = await connection.execute("INSERT IGNORE INTO app_migrations (name) VALUES ('public-contact-email-v1')");
+        if (emailMarker.affectedRows) {
+            const [rows] = await connection.execute("SELECT content_key, data FROM cms_content WHERE content_key IN ('global.json','pages/contact.json') AND deleted = FALSE FOR UPDATE");
+            for (const row of rows) {
+                const json = row.data.split('info@evoconnect.evobrand.net').join('info@evobrand.net');
+                if (json !== row.data) await connection.execute('UPDATE cms_content SET data = ? WHERE content_key = ?', [json, row.content_key]);
             }
         }
         await connection.commit();
