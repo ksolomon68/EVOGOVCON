@@ -774,7 +774,12 @@ test('linked and project-matched members can message and share private documents
         assert.equal(doc.opportunity_id,oppId);
         assert.equal((await prime.request(`/shared-documents/${doc.id}?download=1`)).status,200);
         assert.equal((await clients.other.request(`/shared-documents/${doc.id}`)).status,404);
+        // Give the receiver a valid CSRF token so this exercises the ownership
+        // check (404), not the CSRF guard (403).
+        assert.equal((await prime.page('/prime/messages')).res.status,200);
         assert.equal((await prime.post(`/prime/shared-documents/${doc.id}/delete`)).status,404);
+        const [[stillThere]]=await db.execute('SELECT id FROM shared_documents WHERE id=?',[doc.id]);
+        assert.ok(stillThere,'receiver must not be able to delete a shared document');
         assert.equal((await business.post(`/business/shared-documents/${doc.id}/delete`)).status,302);
         assert.equal((await prime.request(`/shared-documents/${doc.id}`)).status,404);
     }finally{
