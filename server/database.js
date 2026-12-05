@@ -373,6 +373,11 @@ async function initDatabase() {
                 status VARCHAR(50) NOT NULL DEFAULT 'published',
                 posted_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 posted_by INT,
+                -- Also added by flagship-schema / ecosystem-schema for older
+                -- databases; defined here so the dev seed below works on a
+                -- fresh database, where those migrations have not run yet.
+                posted_by_type VARCHAR(20) NOT NULL DEFAULT 'prime',
+                listing_type ENUM('opportunity','job') NOT NULL DEFAULT 'opportunity',
                 posted_by_name VARCHAR(255),
                 attachments TEXT,
                 duration VARCHAR(100),
