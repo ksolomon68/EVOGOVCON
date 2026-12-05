@@ -17,7 +17,7 @@
     <div class="register-form spotlight-card" style="padding: 2.75rem; max-width: 100%;" data-gsap="auth-card">
       <%# Submissions go through FormSubmit (formsubmit.co), which emails them to
           cfg.contactFormTo and then sends the visitor back to /contact?sent=1. %>
-      <form method="POST" action="https://formsubmit.co/<%= cfg.contactFormTo %>" id="contactForm">
+      <form method="POST" action="https://formsubmit.co/<%= cfg.contactFormId || cfg.contactFormTo %>" id="contactForm">
         <input type="hidden" name="_subject" value="New EVOGovCon contact form message">
         <input type="hidden" name="_template" value="table">
         <input type="hidden" name="_next" value="<%= cfg.baseUrl %>/contact?sent=1">
