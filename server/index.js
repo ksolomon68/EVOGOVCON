@@ -279,85 +279,13 @@ async function startServer() {
         });
 
         // Contact & Issue Reporting
-        app.get('/contact', (req, res) => res.render('contact', { title: 'Contact', activePage: 'contact' }));
-        const CONTACT_TOPICS = {
-            registration:     'Worker / Business Onboarding & Registration',
-            dashboard:        'Portal & NAICS Matching Assistance',
-            'prime-approval': 'Prime Contractor Licensing & Verification',
-            billing:          'Enterprise Billing & Subscription',
-            technical:        'Technical Support',
-            other:            'General Executive Inquiry'
-        };
-        const escHtml = str => String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-        const oneLine = str => String(str ?? '').replace(/[\r\n]+/g, ' ').trim();
-
-        app.post('/contact', require('./middleware/rateLimit').contactLimiter, async (req, res) => {
-            const body = req.body || {};
-            // Spam trap: real visitors never see or fill the "website" field.
-            if (body.website) {
-                req.session.flash = { type: 'success', message: 'Thank you! Your message has been sent to our team.' };
-                return res.redirect('/contact');
-            }
-            const values = {
-                name:    oneLine(body.name).slice(0, 120),
-                email:   oneLine(body.email).toLowerCase().slice(0, 254),
-                subject: CONTACT_TOPICS[body.subject] ? body.subject : '',
-                message: String(body.message || '').trim().slice(0, 5000)
-            };
-            const errors = [];
-            if (!values.name)    errors.push('Please enter your name.');
-            if (!values.email)   errors.push('Please enter your email address.');
-            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.push('Please enter a valid email address.');
-            if (!values.subject) errors.push('Please choose an inquiry category.');
-            if (!values.message) errors.push('Please enter a message.');
-            if (errors.length) return res.status(400).render('contact', { title: 'Contact', activePage: 'contact', errors, values });
-
-            const topic = CONTACT_TOPICS[values.subject];
-            const sentAt = new Date().toISOString();
-
-            // Keep a copy in the admin issue log even if email delivery fails.
-            try {
-                await getDb().execute(
-                    'INSERT INTO site_issues (name, email, issue_type, page_url, description) VALUES (?,?,?,?,?)',
-                    [values.name, values.email, 'Contact Inquiry', `/contact (${topic})`, values.message]
-                );
-            } catch (err) {
-                console.error('EVOGovCon [/contact POST] could not save inquiry:', err);
-            }
-
-            if (isLive && !process.env.EMAIL_HOST) {
-                console.error(`EVOGovCon [/contact POST] EMAIL_HOST is not set, so this message was NOT emailed to ${cfg.contactFormTo}; it is only in the admin issue log.`);
-            }
-            try {
-                await require('./config/email').sendEmail({
-                    to: cfg.contactFormTo,
-                    replyTo: { name: values.name, address: values.email },
-                    subject: `EVOGovCon contact form: ${topic} (${values.name})`,
-                    html: `
-                        <h2 style="margin-top:0;">New contact form message</h2>
-                        <table style="border-collapse:collapse;width:100%;">
-                            <tr><td style="padding:6px 0;font-weight:700;width:110px;">Name</td><td style="padding:6px 0;">${escHtml(values.name)}</td></tr>
-                            <tr><td style="padding:6px 0;font-weight:700;">Email</td><td style="padding:6px 0;"><a href="mailto:${escHtml(values.email)}">${escHtml(values.email)}</a></td></tr>
-                            <tr><td style="padding:6px 0;font-weight:700;">Topic</td><td style="padding:6px 0;">${escHtml(topic)}</td></tr>
-                        </table>
-                        <p style="font-weight:700;margin:16px 0 6px;">Message</p>
-                        <div style="white-space:pre-wrap;background:#F1F5F9;padding:12px;border-radius:6px;">${escHtml(values.message)}</div>
-                        <p style="font-size:12px;color:#64748B;margin-top:16px;">Reply to this email to answer ${escHtml(values.name)} directly. Sent ${sentAt}.</p>
-                    `,
-                    text: `New contact form message\n\nName: ${values.name}\nEmail: ${values.email}\nTopic: ${topic}\n\n${values.message}\n\nSent ${sentAt}`
-                });
-            } catch (err) {
-                console.error('EVOGovCon [/contact POST] email failed:', err);
-                return res.status(502).render('contact', {
-                    title: 'Contact',
-                    activePage: 'contact',
-                    errors: [`Sorry, your message could not be sent right now. Please try again shortly, or email us at ${cfg.contactFormTo}.`],
-                    values
-                });
-            }
-
-            req.session.flash = { type: 'success', message: 'Thank you! Your message has been sent to our team. We will reply by email.' };
-            res.redirect('/contact');
+        // The contact form posts to FormSubmit (formsubmit.co), which emails it
+        // to cfg.contactFormTo and redirects back here with ?sent=1.
+        app.get('/contact', (req, res) => {
+            const flash = req.query.sent === '1'
+                ? { type: 'success', message: 'Thank you! Your message has been sent to our team. We will reply by email.' }
+                : res.locals.flash;
+            res.render('contact', { title: 'Contact', activePage: 'contact', flash });
         });
         app.post('/api/contact/submit', async (req, res) => {
             try {

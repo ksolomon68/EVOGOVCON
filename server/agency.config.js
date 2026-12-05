@@ -14,7 +14,7 @@ module.exports = {
     owner:           'EVOBRAND Concepts',
     ownerUrl:        'https://evobrand.net',
     email:           process.env.EMAIL_FROM || 'info@evoconnect.evobrand.net',
-    // Where /contact form submissions are emailed.
+    // Where /contact form submissions are emailed (via formsubmit.co).
     contactFormTo:   process.env.CONTACT_FORM_TO || 'info@evobrand.net',
     supportEmail:    process.env.SUPPORT_EMAIL || 'info@evobrand.net',
     storagePrefix:   'evo',

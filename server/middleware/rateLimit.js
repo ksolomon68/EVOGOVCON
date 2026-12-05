@@ -14,19 +14,6 @@ const authLimiter = rateLimit({
     message: { error: 'Too many login or password reset attempts. Please try again after 15 minutes.' }
 });
 
-// Rate limiter for the public contact form (each submission sends an email)
-const contactLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    limit: isDev ? 10000 : 10,
-    max: isDev ? 10000 : 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    handler: (req, res) => {
-        req.session.flash = { type: 'error', message: 'Too many messages sent from your network. Please try again in an hour or email us directly.' };
-        res.redirect('/contact');
-    }
-});
-
 // Rate limiter for portal registrations (Worker, Business, Prime Contractor)
 const regLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
@@ -50,6 +37,5 @@ const demoLimiter = rateLimit({
 module.exports = {
     authLimiter,
     demoLimiter,
-    regLimiter,
-    contactLimiter
+    regLimiter
 };
