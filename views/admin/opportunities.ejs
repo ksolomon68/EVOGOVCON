@@ -15,6 +15,28 @@
         <a class="btn btn-primary" href="/admin/post-opportunity">Create opportunity</a><h2>All Platform Opportunities (<%= oppList.length %>)</h2>
     </div>
 
+    <% if (locals.importStatus && importStatus.length) { %>
+    <div class="spotlight-card" style="padding:1.25rem 1.5rem;margin-bottom:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div>
+                <h3 style="margin:0 0 0.35rem;">Imported DFW opportunities</h3>
+                <p style="margin:0;font-size:0.9rem;">Pulled automatically every few hours from public sources for the Dallas–Fort Worth area.</p>
+            </div>
+            <form method="POST" action="/admin/opportunities/import">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-sm btn-primary">Run import now</button>
+            </form>
+        </div>
+        <ul style="margin:0.85rem 0 0;padding-left:1.1rem;font-size:0.9rem;">
+            <% importStatus.forEach(function (s) { %>
+            <li><strong><%= s.label %></strong>: <%= s.open %> open listing<%= s.open === 1 ? '' : 's' %> ·
+                <% if (!s.last) { %>not run yet<% } else if (s.last.ok) { %>last run <%= new Date(s.last.started_at).toLocaleString('en-US', { timeZone: 'America/Chicago' }) %> CT (<%= s.last.fetched %> found)<% } else { %><span style="color:#DC2626;">last run failed: <%= s.last.error %></span><% } %>
+            </li>
+            <% }) %>
+        </ul>
+    </div>
+    <% } %>
+
     <% if (oppList.length > 0) { %>
         <div style="overflow-x:auto;">
             <table class="data-table dashboard-record-list" style="width:100%;">
@@ -34,7 +56,7 @@
                     <% oppList.forEach(function(opp) { %>
                     <tr>
                         <td data-label="Ref"><code><%= opp.project_ref || ('OPP-' + opp.id) %></code></td>
-                        <td title="<%= opp.title %>" data-label="Title" class="data-table-title"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>"><strong><%= opp.title %></strong></a></td>
+                        <td title="<%= opp.title %>" data-label="Title" class="data-table-title"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>"><strong><%= opp.title %></strong></a><% if (opp.source) { %><br><small style="color:#0369A1;font-weight:600;">Imported from <%= opp.source === 'sam' ? 'SAM.gov' : opp.source === 'txdot' ? 'TxDOT' : opp.source %></small><% } %></td>
                         <td data-label="Prime / Agency"><%= opp.posted_by_name || 'Prime Contractor' %></td>
                         <td data-label="Category"><%= opp.category || 'General' %></td>
                         <td data-label="Value"><%= opp.estimated_value || 'TBD' %></td>

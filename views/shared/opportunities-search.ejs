@@ -91,6 +91,13 @@
                             <%= opp.title %>
                         </h3>
 
+                        <% if (opp.source) { %>
+                            <div style="margin-bottom:0.4rem;">
+                                <span style="display:inline-block;font-size:0.78rem;font-weight:700;color:#166534;background:#DCFCE7;padding:0.2rem 0.55rem;border-radius:4px;letter-spacing:0.03em;">
+                                    <%= opp.source === 'sam' ? '🏛️ Federal · SAM.gov' : opp.source === 'txdot' ? '🛣️ TxDOT Letting' : 'Public source' %> · DFW
+                                </span>
+                            </div>
+                        <% } %>
                         <% if (opp.listing_type !== 'job' && opp.posted_by_type === 'prime') { %>
                             <div style="margin-bottom:0.4rem;">
                                 <span style="display:inline-block;font-size:0.78rem;font-weight:700;color:#0369A1;background:#E0F2FE;padding:0.2rem 0.55rem;border-radius:4px;letter-spacing:0.03em;">
@@ -111,6 +118,9 @@
                             <a href="/opportunities/<%= encodeURIComponent(opp.id) %>" style="color:#0284C7;font-weight:700;text-decoration:underline;font-size:0.92rem;">
                                 View full solicitation scope &amp; specifications &rarr;
                             </a>
+                            <% if (opp.external_url) { %>
+                                · <a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer" style="color:#0284C7;font-weight:600;font-size:0.92rem;">Official posting ↗</a>
+                            <% } %>
                         </div>
                     </div>
 

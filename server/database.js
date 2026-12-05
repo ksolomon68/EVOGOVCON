@@ -379,6 +379,9 @@ async function initDatabase() {
                 posted_by_type VARCHAR(20) NOT NULL DEFAULT 'prime',
                 listing_type ENUM('opportunity','job') NOT NULL DEFAULT 'opportunity',
                 posted_by_name VARCHAR(255),
+                source VARCHAR(30) NULL,
+                external_url VARCHAR(500) NULL,
+                source_archived TINYINT NOT NULL DEFAULT 0,
                 attachments TEXT,
                 duration VARCHAR(100),
                 requirements TEXT,
@@ -755,6 +758,7 @@ async function initDatabase() {
         await require('./services/homepage-copy-migration')(db);
         await require('./services/remove-phone-migration')(db);
         await require('./services/ecosystem-schema')(db);
+        await require('./services/opportunity-import').migrate(db);
         await require('./services/seed-migration')(db);
         await require('./services/opportunity-lifecycle').archiveExpired(db);
         setInterval(() => require('./services/opportunity-lifecycle').archiveExpired(db).catch(err => console.error('Opportunity expiry:', err)), 60 * 1000).unref();

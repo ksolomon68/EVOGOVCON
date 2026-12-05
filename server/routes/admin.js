@@ -691,14 +691,36 @@ router.get('/opportunities', requireAdmin, async (req, res) => {
     try {
         const db = getDb();
         const [opportunities] = await db.execute('SELECT * FROM opportunities ORDER BY posted_date DESC');
+        const importer = require('../services/opportunity-import');
+        const importStatus = [];
+        for (const src of importer.SOURCES) {
+            const [[last]] = await db.execute('SELECT * FROM opportunity_import_runs WHERE source = ? ORDER BY id DESC LIMIT 1', [src.source]);
+            const [[{ open }]] = await db.execute("SELECT COUNT(*) AS open FROM opportunities WHERE source = ? AND status = 'published'", [src.source]);
+            importStatus.push({ label: src.label, last: last || null, open });
+        }
         res.render('admin/opportunities', {
             title: 'Opportunity Manager | EVOGovCon Admin',
-            flash: getFlash(req),
-            opportunities
+            flash: getFlash(req) || res.locals.flash,
+            opportunities,
+            importStatus
         });
     } catch (err) {
         res.redirect('/admin/dashboard');
     }
+});
+
+// Run the DFW opportunity import (SAM.gov + TxDOT open data) on demand.
+router.post('/opportunities/import', requireAdmin, async (req, res) => {
+    if (typeof req.body?._csrf !== 'string' || req.body._csrf !== req.session.csrfToken) {
+        flash(req, 'error', 'Please refresh the page and try again.');
+        return res.redirect('/admin/opportunities');
+    }
+    const results = await require('../services/opportunity-import').runAll(getDb());
+    if (!results.length) flash(req, 'error', 'An import is already running. Refresh in a minute.');
+    else flash(req, results.every(r => r.ok) ? 'success' : 'error', results.map(r => r.ok
+        ? `${r.source.toUpperCase()}: ${r.fetched} found, ${r.created} new, ${r.updated} updated, ${r.archived} archived`
+        : `${r.source.toUpperCase()} failed: ${r.error}`).join(' · '));
+    res.redirect('/admin/opportunities');
 });
 
 router.get('/issues', requireAdmin, async (req, res) => {

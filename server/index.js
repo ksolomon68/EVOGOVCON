@@ -185,6 +185,7 @@ app.use((req, res, next) => {
 async function startServer() {
     try {
         await initDatabase();
+        require('./services/opportunity-import').schedule(getDb(), { isLive });
 
         app.use(require('./routes/ecosystem'));
         app.use(require('./routes/flagship'));
