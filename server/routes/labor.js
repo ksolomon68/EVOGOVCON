@@ -183,7 +183,11 @@ router.post('/register', regLimiter, (req, res, next) => {
                 step: 1, errors, values: { ...(req.session.laborReg || {}), ...v }
             });
         }
-        req.session.laborReg = { ...(req.session.laborReg || {}), full_name, email, phone, password };
+        // Never keep the plaintext password in the session: hash it now and
+        // use the hash when the account is created on step 3.
+        const password_hash = await bcrypt.hash(password, 12);
+        const { password: _legacyPlaintext, ...prev } = req.session.laborReg || {};
+        req.session.laborReg = { ...prev, full_name, email, phone, password_hash };
         return res.redirect('/labor/register?step=2');
     }
 
@@ -217,13 +221,13 @@ router.post('/register', regLimiter, (req, res, next) => {
     const full_name      = saved.full_name || '';
     const email          = saved.email || '';
     const phone          = saved.phone || '';
-    const password       = saved.password || '';
+    const password_hash  = saved.password_hash || '';
     const trade_category = saved.trade_category || '';
     const city           = (v.city || '').trim();
     const state          = (v.state || '').trim();
     const zip            = (v.zip || '').trim();
 
-    if (!full_name || !email || !phone || !password) errors.push('Session expired — please start your registration over.');
+    if (!full_name || !email || !phone || !password_hash) errors.push('Session expired — please start your registration over.');
     if (!trade_category) errors.push('Trade category missing — please go back to Step 2.');
     if (!city)           errors.push('City is required.');
     if (!state)          errors.push('State is required.');
@@ -250,8 +254,6 @@ router.post('/register', regLimiter, (req, res, next) => {
                 step: 1, values: saved
             });
         }
-
-        const password_hash = await bcrypt.hash(password, 12);
 
         let skills = [];
         try { skills = JSON.parse(saved.skills_json || '[]'); } catch {}
