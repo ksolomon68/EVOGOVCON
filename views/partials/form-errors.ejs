@@ -1,0 +1,10 @@
+<% if (Array.isArray(locals.errors) && locals.errors.length) { %>
+  <div class="flash flash-error" role="alert" aria-live="assertive">
+    <span class="flash-message">
+      <strong>Please fix the following:</strong>
+      <ul style="margin:0.5rem 0 0 1.25rem;padding:0;">
+        <% errors.forEach(function (e) { %><li><%= e %></li><% }) %>
+      </ul>
+    </span>
+  </div>
+<% } %>

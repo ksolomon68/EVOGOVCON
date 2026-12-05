@@ -117,62 +117,102 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /prime/register ────────────────────────────────────────────────────────
-router.get('/register', (req, res) => {
-    const step = parseInt(req.query.step) || 1;
-    const queryTier = req.query.tier || '';
-    res.render('prime/register', {
+function renderPrimeReg(res, step, errors, values, extra = {}) {
+    return res.render('prime/register', {
         title: 'Register as a Prime Contractor | EVOGovCon',
-        flash: getFlash(req),
+        flash: null,
         states: US_STATES,
         stateNames: STATE_NAMES,
         tiers: SUBSCRIPTION_TIERS,
+        queryTier: '',
         step,
-        queryTier,
-        errors: [],
-        values: {}
+        errors,
+        values,
+        ...extra
     });
+}
+
+router.get('/register', (req, res) => {
+    const step = [1, 2, 3].includes(parseInt(req.query.step)) ? parseInt(req.query.step) : 1;
+    const queryTier = req.query.tier || '';
+    renderPrimeReg(res, step, [], req.session.primeReg || {}, { flash: getFlash(req), queryTier });
 });
 
 // ── POST /prime/register ───────────────────────────────────────────────────────
-router.post('/register', regLimiter, async (req, res) => {
-    const v = req.body;
+// 3-step wizard: tier → company info → account. Answers are kept in the session
+// and the account is only created when step 3 is submitted.
+// Only the final wizard step creates an account, so only it counts toward the
+// registration rate limit (earlier steps just save progress in the session).
+const finalStepLimiter = (req, res, next) =>
+    (parseInt(req.body?.step) || 1) >= 3 ? regLimiter(req, res, next) : next();
+
+router.post('/register', finalStepLimiter, async (req, res) => {
+    const body = req.body || {};
+    const step = parseInt(body.step) || 1;
+    const saved = req.session.primeReg || {};
     const errors = [];
+    const tier = ['basic', 'pro', 'enterprise'].includes(body.tier) ? body.tier : (saved.tier || 'pro');
 
-    const company_name  = (v.company_name || '').trim();
-    const contact_name  = (v.contact_name || '').trim();
-    const email         = (v.email || '').trim().toLowerCase();
-    const phone         = (v.phone || '').trim();
-    const password      = v.password || '';
-    const confirm_pw    = v.confirm_password || '';
-    const sam_uei       = (v.sam_uei || '').trim();
-    const city          = (v.city || '').trim();
-    const state         = (v.state || '').trim();
-    const zip           = (v.zip || '').trim();
+    // ── Step 1: Plan selection ─────────────────────────────────────────────────
+    if (step === 1) {
+        req.session.primeReg = { ...saved, tier };
+        return res.redirect('/prime/register?step=2');
+    }
 
-    if (!company_name)  errors.push('Company name is required.');
-    if (!contact_name)  errors.push('Contact name is required.');
+    // ── Step 2: Company info ───────────────────────────────────────────────────
+    if (step === 2) {
+        const data = {
+            tier,
+            company_name:  (body.company_name || '').trim(),
+            contact_name:  (body.contact_name || '').trim(),
+            phone:         (body.phone || '').trim(),
+            company_type:  (body.company_type || '').trim(),
+            city:          (body.city || '').trim(),
+            state:         (body.state || '').trim().toUpperCase(),
+            zip:           (body.zip || '').trim(),
+            sam_uei:       (body.sam_uei || '').trim().toUpperCase(),
+            project_types: (body.project_types || '').trim()
+        };
+        if (!data.company_name) errors.push('Company name is required.');
+        if (!data.contact_name) errors.push('Contact name is required.');
+        if (!data.phone)        errors.push('Phone number is required.');
+        if (!data.city)         errors.push('City is required.');
+        if (!data.state)        errors.push('State is required.');
+        else if (!US_STATES.includes(data.state)) errors.push('State must be a 2-letter US state code (e.g. TX).');
+        if (!data.zip)          errors.push('ZIP code is required.');
+        if (!data.sam_uei)      errors.push('SAM.gov UEI is required.');
+
+        req.session.primeReg = { ...saved, ...data };
+        if (errors.length) return renderPrimeReg(res, 2, errors, req.session.primeReg);
+        return res.redirect('/prime/register?step=3');
+    }
+
+    // ── Step 3: Account (final submit) ─────────────────────────────────────────
+    const email = (body.email || '').trim().toLowerCase();
+    const v = { ...saved, tier, email };
+    req.session.primeReg = v;
+
+    const company_name  = v.company_name || '';
+    const contact_name  = v.contact_name || '';
+    const phone         = v.phone || '';
+    const password      = body.password || '';
+    const confirm_pw    = body.confirm_password || '';
+    const sam_uei       = v.sam_uei || '';
+    const city          = v.city || '';
+    const state         = v.state || '';
+    const zip           = v.zip || '';
+
+    if (!company_name || !contact_name || !phone || !sam_uei || !city || !state || !zip) {
+        flash(req, 'error', 'Your session expired before registration finished. Please re-enter your company information.');
+        return res.redirect('/prime/register?step=2');
+    }
     if (!email)         errors.push('Email address is required.');
     else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
-    if (!phone)         errors.push('Phone number is required.');
     if (!password)      errors.push('Password is required.');
     else if (password.length < 8) errors.push('Password must be at least 8 characters.');
     if (password !== confirm_pw) errors.push('Passwords do not match.');
-    if (!sam_uei)       errors.push('SAM.gov UEI is required.');
-    if (!city)          errors.push('City is required.');
-    if (!state)         errors.push('State is required.');
-    if (!zip)           errors.push('ZIP code is required.');
 
-    if (errors.length) {
-        return res.render('prime/register', {
-            title: 'Register as a Prime Contractor | EVOGovCon',
-            flash: null,
-            states: US_STATES,
-            stateNames: STATE_NAMES,
-            tiers: SUBSCRIPTION_TIERS,
-            errors,
-            values: v
-        });
-    }
+    if (errors.length) return renderPrimeReg(res, 3, errors, v);
 
     try {
         const db = getDb();
@@ -180,15 +220,7 @@ router.post('/register', regLimiter, async (req, res) => {
         // Check email uniqueness in primes table
         const [existing] = await db.execute('SELECT id FROM primes WHERE email = ?', [email]);
         if (existing.length) {
-            return res.render('prime/register', {
-                title: 'Register as a Prime Contractor | EVOGovCon',
-                flash: null,
-                states: US_STATES,
-                stateNames: STATE_NAMES,
-                tiers: SUBSCRIPTION_TIERS,
-                errors: ['An account with that email already exists.'],
-                values: v
-            });
+            return renderPrimeReg(res, 3, ['An account with that email already exists. Use a different email or log in.'], v);
         }
 
         const password_hash = await bcrypt.hash(password, 12);
@@ -213,6 +245,7 @@ router.post('/register', regLimiter, async (req, res) => {
         ]);
 
         const primeId = result.insertId;
+        delete req.session.primeReg;
 
         // Send "pending approval" confirmation to prime (non-blocking)
         const pendingHtml = `
@@ -265,15 +298,7 @@ router.post('/register', regLimiter, async (req, res) => {
 
     } catch (err) {
         console.error('EVOGovCon [prime/register]:', err);
-        res.render('prime/register', {
-            title: 'Register as a Prime Contractor | EVOGovCon',
-            flash: null,
-            states: US_STATES,
-            stateNames: STATE_NAMES,
-            tiers: SUBSCRIPTION_TIERS,
-            errors: ['A server error occurred. Please try again.'],
-            values: v
-        });
+        renderPrimeReg(res, 3, ['A server error occurred. Please try again.'], v);
     }
 });
 

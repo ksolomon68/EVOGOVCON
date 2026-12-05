@@ -8,6 +8,7 @@
     </div>
 
     <%- include('../partials/flash') %>
+    <%- include('../partials/form-errors') %>
 
     <!-- Progress Stepper -->
     <% const currentStep = locals.step || 1 %>
@@ -28,7 +29,7 @@
       </div>
     </div>
 
-    <form method="POST" action="/business/register" enctype="multipart/form-data" class="register-form" novalidate>
+    <form method="POST" action="/business/register" class="register-form" novalidate>
       <input type="hidden" name="step" value="<%= currentStep %>">
 
       <!-- ===== STEP 1: Company Info ===== -->

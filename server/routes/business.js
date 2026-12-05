@@ -58,54 +58,107 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /business/register ─────────────────────────────────────────────────────
-router.get('/register', (req, res) => {
-    res.render('business/register', {
+function renderBusinessReg(res, step, errors, values, flash = null) {
+    return res.render('business/register', {
         title: 'Register Your Business | EVOGovCon',
-        flash: getFlash(req),
+        flash,
         states: US_STATES,
         stateNames: STATE_NAMES,
-        errors: [],
-        values: {}
+        step,
+        errors,
+        values
     });
+}
+
+router.get('/register', (req, res) => {
+    const step = [1, 2, 3].includes(parseInt(req.query.step)) ? parseInt(req.query.step) : 1;
+    renderBusinessReg(res, step, [], req.session.businessReg || {}, getFlash(req));
 });
 
 // ── POST /business/register ────────────────────────────────────────────────────
-router.post('/register', regLimiter, async (req, res) => {
-    const v = req.body;
+// The form is a 3-step wizard: each step's answers are kept in the session and
+// the account is only created when step 3 is submitted.
+// Only the final wizard step creates an account, so only it counts toward the
+// registration rate limit (earlier steps just save progress in the session).
+const finalStepLimiter = (req, res, next) =>
+    (parseInt(req.body?.step) || 1) >= 3 ? regLimiter(req, res, next) : next();
+
+router.post('/register', finalStepLimiter, async (req, res) => {
+    const body = req.body || {};
+    const step = parseInt(body.step) || 1;
+    const saved = req.session.businessReg || {};
     const errors = [];
 
-    const company_name  = (v.company_name || '').trim();
-    const contact_name  = (v.contact_name || '').trim();
-    const email         = (v.email || '').trim().toLowerCase();
-    const phone         = (v.phone || '').trim();
-    const password      = v.password || '';
-    const confirm_pw    = v.confirm_password || '';
-    const city          = (v.city || '').trim();
-    const state         = (v.state || '').trim();
-    const zip           = (v.zip || '').trim();
+    // ── Step 1: Company Info ───────────────────────────────────────────────────
+    if (step === 1) {
+        const data = {
+            company_name:      (body.company_name || '').trim(),
+            contact_name:      (body.contact_name || '').trim(),
+            email:             (body.email || '').trim().toLowerCase(),
+            phone:             (body.phone || '').trim(),
+            entity_type:       (body.entity_type || '').trim(),
+            years_in_business: body.years_in_business || '0',
+            city:              (body.city || '').trim(),
+            state:             (body.state || '').trim().toUpperCase(),
+            zip:               (body.zip || '').trim()
+        };
+        if (!data.company_name) errors.push('Company name is required.');
+        if (!data.contact_name) errors.push('Contact name is required.');
+        if (!data.email)        errors.push('Email address is required.');
+        else if (!validateEmail(data.email)) errors.push('Please enter a valid email address.');
+        if (!data.phone)        errors.push('Phone number is required.');
+        if (!data.city)         errors.push('City is required.');
+        if (!data.state)        errors.push('State is required.');
+        else if (!US_STATES.includes(data.state)) errors.push('State must be a 2-letter US state code (e.g. TX).');
+        if (!data.zip)          errors.push('ZIP code is required.');
 
-    if (!company_name)  errors.push('Company name is required.');
-    if (!contact_name)  errors.push('Contact name is required.');
-    if (!email)         errors.push('Email address is required.');
-    else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
-    if (!phone)         errors.push('Phone number is required.');
+        req.session.businessReg = { ...saved, ...data };
+        if (errors.length) return renderBusinessReg(res, 1, errors, req.session.businessReg);
+        return res.redirect('/business/register?step=2');
+    }
+
+    // ── Step 2: Certifications & NAICS ─────────────────────────────────────────
+    if (step === 2) {
+        const certifications = Array.isArray(body.certifications) ? body.certifications : (body.certifications ? [body.certifications] : []);
+        req.session.businessReg = {
+            ...saved,
+            certifications,
+            sam_uei: (body.sam_uei || '').trim(),
+            naics_codes_json: body.naics_codes_json || '[]'
+        };
+        return res.redirect('/business/register?step=3');
+    }
+
+    // ── Step 3: Services & Account (final submit) ─────────────────────────────
+    const v = {
+        ...saved,
+        service_description: (body.service_description || '').trim(),
+        service_radius:      body.service_radius || 'local',
+        sam_registered:      body.sam_registered || ''
+    };
+    // Keep step 3 answers (never the password) if the user has to go back.
+    req.session.businessReg = v;
+
+    const company_name  = v.company_name || '';
+    const contact_name  = v.contact_name || '';
+    const email         = v.email || '';
+    const phone         = v.phone || '';
+    const password      = body.password || '';
+    const confirm_pw    = body.confirm_password || '';
+    const city          = v.city || '';
+    const state         = v.state || '';
+    const zip           = v.zip || '';
+
+    if (!company_name || !contact_name || !email || !phone || !city || !state || !zip) {
+        flash(req, 'error', 'Your session expired before registration finished. Please re-enter your company information.');
+        return res.redirect('/business/register?step=1');
+    }
+    if (!v.service_description) errors.push('Service description is required.');
     if (!password)      errors.push('Password is required.');
     else if (password.length < 8) errors.push('Password must be at least 8 characters.');
     if (password !== confirm_pw) errors.push('Passwords do not match.');
-    if (!city)          errors.push('City is required.');
-    if (!state)         errors.push('State is required.');
-    if (!zip)           errors.push('ZIP code is required.');
 
-    if (errors.length) {
-        return res.render('business/register', {
-            title: 'Register Your Business | EVOGovCon',
-            flash: null,
-            states: US_STATES,
-            stateNames: STATE_NAMES,
-            errors,
-            values: v
-        });
-    }
+    if (errors.length) return renderBusinessReg(res, 3, errors, v);
 
     try {
         const db = getDb();
@@ -113,14 +166,7 @@ router.post('/register', regLimiter, async (req, res) => {
         // Check email uniqueness
         const [existing] = await db.execute('SELECT id FROM businesses WHERE email = ?', [email]);
         if (existing.length) {
-            return res.render('business/register', {
-                title: 'Register Your Business | EVOGovCon',
-                flash: null,
-                states: US_STATES,
-                stateNames: STATE_NAMES,
-                errors: ['An account with that email already exists.'],
-                values: v
-            });
+            return renderBusinessReg(res, 1, ['An account with that email already exists. Use a different email or log in.'], v);
         }
 
         const password_hash = await bcrypt.hash(password, 12);
@@ -133,14 +179,15 @@ router.post('/register', regLimiter, async (req, res) => {
         const [result] = await db.execute(`
             INSERT INTO businesses
                 (company_name, contact_name, email, password_hash, phone, business_type,
-                 certifications, sam_registered, naics_codes, service_description,
+                 certifications, sam_uei, sam_registered, naics_codes, service_description,
                  city, state, zip, service_radius, profile_pct)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         `, [
             company_name, contact_name, email, password_hash, phone,
-            v.business_type || null,
+            v.entity_type || null,
             JSON.stringify(certifications),
-            v.sam_registered || 'no',
+            v.sam_uei || null,
+            ({ yes: 'yes', need_help: 'needs_help', needs_help: 'needs_help' })[v.sam_registered] || 'no',
             JSON.stringify(naics_codes),
             v.service_description || null,
             city, state, zip,
@@ -149,6 +196,7 @@ router.post('/register', regLimiter, async (req, res) => {
         ]);
 
         const bizId = result.insertId;
+        delete req.session.businessReg;
 
         // Recalculate profile_pct
         const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [bizId]);
@@ -185,14 +233,7 @@ router.post('/register', regLimiter, async (req, res) => {
 
     } catch (err) {
         console.error('EVOGovCon [business/register]:', err);
-        res.render('business/register', {
-            title: 'Register Your Business | EVOGovCon',
-            flash: null,
-            states: US_STATES,
-            stateNames: STATE_NAMES,
-            errors: ['A server error occurred. Please try again.'],
-            values: v
-        });
+        renderBusinessReg(res, 3, ['A server error occurred. Please try again.'], v);
     }
 });
 
@@ -315,7 +356,7 @@ router.post('/profile', requireType('business'), async (req, res) => {
             (v.company_name || '').trim(),
             (v.contact_name || '').trim(),
             (v.phone || '').trim(),
-            v.business_type || null,
+            v.entity_type || null,
             JSON.stringify(certifications),
             v.sam_registered || 'no',
             JSON.stringify(naics_codes),
@@ -597,7 +638,7 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
             (v.company_name || '').trim(),
             (v.contact_name || '').trim(),
             (v.phone || '').trim(),
-            v.business_type || null,
+            v.entity_type || null,
             JSON.stringify(certifications),
             v.sam_registered || 'no',
             JSON.stringify(naics_codes),
