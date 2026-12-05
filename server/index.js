@@ -31,6 +31,9 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
 app.use(helmet({
     contentSecurityPolicy: false,
     hsts: isLive ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
+    // FormSubmit (contact form) rejects posts with no Referer. Send only the
+    // origin cross-site — never full paths — instead of helmet's no-referrer.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 }));
 
 // ── View engine: EJS ──────────────────────────────────────────────
