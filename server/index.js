@@ -279,7 +279,7 @@ async function startServer() {
         });
 
         // Contact & Issue Reporting
-        app.get('/contact', (req, res) => res.render('contact', { title: 'Contact' }));
+        app.get('/contact', (req, res) => res.render('contact', { title: 'Contact', activePage: 'contact' }));
         const CONTACT_TOPICS = {
             registration:     'Worker / Business Onboarding & Registration',
             dashboard:        'Portal & NAICS Matching Assistance',
@@ -310,7 +310,7 @@ async function startServer() {
             else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.push('Please enter a valid email address.');
             if (!values.subject) errors.push('Please choose an inquiry category.');
             if (!values.message) errors.push('Please enter a message.');
-            if (errors.length) return res.status(400).render('contact', { title: 'Contact', errors, values });
+            if (errors.length) return res.status(400).render('contact', { title: 'Contact', activePage: 'contact', errors, values });
 
             const topic = CONTACT_TOPICS[values.subject];
             const sentAt = new Date().toISOString();
@@ -350,6 +350,7 @@ async function startServer() {
                 console.error('EVOGovCon [/contact POST] email failed:', err);
                 return res.status(502).render('contact', {
                     title: 'Contact',
+                    activePage: 'contact',
                     errors: [`Sorry, your message could not be sent right now. Please try again shortly, or email us at ${cfg.contactFormTo}.`],
                     values
                 });

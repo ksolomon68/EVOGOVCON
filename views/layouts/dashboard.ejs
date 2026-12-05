@@ -164,6 +164,11 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
         </nav>
 
         <div class="sidebar-footer">
+            <% if (currentRole !== 'admin') { %>
+            <a href="/contact" class="sidebar-footer-link">
+                <span class="sidebar-footer-link-icon">✉️</span> Contact Us
+            </a>
+            <% } %>
             <a href="<%= locals.user?.demo ? '/logout?redirect=home' : '/?public=1' %>" class="sidebar-footer-link">
                 <span class="sidebar-footer-link-icon">🌐</span> Back to Public Site
             </a>

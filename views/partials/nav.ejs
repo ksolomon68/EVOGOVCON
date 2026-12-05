@@ -24,6 +24,7 @@
       <a href="/prime" class="<%= locals.activePage === 'prime' ? 'active' : '' %>">For Primes</a>
       <a href="/opportunities">Opportunities</a>
       <a href="/faq" class="<%= locals.activePage === 'faq' ? 'active' : '' %>">FAQ</a>
+      <a href="/contact" class="<%= locals.activePage === 'contact' ? 'active' : '' %>"<%= locals.activePage === 'contact' ? ' aria-current="page"' : '' %>>Contact</a>
       <% if (!locals.user) { %>
         <a href="/login" class="btn btn-sm btn-ghost">Log In</a>
         <a href="/register" class="btn btn-sm btn-primary-nav">Register Free</a>
