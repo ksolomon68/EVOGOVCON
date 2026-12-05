@@ -39,6 +39,14 @@ module.exports = async db => {
                 if (json !== row.data) await connection.execute('UPDATE cms_content SET data = ? WHERE content_key = ?', [json, row.content_key]);
             }
         }
+        // Technical-support email also moves to info@evobrand.net.
+        const [supportMarker] = await connection.execute("INSERT IGNORE INTO app_migrations (name) VALUES ('public-support-email-v1')");
+        if (supportMarker.affectedRows) {
+            const [rows] = await connection.execute("SELECT content_key, data FROM cms_content WHERE deleted = FALSE AND data LIKE '%support@evoconnect.evobrand.net%' FOR UPDATE");
+            for (const row of rows) {
+                await connection.execute('UPDATE cms_content SET data = ? WHERE content_key = ?', [row.data.split('support@evoconnect.evobrand.net').join('info@evobrand.net'), row.content_key]);
+            }
+        }
         await connection.commit();
     } catch (err) {
         await connection.rollback();

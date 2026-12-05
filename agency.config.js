@@ -27,7 +27,7 @@ window.AGENCY = {
     theme:          '#0F172A'
   },
 
-  supportEmail:     'support@evoconnect.evobrand.net',
+  supportEmail:     'info@evobrand.net',
   organizationName: 'EVOBRAND Concepts',
   programName:      'Government Contract Workforce Ecosystem',
   copyrightYear:    'auto',

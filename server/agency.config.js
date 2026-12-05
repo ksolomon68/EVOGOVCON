@@ -16,7 +16,7 @@ module.exports = {
     email:           process.env.EMAIL_FROM || 'info@evoconnect.evobrand.net',
     // Where /contact form submissions are emailed.
     contactFormTo:   process.env.CONTACT_FORM_TO || 'info@evobrand.net',
-    supportEmail:    process.env.SUPPORT_EMAIL || 'support@evoconnect.evobrand.net',
+    supportEmail:    process.env.SUPPORT_EMAIL || 'info@evobrand.net',
     storagePrefix:   'evo',
     address:         { street: '', city: 'Dallas', state: 'TX', zip: '' },
     colors: {
