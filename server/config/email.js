@@ -56,7 +56,7 @@ function wrap(content) {
     <div class="body">${content}</div>
     <div class="footer">
       <p>© 2026 EVOGovCon — a PrimeReach Brand by EVOBRAND Concepts<br>
-         <a href="${BASE_URL}" style="color:#06B6D4">${BASE_URL}</a> | 214-531-4427
+         <a href="${BASE_URL}" style="color:#06B6D4">${BASE_URL}</a>
       </p>
     </div>
   </div>
@@ -64,7 +64,7 @@ function wrap(content) {
 </html>`;
 }
 
-async function sendEmail({ to, subject, html, text }) {
+async function sendEmail({ to, subject, html, text, replyTo }) {
     const transporter = createTransport();
     try {
         const info = await transporter.sendMail({
@@ -73,6 +73,7 @@ async function sendEmail({ to, subject, html, text }) {
             subject,
             html: html || wrap(`<p>${text}</p>`),
             text: text || subject,
+            ...(replyTo ? { replyTo } : {}),
         });
         console.log(`EVOGovCon Email sent: ${subject} → ${to}`);
         return info;
@@ -95,7 +96,7 @@ async function sendWorkerWelcome({ to, name }) {
             <li><strong>Review your Capability Statement</strong> — prime contractors ask for this first.</li>
           </ol>
           <p><a href="${BASE_URL}/labor/dashboard" class="btn">Go to My Dashboard</a></p>
-          <p style="font-size:.85rem;color:#64748B">Questions? Email <a href="mailto:${cfg.supportEmail}">${cfg.supportEmail}</a> or call 214-531-4427.</p>
+          <p style="font-size:.85rem;color:#64748B">Questions? Email <a href="mailto:${cfg.supportEmail}">${cfg.supportEmail}</a>.</p>
         `)
     });
 }

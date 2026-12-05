@@ -28,7 +28,6 @@ window.AGENCY = {
   },
 
   supportEmail:     'support@evoconnect.evobrand.net',
-  supportPhone:     '214-531-4427',
   organizationName: 'EVOBRAND Concepts',
   programName:      'Government Contract Workforce Ecosystem',
   copyrightYear:    'auto',

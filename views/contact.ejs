@@ -13,34 +13,40 @@
     </div>
 
     <%- include('./partials/flash') %>
+    <%- include('./partials/form-errors') %>
 
     <div class="register-form spotlight-card" style="padding: 2.75rem; max-width: 100%;" data-gsap="auth-card">
       <form method="POST" action="/contact" id="contactForm">
+        <%# Spam trap: hidden from people, often filled in by bots. %>
+        <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+          <label for="website">Leave this field empty</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
         <div class="form-grid" style="margin-bottom: 0;">
           <div class="form-group">
             <label class="form-label" for="name">Full Name <span class="required">*</span></label>
-            <input type="text" id="name" name="name" class="form-control" placeholder="Jane Smith" required>
+            <input type="text" id="name" name="name" class="form-control" placeholder="Jane Smith" maxlength="120" value="<%= locals.values?.name || '' %>" required>
           </div>
           <div class="form-group">
             <label class="form-label" for="email">Work Email Address <span class="required">*</span></label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="jane@company.com" required>
+            <input type="email" id="email" name="email" class="form-control" placeholder="jane@company.com" maxlength="254" value="<%= locals.values?.email || '' %>" required>
           </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="subject">Inquiry Classification <span class="required">*</span></label>
           <select id="subject" name="subject" class="form-control" required>
             <option value="">Select an inquiry category…</option>
-            <option value="registration">Worker / Business Onboarding &amp; Registration</option>
-            <option value="dashboard">Portal &amp; NAICS Matching Assistance</option>
-            <option value="prime-approval">Prime Contractor Licensing &amp; Verification</option>
-            <option value="billing">Enterprise Billing &amp; Subscription</option>
-            <option value="technical">Technical Support</option>
-            <option value="other">General Executive Inquiry</option>
+            <option value="registration" <%= locals.values?.subject === 'registration' ? 'selected' : '' %>>Worker / Business Onboarding &amp; Registration</option>
+            <option value="dashboard" <%= locals.values?.subject === 'dashboard' ? 'selected' : '' %>>Portal &amp; NAICS Matching Assistance</option>
+            <option value="prime-approval" <%= locals.values?.subject === 'prime-approval' ? 'selected' : '' %>>Prime Contractor Licensing &amp; Verification</option>
+            <option value="billing" <%= locals.values?.subject === 'billing' ? 'selected' : '' %>>Enterprise Billing &amp; Subscription</option>
+            <option value="technical" <%= locals.values?.subject === 'technical' ? 'selected' : '' %>>Technical Support</option>
+            <option value="other" <%= locals.values?.subject === 'other' ? 'selected' : '' %>>General Executive Inquiry</option>
           </select>
         </div>
         <div class="form-group">
           <label class="form-label" for="message">Detailed Message <span class="required">*</span></label>
-          <textarea id="message" name="message" class="form-control" rows="5" placeholder="Provide details regarding your organization, NAICS focus, or support request…" required></textarea>
+          <textarea id="message" name="message" class="form-control" rows="5" maxlength="5000" placeholder="Provide details regarding your organization, NAICS focus, or support request…" required><%= locals.values?.message || '' %></textarea>
         </div>
         <button type="submit" class="btn-primary btn-full" style="margin-top: 0.5rem;">Transmit Inquiry</button>
       </form>
@@ -57,15 +63,6 @@
         </div>
       </div>
 
-      <div class="benefit-card spotlight-card" style="padding: 1.5rem; text-align: left; display: flex; align-items: center; gap: 1rem;">
-        <div class="benefit-icon" style="margin-bottom: 0; flex-shrink: 0;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        </div>
-        <div>
-          <div style="font-size: 0.72rem; font-family: var(--font-family-mono, monospace); text-transform: uppercase; letter-spacing: 0.08em; color: #94A3B8;">Operations Line</div>
-          <a href="tel:<%= cfg.ownerPhone %>" style="color: #06B6D4; font-weight: 600; font-size: 0.95rem; text-decoration: none;" data-cms-contact-phone><%= cfg.ownerPhone %></a>
-        </div>
-      </div>
     </div>
   </div>
 </section>
