@@ -32,6 +32,41 @@ test('updated Nodemailer builds branded password-reset mail without network deli
     }
 });
 
+test('Resend HTTPS delivery path is used when RESEND_API_KEY is set, without touching SMTP', async () => {
+    const saved = { RESEND_API_KEY: process.env.RESEND_API_KEY, EMAIL_HOST: process.env.EMAIL_HOST, EMAIL_FROM: process.env.EMAIL_FROM };
+    const originalFetch = global.fetch;
+    let capturedRequest = null;
+    try {
+        process.env.RESEND_API_KEY = 're_test_key';
+        process.env.EMAIL_FROM = 'noreply@evogovcon.com';
+        delete process.env.EMAIL_HOST;
+        global.fetch = async (url, options) => {
+            capturedRequest = { url, options };
+            return {
+                ok: true,
+                json: async () => ({ id: 'resend-test-id' }),
+            };
+        };
+        delete require.cache[require.resolve('../server/config/email')];
+        const result = await require('../server/config/email').sendPasswordReset({
+            to: 'recipient@example.invalid',
+            resetUrl: 'https://example.invalid/reset-password/test-token'
+        });
+        assert.equal(result.messageId, 'resend-test-id');
+        assert.equal(capturedRequest.url, 'https://api.resend.com/emails');
+        assert.equal(capturedRequest.options.headers['Authorization'], 'Bearer re_test_key');
+        const body = JSON.parse(capturedRequest.options.body);
+        assert.equal(body.to, 'recipient@example.invalid');
+        assert.match(body.from, /noreply@evogovcon\.com/);
+        assert.match(body.subject, /Reset your EVOGovCon password/);
+        assert.match(body.html, /reset-password\/test-token/);
+    } finally {
+        global.fetch = originalFetch;
+        for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+        delete require.cache[require.resolve('../server/config/email')];
+    }
+});
+
 test('express-rate-limit 8.7.5+ is immune to prototype pollution on Object.prototype.max', async () => {
     const rateLimit = require('express-rate-limit');
     try {

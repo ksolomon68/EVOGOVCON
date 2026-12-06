@@ -1,7 +1,40 @@
 const nodemailer = require('nodemailer');
 const cfg = require('../agency.config');
 
+// Resend HTTPS API — no SMTP mailbox required. Preferred delivery path when configured.
+function createResendTransport() {
+    const apiKey = process.env.RESEND_API_KEY;
+    return {
+        sendMail: async (opts) => {
+            const res = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    from: opts.from,
+                    to: opts.to,
+                    subject: opts.subject,
+                    html: opts.html,
+                    text: opts.text,
+                    ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
+                }),
+            });
+            if (!res.ok) {
+                const body = await res.text().catch(() => '');
+                throw new Error(`Resend API error ${res.status}: ${body.slice(0, 500)}`);
+            }
+            const data = await res.json();
+            return { messageId: data.id };
+        }
+    };
+}
+
 function createTransport() {
+    if (process.env.RESEND_API_KEY) {
+        return createResendTransport();
+    }
     if (process.env.EMAIL_HOST) {
         return nodemailer.createTransport({
             host:   process.env.EMAIL_HOST,
