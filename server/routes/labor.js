@@ -310,6 +310,25 @@ router.post('/register', regLimiter, (req, res, next) => {
             text: `Welcome to EVOGovCon, ${full_name}!\n\nYour labor profile is live. Log in at: ${require('../agency.config').baseUrl}/labor/dashboard\n\nNext steps:\n1. Complete the Vendor Readiness Checklist\n2. Watch for prime contractor connection requests\n3. Add certifications to improve visibility`
         }).catch(e => console.error('EVOGovCon [labor/register] email error:', e));
 
+        // Internal admin notification (non-blocking)
+        const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
+        sendEmail({
+            to: adminEmail,
+            subject: `EVOGovCon: New labor signup — ${full_name}`,
+            html: `
+                <h2>New Labor Signup</h2>
+                <table style="border-collapse:collapse;width:100%;">
+                    <tr><td style="padding:8px;font-weight:700;">Name</td><td style="padding:8px;">${full_name}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${email}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${phone}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Trade</td><td style="padding:8px;">${trade_category}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
+                </table>
+                <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
+            `,
+            text: `New labor signup:\nName: ${full_name}\nEmail: ${email}\nPhone: ${phone}\nTrade: ${trade_category}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
+        }).catch(e => console.error('EVOGovCon [labor/register] admin notification email error:', e));
+
         // Clear registration session
         delete req.session.laborReg;
 

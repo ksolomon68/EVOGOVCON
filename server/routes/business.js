@@ -224,6 +224,25 @@ router.post('/register', finalStepLimiter, async (req, res) => {
             text: `Welcome to EVOGovCon, ${company_name}!\n\nYour profile is live. Log in: ${require('../agency.config').baseUrl}/business/dashboard`
         }).catch(e => console.error('EVOGovCon [business/register] email error:', e));
 
+        // Internal admin notification (non-blocking)
+        const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
+        sendEmail({
+            to: adminEmail,
+            subject: `EVOGovCon: New business signup — ${company_name}`,
+            html: `
+                <h2>New Business Signup</h2>
+                <table style="border-collapse:collapse;width:100%;">
+                    <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${company_name}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${contact_name}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${email}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${phone}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
+                </table>
+                <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
+            `,
+            text: `New business signup:\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nPhone: ${phone}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
+        }).catch(e => console.error('EVOGovCon [business/register] admin notification email error:', e));
+
         // Sign in
         const token = signToken({ id: bizId, email, type: 'business', name: company_name });
         setAuthCookie(res, token);

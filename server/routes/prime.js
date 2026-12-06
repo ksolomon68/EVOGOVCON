@@ -234,8 +234,8 @@ router.post('/register', finalStepLimiter, async (req, res) => {
             INSERT INTO primes
                 (company_name, contact_name, email, password_hash, phone, sam_uei,
                  naics_codes, sub_types_needed, city, state, zip,
-                 subscription_tier, active)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)
+                 subscription_tier, active, approved_at, approved_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,NOW(),'auto')
         `, [
             company_name, contact_name, email, password_hash, phone, sam_uei,
             JSON.stringify(naics_codes),
@@ -247,30 +247,31 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         const primeId = result.insertId;
         delete req.session.primeReg;
 
-        // Send "pending approval" confirmation to prime (non-blocking)
-        const pendingHtml = `
-            <h2 style="color:#1a56db;">Application Received — EVOGovCon Prime Contractor</h2>
+        // Send full-access welcome (new prime registrations are auto-approved; non-blocking)
+        const welcomeHtml = `
+            <h2 style="color:#1a56db;">Welcome to EVOGovCon, ${company_name}!</h2>
             <p>Hi ${contact_name},</p>
-            <p>Thank you for applying to join EVOGovCon as a prime contractor. Your application is under review and you will receive an email notification within <strong>1–2 business days</strong>.</p>
-            <h3 style="color:#374151;">What happens next:</h3>
+            <p>Your prime contractor account has been created and approved. You have full access to search for workers and subcontractors right away.</p>
+            <h3 style="color:#374151;">Recommended next steps:</h3>
             <ol>
-                <li>Our team verifies your SAM.gov UEI and company information</li>
-                <li>You receive an approval email with full platform access</li>
-                <li>You can immediately begin searching for workers and subcontractors</li>
+                <li><strong>Search the directory</strong> — Find workers and small businesses matched to your NAICS codes and subcontracting needs.</li>
+                <li><strong>Send connection requests</strong> — Reach out to candidates directly from their profile.</li>
+                <li><strong>Post an RFQ</strong> — Publish subcontract opportunities for qualified businesses to apply to.</li>
             </ol>
+            <p><a href="${require('../agency.config').baseUrl}/prime/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Go to My Dashboard</a></p>
             <p style="color:#6b7280;font-size:13px;">Questions? Reply to this email or visit <a href="${require('../agency.config').baseUrl}/prime/faq" style="color:#1a56db;">our FAQ</a>.</p>
         `;
         sendEmail({
             to: email,
-            subject: 'EVOGovCon: Your prime contractor application is under review',
-            html: pendingHtml,
-            text: `Hi ${contact_name},\n\nYour EVOGovCon prime contractor application is under review. You'll receive a decision within 1–2 business days.\n\nQuestions? Reply to this email.`
+            subject: 'Welcome to EVOGovCon — your prime contractor account is approved',
+            html: welcomeHtml,
+            text: `Welcome to EVOGovCon, ${company_name}!\n\nYour prime contractor account is approved with full access. Log in at: ${require('../agency.config').baseUrl}/prime/dashboard`
         }).catch(e => console.error('EVOGovCon [prime/register] confirmation email error:', e));
 
         // Internal admin notification
         const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
         const adminHtml = `
-            <h2>New Prime Contractor Application</h2>
+            <h2>New Prime Contractor Signup (auto-approved)</h2>
             <table style="border-collapse:collapse;width:100%;">
                 <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${company_name}</td></tr>
                 <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${contact_name}</td></tr>
@@ -280,20 +281,21 @@ router.post('/register', finalStepLimiter, async (req, res) => {
                 <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
                 <tr><td style="padding:8px;font-weight:700;">Tier Selected</td><td style="padding:8px;">${subscription_tier}</td></tr>
             </table>
-            <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Review in Admin Dashboard</a></p>
+            <p>This account was auto-approved and already has full platform access.</p>
+            <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
         `;
         sendEmail({
             to: adminEmail,
-            subject: `EVOGovCon: New prime application — ${company_name}`,
+            subject: `EVOGovCon: New prime signup (auto-approved) — ${company_name}`,
             html: adminHtml,
-            text: `New prime contractor application:\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nSAM UEI: ${sam_uei}\nTier: ${subscription_tier}\n\nReview at: ${require('../agency.config').baseUrl}/admin/dashboard`
+            text: `New prime contractor signup (auto-approved):\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nSAM UEI: ${sam_uei}\nTier: ${subscription_tier}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
         }).catch(e => console.error('EVOGovCon [prime/register] admin notification email error:', e));
 
-        // Sign token and set cookie (they can access dashboard but with pending state)
+        // Sign token and set cookie — account is already fully active
         const token = signToken({ id: primeId, email, type: 'prime', name: company_name });
         setAuthCookie(res, token);
 
-        flash(req, 'success', 'Your application has been submitted. You\'ll receive an approval email within 1–2 business days.');
+        flash(req, 'success', `Welcome, ${company_name}! Your account is approved — start searching the directory below.`);
         res.redirect('/prime/dashboard');
 
     } catch (err) {
