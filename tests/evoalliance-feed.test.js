@@ -117,3 +117,26 @@ test('sync sends new and changed items once, then withdraws closed ones', async 
         await admin.end();
     }
 });
+
+test('explains why the feed is off, without revealing the secret', () => {
+    const set = (url, secret) => {
+        if (url === undefined) delete process.env.EVOALLIANCE_FEED_URL; else process.env.EVOALLIANCE_FEED_URL = url;
+        if (secret === undefined) delete process.env.EVOALLIANCE_FEED_SECRET; else process.env.EVOALLIANCE_FEED_SECRET = secret;
+    };
+    try {
+        set(undefined, undefined);
+        assert.equal(feed.configProblem(), 'EVOALLIANCE_FEED_URL and EVOALLIANCE_FEED_SECRET are not set');
+        set('https://alliance.example.org/feed', undefined);
+        assert.equal(feed.configProblem(), 'EVOALLIANCE_FEED_SECRET is not set');
+        set('https://', SECRET);
+        assert.equal(feed.configProblem(), 'EVOALLIANCE_FEED_URL is not a valid http(s) URL');
+        assert.equal(feed.config(), null, 'a malformed URL must not throw');
+        set('https://alliance.example.org/feed', 'short-secret');
+        assert.equal(feed.configProblem(), 'EVOALLIANCE_FEED_SECRET is too short (12 characters; at least 32 required)');
+        assert.doesNotMatch(feed.configProblem(), /short-secret/);
+        set('https://alliance.example.org/feed', SECRET);
+        assert.equal(feed.configProblem(), null);
+    } finally {
+        set(undefined, undefined);
+    }
+});

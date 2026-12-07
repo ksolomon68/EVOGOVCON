@@ -17,11 +17,26 @@ const { openSql } = require('./opportunity-lifecycle');
 const BATCH = 100;
 const ID_PATTERN = /^[A-Za-z0-9._:\-/]+$/;
 
-function config() {
+/**
+ * Why the feed is off, or null when it is configured. Never includes the
+ * secret itself, so it is safe to log.
+ */
+function configProblem() {
     const url = String(process.env.EVOALLIANCE_FEED_URL || '').trim();
     const secret = String(process.env.EVOALLIANCE_FEED_SECRET || '').trim();
-    if (!/^https?:\/\//i.test(url) || secret.length < 32) return null;
-    return { url, secret, allianceOrigin: new URL(url).origin };
+    const missing = [!url && 'EVOALLIANCE_FEED_URL', !secret && 'EVOALLIANCE_FEED_SECRET'].filter(Boolean);
+    if (missing.length) return `${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set`;
+    let parsed;
+    try { parsed = new URL(url); } catch { parsed = null; }
+    if (!parsed || !/^https?:$/.test(parsed.protocol)) return 'EVOALLIANCE_FEED_URL is not a valid http(s) URL';
+    if (secret.length < 32) return `EVOALLIANCE_FEED_SECRET is too short (${secret.length} characters; at least 32 required)`;
+    return null;
+}
+
+function config() {
+    if (configProblem()) return null;
+    const url = String(process.env.EVOALLIANCE_FEED_URL).trim();
+    return { url, secret: String(process.env.EVOALLIANCE_FEED_SECRET).trim(), allianceOrigin: new URL(url).origin };
 }
 
 async function migrate(db) {
@@ -204,8 +219,14 @@ async function syncAll(db, { fetchImpl = globalThis.fetch, baseUrl } = {}) {
 
 // Runs two minutes after startup, then every EVOALLIANCE_FEED_MINUTES (default 60).
 function schedule(db) {
-    if (!config()) return false;
+    const problem = configProblem();
+    if (problem) {
+        console.log(`EVOALLIANCE feed: OFF – ${problem}. Set both in the app's environment variables and restart.`);
+        return false;
+    }
+    const cfg = config();
     const minutes = Math.max(5, Number(process.env.EVOALLIANCE_FEED_MINUTES || 60));
+    console.log(`EVOALLIANCE feed: ON – sending to ${cfg.url}; first sync in 2 minutes, then every ${minutes} minutes.`);
     const tick = () => syncAll(db).catch(err => console.error('EVOALLIANCE feed error:', err));
     setTimeout(tick, 2 * 60 * 1000).unref();
     setInterval(tick, minutes * 60 * 1000).unref();
@@ -225,4 +246,4 @@ async function allianceTeamingUrl(db, opportunityId) {
     }
 }
 
-module.exports = { migrate, syncAll, schedule, toFeedItem, sign, feedId, allianceTeamingUrl, config };
+module.exports = { migrate, syncAll, schedule, toFeedItem, sign, feedId, allianceTeamingUrl, config, configProblem };
