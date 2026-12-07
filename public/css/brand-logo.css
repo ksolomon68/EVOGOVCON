@@ -14,29 +14,29 @@
 .brand-logo-frame:focus-visible { outline: 3px solid #0891b2; outline-offset: 4px; }
 .brand-logo-frame .brand-logo-image {
     display: block;
-    width: 240px;
+    width: 280px;
     max-width: 100%;
     height: auto;
-    aspect-ratio: 3 / 1;
+    aspect-ratio: 1702 / 332;
     object-fit: contain;
     border-radius: 0;
     flex-shrink: 1;
 }
 .footer-brand .brand-logo-frame { margin-bottom: .75rem; }
-.footer-brand .brand-logo-image { width: 220px; }
-.sidebar-brand { min-height: 100px; height: auto; }
+.footer-brand .brand-logo-image { width: 260px; }
+.sidebar-brand { min-height: 72px; height: auto; }
 .sidebar-brand .brand-logo-frame { min-width: 0; }
 .sidebar-brand .brand-logo-image { width: 210px; height: auto; border-radius: 0; }
 .sidebar-brand .sidebar-close-btn { flex-shrink: 0; }
 .cms-header { height: auto; min-height: 96px; gap: 1rem; }
-.cms-header-brand .brand-logo-image { width: 220px; }
+.cms-header-brand .brand-logo-image { width: 240px; }
 .cms-login-card .brand-logo-frame { margin-bottom: .75rem; }
-.cap-logo .brand-logo-image { width: 220px; height: auto; }
+.cap-logo .brand-logo-image { width: 260px; height: auto; }
 @media (max-width: 767px) {
-    .site-logo.brand-logo-frame .brand-logo-image { width: 190px; }
+    .site-logo.brand-logo-frame .brand-logo-image { width: 200px; }
     .brand-logo-frame { padding: 5px 8px; }
     .cms-header { padding: .75rem 1rem; flex-wrap: wrap; }
-    .cms-header-brand .brand-logo-image { width: 190px; }
+    .cms-header-brand .brand-logo-image { width: 200px; }
     .cms-header-actions { flex-wrap: wrap; }
 }
 @media print { .brand-logo-frame { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }

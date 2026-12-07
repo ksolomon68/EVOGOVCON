@@ -63,7 +63,7 @@ function showLoginScreen() {
     <div class="cms-login-screen" role="main">
       <div class="cms-login-card">
         <a href="/" class="brand-logo-frame" aria-label="EVOGovCon Home">
-          <img src="/images/evogovcon-logo.png" alt="EVOGovCon — Connecting workers, subs &amp; primes" class="brand-logo-image" width="2172" height="724">
+          <img src="/images/evogovcon-logo-v2-dark-text.png" alt="EVOGovCon — Connects | Empowers | Wins" class="brand-logo-image brand-logo-on-light" width="1702" height="332">
         </a>
         <h1>CMS Admin</h1>
         <p>Sign in with your admin account to manage site content.</p>
@@ -131,7 +131,7 @@ async function showShell() {
       <!-- Header -->
       <header class="cms-header" role="banner">
         <a href="/" class="cms-header-brand brand-logo-frame" aria-label="EVOGovCon Home">
-          <img src="/images/evogovcon-logo.png" alt="EVOGovCon — Connecting workers, subs &amp; primes" class="brand-logo-image" width="2172" height="724">
+          <img src="/images/evogovcon-logo-v2.png" alt="EVOGovCon — Connects | Empowers | Wins" class="brand-logo-image" width="1702" height="332">
         </a>
         <div class="cms-header-actions">
           <a href="/admin/dashboard" class="cms-btn cms-btn-sm"

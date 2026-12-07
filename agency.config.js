@@ -14,7 +14,7 @@ window.AGENCY = {
   intendedDomain: 'evogovcon.com',
   appId:     'net.evobrand.evoconnect',
   domain:    (typeof window !== 'undefined' ? window.location.hostname : 'darkslategrey-partridge-695960.hostingersite.com'),
-  logoPath:  '/images/evogovcon-logo.png',
+  logoPath:  '/images/evogovcon-logo-v2.png',
   logoAlt:   'EVOGovCon Logo',
 
   colors: {
@@ -84,7 +84,7 @@ window.AGENCY = {
   }
 
   function patchLogos() {
-    document.querySelectorAll('img[src*="logo"]:not(.pwa-logo):not(.site-logo-icon)').forEach(img => {
+    document.querySelectorAll('img[src*="logo"]:not(.pwa-logo):not(.site-logo-icon):not(.brand-logo-on-light)').forEach(img => {
       img.src = cfg.logoPath;
       img.alt = cfg.logoAlt;
     });
