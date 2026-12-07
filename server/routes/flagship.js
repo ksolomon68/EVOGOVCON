@@ -139,7 +139,8 @@ router.get(['/opportunities/:id','/jobs/:id'], requireAuth, wrap(async (req,res)
     const [publishers]=['prime','business'].includes(opp.posted_by_type) && opp.posted_by ? await getDb().execute(`SELECT id FROM ${policy.tables[opp.posted_by_type]} WHERE id=?`,[opp.posted_by]) : [[]];
     const publisherProfile=publishers[0]?{...publishers[0],type:opp.posted_by_type}:null;
     const [attachments]=await getDb().execute('SELECT id,original_name,size_bytes FROM opportunity_attachments WHERE opportunity_id=?',[opp.id]);
-    res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,basePath:req.user.type === 'business' ? '/business' : '/labor'});
+    const allianceTeamingUrl=await require('../services/evoalliance-feed').allianceTeamingUrl(getDb(),opp.id);
+    res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,allianceTeamingUrl,basePath:req.user.type === 'business' ? '/business' : '/labor'});
 }));
 
 // One validated editor serves both admin and prime owners.

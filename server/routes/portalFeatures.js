@@ -35,9 +35,13 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             conditions.push('(category = ? OR category_name = ?)');
             params.push(category.trim(), category.trim());
         }
-        if (naics && naics.trim()) {
-            conditions.push('naics_codes LIKE ?');
-            params.push(`%${naics.trim()}%`);
+        // One or more NAICS codes (comma-separated); a listing matches any of them.
+        const naicsCodes = typeof naics === 'string'
+            ? [...new Set(naics.split(',').map(c => c.replace(/\D/g, '')).filter(Boolean))].slice(0, 20)
+            : [];
+        if (naicsCodes.length) {
+            conditions.push(`(${naicsCodes.map(() => 'naics_codes LIKE ?').join(' OR ')})`);
+            naicsCodes.forEach(code => params.push(`%${code}%`));
         }
 
         const [opportunities] = await db.execute(

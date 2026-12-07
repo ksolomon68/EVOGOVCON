@@ -189,6 +189,7 @@ async function startServer() {
     try {
         await initDatabase();
         require('./services/opportunity-import').schedule(getDb(), { isLive });
+        require('./services/evoalliance-feed').schedule(getDb());
 
         app.use(require('./routes/ecosystem'));
         app.use(require('./routes/flagship'));
