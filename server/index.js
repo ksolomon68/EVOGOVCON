@@ -51,7 +51,12 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(cookieParser());
 app.use(methodOvr('_method'));
+// Sessions live in MySQL so every app process shares them (Hostinger can run
+// more than one copy of the app).
+const { MySQLSessionStore } = require('./services/mysql-session-store');
+const sessionStore = new MySQLSessionStore(getDb);
 app.use(session({
+    store:             sessionStore,
     secret:            require('./services/session-secret')(),
     resave:            false,
     saveUninitialized: false,
@@ -188,8 +193,14 @@ app.use((req, res, next) => {
 async function startServer() {
     try {
         await initDatabase();
+        // Only one process runs background jobs; the others stand by.
+        const leader = require('./services/scheduler-leader');
+        await leader.start();
         require('./services/opportunity-import').schedule(getDb(), { isLive });
         require('./services/evoalliance-feed').schedule(getDb());
+        setInterval(() => {
+            if (leader.isLeader()) sessionStore.prune().catch(err => console.error('Session cleanup:', err.message));
+        }, 15 * 60 * 1000).unref();
 
         app.use(require('./routes/ecosystem'));
         app.use(require('./routes/flagship'));

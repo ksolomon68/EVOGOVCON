@@ -99,7 +99,8 @@ function schedule(db, { isLive }) {
     const setting = String(process.env.OPPORTUNITY_IMPORT || '').toLowerCase();
     if (setting === 'off' || (!isLive && setting !== 'on')) return false;
     const hours = Math.max(1, Number(process.env.OPPORTUNITY_IMPORT_HOURS || 6));
-    const tick = () => runAll(db).catch(err => console.error('EVOGOVCON import error:', err));
+    const leader = require('../scheduler-leader');
+    const tick = () => leader.isLeader() && runAll(db).catch(err => console.error('EVOGOVCON import error:', err));
     setTimeout(tick, 60 * 1000).unref();
     setInterval(tick, hours * 3600 * 1000).unref();
     return true;

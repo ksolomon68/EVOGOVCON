@@ -760,6 +760,7 @@ async function initDatabase() {
         await require('./services/ecosystem-schema')(db);
         await require('./services/opportunity-import').migrate(db);
         await require('./services/evoalliance-feed').migrate(db);
+        await require('./services/mysql-session-store').migrate(db);
         await require('./services/seed-migration')(db);
         await require('./services/opportunity-lifecycle').archiveExpired(db);
         setInterval(() => require('./services/opportunity-lifecycle').archiveExpired(db).catch(err => console.error('Opportunity expiry:', err)), 60 * 1000).unref();

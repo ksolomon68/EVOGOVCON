@@ -227,7 +227,8 @@ function schedule(db) {
     const cfg = config();
     const minutes = Math.max(5, Number(process.env.EVOALLIANCE_FEED_MINUTES || 60));
     console.log(`EVOALLIANCE feed: ON – sending to ${cfg.url}; first sync in 2 minutes, then every ${minutes} minutes.`);
-    const tick = () => syncAll(db).catch(err => console.error('EVOALLIANCE feed error:', err));
+    const leader = require('./scheduler-leader');
+    const tick = () => leader.isLeader() && syncAll(db).catch(err => console.error('EVOALLIANCE feed error:', err));
     setTimeout(tick, 2 * 60 * 1000).unref();
     setInterval(tick, minutes * 60 * 1000).unref();
     return true;
