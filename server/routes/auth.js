@@ -58,7 +58,7 @@ router.get(['/login','/admin/login'], (req,res)=>{
     const message=res.locals.flash || req.session.flash || null;
     delete req.session.flash;
     res.render('login',{
-        title:adminOnly?'Administrator Sign In | EVOGovCon':'Log In | EVOGovCon',
+        title:adminOnly?'Administrator Sign In | EVOGOVCON':'Log In | EVOGOVCON',
         layout:'layouts/default',adminOnly,flash:message,redirect:req.query.redirect || ''
     });
 });
@@ -94,7 +94,7 @@ router.get('/auth/demo/:role', demoLimiter, demo.loginContext, async (req, res) 
         };
         return res.redirect(redirectMap[userType] || '/');
     } catch (err) {
-        console.error('EVOGovCon [auth/demo]:', err);
+        console.error('EVOGOVCON [auth/demo]:', err);
         flash(req, 'error', 'Demo login failed. Please try again.');
         return res.redirect('/login');
     }
@@ -158,7 +158,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
         res.redirect(redirectMap[foundType] || '/labor/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [auth/login]:', err);
+        console.error('EVOGOVCON [auth/login]:', err);
         flash(req, 'error', 'A server error occurred. Please try again.');
         res.redirect(loginPath);
     }
@@ -194,7 +194,7 @@ router.get('/forgot-password', (req, res) => {
     const flash = res.locals.flash || req.session.flash || null;
     delete req.session.flash;
     res.render('forgot-password', {
-        title: 'Forgot Password | EVOGovCon',
+        title: 'Forgot Password | EVOGOVCON',
         flash
     });
 });
@@ -227,7 +227,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
             const html = `
                 <h2 style="color:#003D5B;">Reset Your Password</h2>
                 <p>Hi ${name},</p>
-                <p>We received a request to reset your EVOGovCon password. Click the button below to choose a new password. This link expires in <strong>1 hour</strong>.</p>
+                <p>We received a request to reset your EVOGOVCON password. Click the button below to choose a new password. This link expires in <strong>1 hour</strong>.</p>
                 <p><a href="${resetLink}" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Reset My Password</a></p>
                 <p style="font-size:12px;color:#888;">If you did not request a password reset, you can safely ignore this email.</p>
                 <p style="font-size:12px;color:#888;">Or copy this link: ${resetLink}</p>
@@ -235,18 +235,18 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
 
             sendEmail({
                 to: email,
-                subject: 'Reset Your EVOGovCon Password',
+                subject: 'Reset Your EVOGOVCON Password',
                 html,
-                text: `Reset your EVOGovCon password: ${resetLink}\n\nThis link expires in 1 hour. If you did not request this, ignore this email.`
-            }).catch(e => console.error('EVOGovCon [auth/forgot-password] email error:', e));
+                text: `Reset your EVOGOVCON password: ${resetLink}\n\nThis link expires in 1 hour. If you did not request this, ignore this email.`
+            }).catch(e => console.error('EVOGOVCON [auth/forgot-password] email error:', e));
         }
 
     } catch (err) {
-        console.error('EVOGovCon [auth/forgot-password]:', err);
+        console.error('EVOGOVCON [auth/forgot-password]:', err);
     }
 
     res.render('forgot-password', {
-        title: 'Forgot Password | EVOGovCon',
+        title: 'Forgot Password | EVOGOVCON',
         flash: { type: 'success', message: successMsg }
     });
 });
@@ -268,13 +268,13 @@ router.get('/reset-password/:token', async (req, res) => {
         }
 
         res.render('reset-password', {
-            title: 'Reset Password | EVOGovCon',
+            title: 'Reset Password | EVOGOVCON',
             token,
             flash: null
         });
 
     } catch (err) {
-        console.error('EVOGovCon [auth/reset-password GET]:', err);
+        console.error('EVOGOVCON [auth/reset-password GET]:', err);
         flash(req, 'error', 'A server error occurred. Please try again.');
         res.redirect('/forgot-password');
     }
@@ -287,7 +287,7 @@ router.post('/reset-password/:token', authLimiter, async (req, res) => {
 
     if (!password || password.length < 8) {
         return res.render('reset-password', {
-            title: 'Reset Password | EVOGovCon',
+            title: 'Reset Password | EVOGOVCON',
             token,
             flash: { type: 'error', message: 'Password must be at least 8 characters.' }
         });
@@ -295,7 +295,7 @@ router.post('/reset-password/:token', authLimiter, async (req, res) => {
 
     if (password !== confirm_password) {
         return res.render('reset-password', {
-            title: 'Reset Password | EVOGovCon',
+            title: 'Reset Password | EVOGOVCON',
             token,
             flash: { type: 'error', message: 'Passwords do not match.' }
         });
@@ -324,9 +324,9 @@ router.post('/reset-password/:token', authLimiter, async (req, res) => {
         res.redirect('/login');
 
     } catch (err) {
-        console.error('EVOGovCon [auth/reset-password POST]:', err);
+        console.error('EVOGOVCON [auth/reset-password POST]:', err);
         res.render('reset-password', {
-            title: 'Reset Password | EVOGovCon',
+            title: 'Reset Password | EVOGOVCON',
             token,
             flash: { type: 'error', message: 'A server error occurred. Please try again.' }
         });
@@ -336,7 +336,7 @@ router.post('/reset-password/:token', authLimiter, async (req, res) => {
 // ── GET /register ──────────────────────────────────────────────────────────────
 router.get('/register', (req, res) => {
     res.render('register', {
-        title: 'Choose Your Account Type | EVOGovCon'
+        title: 'Choose Your Account Type | EVOGOVCON'
     });
 });
 

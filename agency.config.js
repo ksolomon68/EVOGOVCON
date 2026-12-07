@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  EVOGovCon — CLIENT-SIDE AGENCY CONFIG
+ *  EVOGOVCON — CLIENT-SIDE AGENCY CONFIG
  * ============================================================
  *  All brand values live here. Do not hard-code platform names,
  *  colors, or emails anywhere else in the codebase.
@@ -9,13 +9,13 @@
 
 window.AGENCY = {
 
-  name:      'EVOGovCon',
-  shortName: 'EVOGovCon',
+  name:      'EVOGOVCON',
+  shortName: 'EVOGOVCON',
   intendedDomain: 'evogovcon.com',
   appId:     'net.evobrand.evoconnect',
   domain:    (typeof window !== 'undefined' ? window.location.hostname : 'darkslategrey-partridge-695960.hostingersite.com'),
   logoPath:  '/images/evogovcon-logo-v2.png',
-  logoAlt:   'EVOGovCon Logo',
+  logoAlt:   'EVOGOVCON Logo',
 
   colors: {
     primary:        '#0F172A', // Background base

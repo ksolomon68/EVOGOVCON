@@ -1,5 +1,5 @@
 /**
- * EVOGovCon Navigation Component (Caltrans Parity)
+ * EVOGOVCON Navigation Component (Caltrans Parity)
  * Dynamically renders sidebars, top headers, and notifications for all 4 portal roles:
  * worker (Labor), business (Small Business), prime (Prime Contractor), and admin (Admin Console).
  */
@@ -150,7 +150,7 @@ const Navigation = {
 
         let html = `
             <div class="sidebar-brand">
-                <a href="/" class="sidebar-brand-link brand-logo-frame" aria-label="EVOGovCon Home"><img src="/images/evogovcon-logo-v2.png" alt="EVOGovCon — Connects | Empowers | Wins" class="brand-logo-image" width="1702" height="332"></a>
+                <a href="/" class="sidebar-brand-link brand-logo-frame" aria-label="EVOGOVCON Home"><img src="/images/evogovcon-logo-v2.png" alt="EVOGOVCON — Connects | Empowers | Wins" class="brand-logo-image" width="1702" height="332"></a>
                 <button class="sidebar-close-btn" aria-label="Close menu">&times;</button>
             </div>
             <nav class="sidebar-nav" style="padding: 1rem 0; flex: 1; overflow-y: auto;">
@@ -214,8 +214,8 @@ const Navigation = {
                     </svg>
                 </button>
                 <div class="header-logo" style="display: flex; align-items: center;">
-                    <a href="/" class="brand-logo-frame" aria-label="EVOGovCon Home">
-                        <img src="/images/evogovcon-logo-v2.png" alt="EVOGovCon — Connects | Empowers | Wins" class="brand-logo-image" width="1702" height="332">
+                    <a href="/" class="brand-logo-frame" aria-label="EVOGOVCON Home">
+                        <img src="/images/evogovcon-logo-v2.png" alt="EVOGOVCON — Connects | Empowers | Wins" class="brand-logo-image" width="1702" height="332">
                     </a>
                 </div>
                 <span class="header-portal-title" aria-hidden="true" style="font-size: 0.85rem; color: var(--color-text-secondary); margin-left: 0.5rem;">${config.title}</span>

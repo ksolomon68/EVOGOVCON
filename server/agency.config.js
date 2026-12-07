@@ -1,6 +1,6 @@
 module.exports = {
-    name:            'EVOGovCon',
-    shortName:       'EVOGovCon',
+    name:            'EVOGOVCON',
+    shortName:       'EVOGOVCON',
     tagline:         'Connect the Contract. Build the Future.',
     domain:          process.env.DOMAIN || 'darkslategrey-partridge-695960.hostingersite.com',
     intendedDomain:  'evogovcon.com',

@@ -11,7 +11,7 @@
 
 // ── Agency config (keep in sync with agency.config.js) ───────────────────────
 const AGENCY_STORAGE_PREFIX = 'evoconnect';   // storagePrefix value from agency.config.js
-const AGENCY_APP_NAME       = 'EVOGovCon'; // name value from agency.config.js
+const AGENCY_APP_NAME       = 'EVOGOVCON'; // name value from agency.config.js
 const AGENCY_LOGO_PATH      = '/images/logo.png'; // logoPath from agency.config.js
 
 const CACHE_VERSION = 'v1.2.4';

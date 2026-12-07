@@ -62,7 +62,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
         }
 
         res.render('shared/opportunities-search', {
-            title: roleType === 'worker' ? 'Find Jobs | EVOGovCon' : 'Search Opportunities | EVOGovCon',
+            title: roleType === 'worker' ? 'Find Jobs | EVOGOVCON' : 'Search Opportunities | EVOGOVCON',
             flash: getFlash(req),
             basePath,
             opportunities,
@@ -71,7 +71,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             filters: { q, category, naics }
         });
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/search]:`, err);
+        console.error(`EVOGOVCON [${basePath}/search]:`, err);
         flash(req, 'error', 'Failed to load opportunities.');
         res.redirect(`${basePath}/dashboard`);
     }
@@ -106,7 +106,7 @@ async function toggleSavedOpportunity(req, res, roleType, basePath) {
 
         res.redirect(redirectTo);
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/saved/toggle]:`, err);
+        console.error(`EVOGOVCON [${basePath}/saved/toggle]:`, err);
         res.redirect(`${basePath}/search`);
     }
 }
@@ -130,14 +130,14 @@ async function renderSavedOpportunities(req, res, roleType, basePath) {
         const appliedIds = aRows.map(r => String(r.opportunity_id));
 
         res.render('shared/opportunities-saved', {
-            title: 'Saved Opportunities | EVOGovCon',
+            title: 'Saved Opportunities | EVOGOVCON',
             flash: getFlash(req),
             basePath,
             opportunities,
             appliedIds
         });
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/saved]:`, err);
+        console.error(`EVOGOVCON [${basePath}/saved]:`, err);
         res.redirect(`${basePath}/dashboard`);
     }
 }
@@ -187,13 +187,13 @@ async function renderApplicationsList(req, res, roleType, basePath) {
         `, [roleType, req.user.id]);
 
         res.render('shared/applications-list', {
-            title: 'My Applications | EVOGovCon',
+            title: 'My Applications | EVOGOVCON',
             flash: getFlash(req),
             basePath,
             applications
         });
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/applications]:`, err);
+        console.error(`EVOGOVCON [${basePath}/applications]:`, err);
         res.redirect(`${basePath}/dashboard`);
     }
 }
@@ -259,7 +259,7 @@ async function renderMessages(req, res, roleType, basePath) {
         const supportRecipient = roleType === 'admin' ? null : recipients.find(r => r.type === 'admin');
 
         res.render('shared/messages', {
-            title: 'Messages | EVOGovCon',
+            title: 'Messages | EVOGOVCON',
             flash: getFlash(req),
             basePath,
             inbox,
@@ -271,7 +271,7 @@ async function renderMessages(req, res, roleType, basePath) {
             replySubject: reply ? (/^re:/i.test(reply.subject || '') ? reply.subject : `Re: ${reply.subject || 'Your message'}`).slice(0, 255) : ''
         });
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/messages]:`, err);
+        console.error(`EVOGOVCON [${basePath}/messages]:`, err);
         res.redirect(`${basePath}/dashboard`);
     }
 }
@@ -328,7 +328,7 @@ async function sendMessage(req, res, roleType, basePath) {
         flash(req, 'success', req.file ? `Message and document sent to ${receiverName}.` : `Message sent to ${receiverName}.`);
         res.redirect(`${basePath}/messages`);
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/messages/send]:`, err);
+        console.error(`EVOGOVCON [${basePath}/messages/send]:`, err);
         flash(req, 'error', 'Failed to send message.');
         res.redirect(`${basePath}/messages`);
     }
@@ -337,7 +337,7 @@ async function sendMessage(req, res, roleType, basePath) {
 // ── Account Settings & Password Update ───────────────────────────────────────
 function renderSettings(req, res, basePath) {
     res.render('shared/settings', {
-        title: 'Account Settings | EVOGovCon',
+        title: 'Account Settings | EVOGOVCON',
         flash: getFlash(req),
         basePath
     });
@@ -372,7 +372,7 @@ async function updatePassword(req, res, tableName, basePath) {
         flash(req, 'success', 'Password updated successfully.');
         res.redirect(`${basePath}/settings`);
     } catch (err) {
-        console.error(`EVOGovCon [${basePath}/settings/password]:`, err);
+        console.error(`EVOGOVCON [${basePath}/settings/password]:`, err);
         flash(req, 'error', 'Failed to update password.');
         res.redirect(`${basePath}/settings`);
     }

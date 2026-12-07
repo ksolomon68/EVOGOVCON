@@ -124,7 +124,7 @@ function validateEmail(email) {
 // ── GET /labor ─────────────────────────────────────────────────────────────────
 router.get('/', (req, res) => {
     res.render('labor/index', {
-        title: 'Labor Portal | EVOGovCon',
+        title: 'Labor Portal | EVOGOVCON',
         flash: getFlash(req)
     });
 });
@@ -139,7 +139,7 @@ router.get('/register', (req, res) => {
         };
     }
     res.render('labor/register', {
-        title: 'Register | EVOGovCon Labor',
+        title: 'Register | EVOGOVCON Labor',
         flash: getFlash(req),
         states: US_STATES,
         stateNames: STATE_NAMES,
@@ -178,7 +178,7 @@ router.post('/register', regLimiter, (req, res, next) => {
 
         if (errors.length) {
             return res.render('labor/register', {
-                title: 'Register | EVOGovCon Labor',
+                title: 'Register | EVOGOVCON Labor',
                 flash: null, states: US_STATES, stateNames: STATE_NAMES,
                 step: 1, errors, values: { ...(req.session.laborReg || {}), ...v }
             });
@@ -198,7 +198,7 @@ router.post('/register', regLimiter, (req, res, next) => {
 
         if (errors.length) {
             return res.render('labor/register', {
-                title: 'Register | EVOGovCon Labor',
+                title: 'Register | EVOGOVCON Labor',
                 flash: null, states: US_STATES, stateNames: STATE_NAMES,
                 step: 2, errors, values: { ...(req.session.laborReg || {}), ...v }
             });
@@ -236,7 +236,7 @@ router.post('/register', regLimiter, (req, res, next) => {
 
     if (errors.length) {
         return res.render('labor/register', {
-            title: 'Register | EVOGovCon Labor',
+            title: 'Register | EVOGOVCON Labor',
             flash: null, states: US_STATES, stateNames: STATE_NAMES,
             step: 3, errors, values: { ...saved, ...v }
         });
@@ -248,7 +248,7 @@ router.post('/register', regLimiter, (req, res, next) => {
         const [existing] = await db.execute('SELECT id FROM workers WHERE email = ?', [email]);
         if (existing.length) {
             return res.render('labor/register', {
-                title: 'Register | EVOGovCon Labor',
+                title: 'Register | EVOGOVCON Labor',
                 flash: null, states: US_STATES, stateNames: STATE_NAMES,
                 errors: ['An account with that email already exists.'],
                 step: 1, values: saved
@@ -292,7 +292,7 @@ router.post('/register', regLimiter, (req, res, next) => {
 
         // Send confirmation email (non-blocking)
         const confirmHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGovCon, ${full_name}!</h2>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${full_name}!</h2>
             <p>Your labor profile has been created and is now visible to approved prime contractors on the platform.</p>
             <h3 style="color:#374151;">Here's what happens next:</h3>
             <ol>
@@ -305,16 +305,16 @@ router.post('/register', regLimiter, (req, res, next) => {
         `;
         sendEmail({
             to: email,
-            subject: 'Welcome to EVOGovCon — here\'s what happens next',
+            subject: 'Welcome to EVOGOVCON — here\'s what happens next',
             html: confirmHtml,
-            text: `Welcome to EVOGovCon, ${full_name}!\n\nYour labor profile is live. Log in at: ${require('../agency.config').baseUrl}/labor/dashboard\n\nNext steps:\n1. Complete the Vendor Readiness Checklist\n2. Watch for prime contractor connection requests\n3. Add certifications to improve visibility`
-        }).catch(e => console.error('EVOGovCon [labor/register] email error:', e));
+            text: `Welcome to EVOGOVCON, ${full_name}!\n\nYour labor profile is live. Log in at: ${require('../agency.config').baseUrl}/labor/dashboard\n\nNext steps:\n1. Complete the Vendor Readiness Checklist\n2. Watch for prime contractor connection requests\n3. Add certifications to improve visibility`
+        }).catch(e => console.error('EVOGOVCON [labor/register] email error:', e));
 
         // Internal admin notification (non-blocking)
         const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
         sendEmail({
             to: adminEmail,
-            subject: `EVOGovCon: New labor signup — ${full_name}`,
+            subject: `EVOGOVCON: New labor signup — ${full_name}`,
             html: `
                 <h2>New Labor Signup</h2>
                 <table style="border-collapse:collapse;width:100%;">
@@ -327,7 +327,7 @@ router.post('/register', regLimiter, (req, res, next) => {
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
             text: `New labor signup:\nName: ${full_name}\nEmail: ${email}\nPhone: ${phone}\nTrade: ${trade_category}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
-        }).catch(e => console.error('EVOGovCon [labor/register] admin notification email error:', e));
+        }).catch(e => console.error('EVOGOVCON [labor/register] admin notification email error:', e));
 
         // Clear registration session
         delete req.session.laborReg;
@@ -336,14 +336,14 @@ router.post('/register', regLimiter, (req, res, next) => {
         const token = signToken({ id: workerId, email, type: 'worker', name: full_name });
         setAuthCookie(res, token);
 
-        flash(req, 'success', 'Welcome to EVOGovCon! Your profile is live — start with the checklist below.');
+        flash(req, 'success', 'Welcome to EVOGOVCON! Your profile is live — start with the checklist below.');
         res.redirect('/labor/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [labor/register]:', err);
+        console.error('EVOGOVCON [labor/register]:', err);
         const saved = req.session.laborReg || {};
         res.render('labor/register', {
-            title: 'Register | EVOGovCon Labor',
+            title: 'Register | EVOGOVCON Labor',
             flash: null, states: US_STATES, stateNames: STATE_NAMES,
             errors: ['A server error occurred. Please try again.'],
             step: 3, values: { ...saved, ...v }
@@ -410,7 +410,7 @@ router.get('/dashboard', requireType('worker'), async (req, res) => {
         const autoMatches = await require('../services/naics-matching').opportunities(db,req.user.type,userId);
         res.render('labor/dashboard', {
             autoMatches,
-            title: 'My Dashboard | EVOGovCon Labor',
+            title: 'My Dashboard | EVOGOVCON Labor',
             flash: getFlash(req),
             worker,
             matches,
@@ -420,7 +420,7 @@ router.get('/dashboard', requireType('worker'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [labor/dashboard]:', err);
+        console.error('EVOGOVCON [labor/dashboard]:', err);
         flash(req, 'error', 'Failed to load dashboard.');
         res.redirect('/login');
     }
@@ -438,7 +438,7 @@ router.get('/profile', requireType('worker'), async (req, res) => {
         worker.certifications = safeJson(worker.certifications, []);
 
         res.render('labor/profile', {
-            title: 'My Profile | EVOGovCon Labor',
+            title: 'My Profile | EVOGOVCON Labor',
             flash: getFlash(req),
             worker,
             states: US_STATES,
@@ -446,7 +446,7 @@ router.get('/profile', requireType('worker'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [labor/profile GET]:', err);
+        console.error('EVOGOVCON [labor/profile GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
         res.redirect('/labor/dashboard');
     }
@@ -501,7 +501,7 @@ router.post('/profile', requireType('worker'), async (req, res) => {
         res.redirect('/labor/profile');
 
     } catch (err) {
-        console.error('EVOGovCon [labor/profile POST]:', err);
+        console.error('EVOGOVCON [labor/profile POST]:', err);
         flash(req, 'error', 'Failed to update profile.');
         res.redirect('/labor/profile');
     }
@@ -556,16 +556,16 @@ router.post('/checklist', requireType('worker'), async (req, res) => {
                     const milestoneHtml = `
                         <h2 style="color:#1a56db;">You've hit ${milestone}% on the ${track} checklist!</h2>
                         <p>Hi ${full_name},</p>
-                        <p>Congratulations — you've completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGovCon.</p>
+                        <p>Congratulations — you've completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGOVCON.</p>
                         ${milestone === 100 ? '<p><strong>You\'re fully ready in this track!</strong> Prime contractors who search for workers in your trade will see your completed readiness score.</p>' : '<p>Keep going — each completed item increases your visibility to prime contractors.</p>'}
                         <p><a href="${require('../agency.config').baseUrl}/labor/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Continue Checklist</a></p>
                     `;
                     sendEmail({
                         to: email,
-                        subject: `EVOGovCon: You've hit ${milestone}% on the ${track} checklist!`,
+                        subject: `EVOGOVCON: You've hit ${milestone}% on the ${track} checklist!`,
                         html: milestoneHtml,
-                        text: `Congratulations! You've completed ${milestone}% of the ${track} checklist on EVOGovCon. Log in to keep going: ${require('../agency.config').baseUrl}/labor/dashboard`
-                    }).catch(e => console.error('EVOGovCon [labor/checklist] milestone email error:', e));
+                        text: `Congratulations! You've completed ${milestone}% of the ${track} checklist on EVOGOVCON. Log in to keep going: ${require('../agency.config').baseUrl}/labor/dashboard`
+                    }).catch(e => console.error('EVOGOVCON [labor/checklist] milestone email error:', e));
                 }
                 break;
             }
@@ -574,7 +574,7 @@ router.post('/checklist', requireType('worker'), async (req, res) => {
         res.json({ success: true, pct });
 
     } catch (err) {
-        console.error('EVOGovCon [labor/checklist]:', err);
+        console.error('EVOGOVCON [labor/checklist]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -583,7 +583,7 @@ router.post('/checklist', requireType('worker'), async (req, res) => {
 router.get('/faq', async (req, res, next) => {
     try {
         res.render('labor/faq', {
-            title: 'FAQ | EVOGovCon Labor',
+            title: 'FAQ | EVOGOVCON Labor',
             flash: getFlash(req),
             faqs: await require('../services/faqs').list(getDb(),'labor')
         });
@@ -651,7 +651,7 @@ router.post('/profile/section', requireType('worker'), uploadResume.single('resu
         res.redirect('/labor/profile/edit');
 
     } catch (err) {
-        console.error('EVOGovCon [labor/profile/section]:', err);
+        console.error('EVOGOVCON [labor/profile/section]:', err);
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
         if (wantsJson) return res.status(500).json({ success: false, error: 'Server error.' });
         flash(req, 'error', 'Failed to save section.');
@@ -672,14 +672,14 @@ router.get('/profile/edit', requireType('worker'), async (req, res) => {
         worker.skills = safeJson(worker.skills, []);
         worker.certifications = safeJson(worker.certifications, []);
         res.render('labor/profile', {
-            title: 'Edit Profile | EVOGovCon Labor',
+            title: 'Edit Profile | EVOGOVCON Labor',
             flash: getFlash(req),
             worker,
             states: US_STATES,
             stateNames: STATE_NAMES
         });
     } catch (err) {
-        console.error('EVOGovCon [labor/profile/edit]:', err);
+        console.error('EVOGOVCON [labor/profile/edit]:', err);
         res.redirect('/labor/dashboard');
     }
 });
@@ -712,7 +712,7 @@ router.post('/profile/update', requireType('worker'), uploadResume.single('resum
         flash(req, 'success', 'Profile updated successfully.');
         res.redirect('/labor/profile/edit');
     } catch (err) {
-        console.error('EVOGovCon [labor/profile/update]:', err);
+        console.error('EVOGOVCON [labor/profile/update]:', err);
         flash(req, 'error', 'Failed to update profile.');
         res.redirect('/labor/profile/edit');
     }
@@ -733,13 +733,13 @@ router.get('/checklist', requireType('worker'), async (req, res) => {
             checklistByTrack[row.track][row.item_key] = row.completed;
         }
         res.render('labor/checklist', {
-            title: 'Vendor Readiness Checklist | EVOGovCon Labor',
+            title: 'Vendor Readiness Checklist | EVOGOVCON Labor',
             flash: getFlash(req),
             worker: wRows[0] || {},
             checklistByTrack
         });
     } catch (err) {
-        console.error('EVOGovCon [labor/checklist GET]:', err);
+        console.error('EVOGOVCON [labor/checklist GET]:', err);
         res.redirect('/labor/dashboard');
     }
 });
@@ -752,12 +752,12 @@ router.get('/resources', requireType('worker'), async (req, res) => {
             `SELECT * FROM resources WHERE audience IN ('all','worker') AND status='active' ORDER BY sort_order ASC`
         );
         res.render('labor/resources', {
-            title: 'Resources | EVOGovCon Labor',
+            title: 'Resources | EVOGOVCON Labor',
             flash: getFlash(req),
             resources
         });
     } catch (err) {
-        console.error('EVOGovCon [labor/resources]:', err);
+        console.error('EVOGOVCON [labor/resources]:', err);
         res.redirect('/labor/dashboard');
     }
 });

@@ -1,5 +1,5 @@
 <% if (locals.user) { locals.layout = 'layouts/dashboard'; } %>
-<% const title = locals.title || ((locals.user?.type === 'worker' ? 'Find Labor Jobs' : 'Search Contracting Opportunities') + ' | EVOGovCon') %>
+<% const title = locals.title || ((locals.user?.type === 'worker' ? 'Find Labor Jobs' : 'Search Contracting Opportunities') + ' | EVOGOVCON') %>
 <% const basePath = locals.basePath || (locals.user?.type === 'business' ? '/business' : '/labor') %>
 <% const oppList = locals.opportunities || [] %>
 <% const savedIds = (locals.savedIds || []).map(String) %>

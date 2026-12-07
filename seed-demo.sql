@@ -1,4 +1,4 @@
--- EVOGovCon — Full Schema + Demo Accounts
+-- EVOGOVCON — Full Schema + Demo Accounts
 -- Database: u579331817_evoconnect
 -- Password for all demo accounts: DemoPass1!
 -- Run this in phpMyAdmin — safe to run multiple times
@@ -303,7 +303,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'NTIA-BEAD-TX-2026-014', 'BEAD Texas Broadband Office — Rural Fiber Backbone & Middle-Mile Splicing', 'Underground directional boring, conduit placement, fiber optic cable blowing, ribbon/loose-tube fusion splicing, and bi-directional OTDR testing across 68 miles of rural rights-of-way in East Texas.', 'Federal Broadband Equity, Access, and Deployment (BEAD) Program capital project funded under the Infrastructure Investment and Jobs Act (IIJA). Subcontractors will execute OSP fiber installation, high-count ribbon fusion splicing, handhole/vault placement, and end-to-end optical loss verification. Davis-Bacon Act prevailing wage requirements apply. Weekly certified payroll must be submitted via LCPtracker. Mandatory 15% DBE/HUB subcontractor participation target.', 'TX-Houston', 'Gulf Coast / Houston & East Texas',
     'fiber-broadband', 'Telecommunications, Fiber & Broadband', 'OSP Fiber Construction & Splicing', '$4,800,000 – $8,500,000',
-    '2026-12-18', '16:00', 'Texas Broadband Portal / EVOGovCon', 'published', 1,
+    '2026-12-18', '16:00', 'Texas Broadband Portal / EVOGOVCON', 'published', 1,
     'Apex Infrastructure Solutions (Prime) / Texas BDO', 'prime', 'opportunity', '14 Months',
     'Active SAM.gov UEI registration, FOA/CFOT certified splicing crews, OSHA-10/30, $2M general liability aggregate, certified payroll compliance.', 'Texas HUB, DBE, SDVOSB, 8(a)', '["237130","517111","517311"]'
 ) ON DUPLICATE KEY UPDATE
@@ -324,7 +324,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'USACE-SWF-2026-0089', 'USACE Fort Worth District — Trinity River Basin Flood Risk Management Levee Rehabilitation', 'Heavy civil earthwork, clay core embankment reconstruction, articulated concrete block (ACB) revetment installation, and drainage outfall structural gate replacements along 4.2 miles of floodway.', 'U.S. Army Corps of Engineers (USACE) Southwestern Division civil works solicitation. Project entails levee raising, structural slide repairs, placement of 38,000 SY of articulated concrete block matting, and installation of dual 72-inch cast iron sluice gates. Subcontractors must comply with USACE EM 385-1-1 Safety and Health Requirements Manual and maintain a full-time Site Safety and Health Officer (SSHO).', 'TX-Dallas', 'North Texas / DFW Region',
     'concrete-cement', 'Heavy Civil, Concrete & Flood Mitigation', 'Levee Earthwork & Concrete Revetment', '$7,200,000 – $14,000,000',
-    '2027-01-20', '14:00', 'SAM.gov / EVOGovCon Portal', 'published', 1,
+    '2027-01-20', '14:00', 'SAM.gov / EVOGOVCON Portal', 'published', 1,
     'U.S. Army Corps of Engineers (Fort Worth District)', 'prime', 'opportunity', '18 Months',
     'SAM.gov UEI verified, USACE EM 385-1-1 certified SSHO on site, minimum 5 years civil flood control experience, bonding capacity $5M+.', 'Small Business Set-Aside, 8(a), HUBZone', '["237990","237310","238910","238110"]'
 ) ON DUPLICATE KEY UPDATE
@@ -366,7 +366,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'VA-VISN17-2026-044', 'VA North Texas Health Care — Dallas VA Medical Center Central Utility Plant Chiller & Piping Overhaul', 'Turnkey replacement of two 1,200-ton water-cooled centrifugal chillers, induced-draft cooling towers, variable-speed secondary hydronic pumping skids, and automated central plant controls.', 'Department of Veterans Affairs medical center energy reliability overhaul. Demolition of end-of-life R-134a chillers, rigging and structural vibration isolation of high-efficiency magnetic-bearing centrifugal units, pre-insulated Schedule 40 carbon steel chilled water headers, and BACnet interface integration. Subcontractor must execute an approved Infection Control Risk Assessment (ICRA Class IV) containment plan.', 'TX-Dallas', 'North Texas / DFW Region',
     'plumbing-hvac', 'Commercial Mechanical & HVAC Systems', 'Central Utility Plant & Industrial Hydronics', '$2,600,000 – $4,900,000',
-    '2026-12-05', '14:30', 'SAM.gov / EVOGovCon Portal', 'published', 1,
+    '2026-12-05', '14:30', 'SAM.gov / EVOGOVCON Portal', 'published', 1,
     'Veterans Health Administration (VISN 17)', 'prime', 'opportunity', '10 Months',
     'Texas ACR Class A or Master Plumber/Pipefitter licenses, EPA Section 608 Universal, ICRA containment compliance, Davis-Bacon payroll.', 'SDVOSB, VOSB Set-Aside', '["238220","238290","237110"]'
 ) ON DUPLICATE KEY UPDATE
@@ -387,7 +387,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'GSA-PBS-R7-2026-0155', 'GSA Public Buildings Service Region 7 — Federal Courthouse Physical Access Control & Structured Cabling', 'Comprehensive low-voltage structured cabling, Cat6A shielded plenum drops, OM4 armored optical riser backbone, and HSPD-12 / FIPS 201 compliant access control portal deployment.', 'General Services Administration PBS Region 7 task order for federal judicial facility security modernization. Installation of 1,450 Cat6A workstation runs, secure telecom closets (TRs), enterprise access control turnstiles, and biometric perimeter readers. Work must be scheduled during non-court operational hours. All lead technicians must hold active BICSI credentials.', 'TX-Austin', 'Central Texas / Austin Region',
     'structured-cabling', 'Low-Voltage & Telecommunications Systems', 'BICSI Structured Cabling & PACS Security', '$1,100,000 – $2,300,000',
-    '2026-11-28', '17:00', 'GSA eBuy / EVOGovCon Portal', 'published', 1,
+    '2026-11-28', '17:00', 'GSA eBuy / EVOGOVCON Portal', 'published', 1,
     'General Services Administration (GSA PBS R7)', 'prime', 'opportunity', '8 Months',
     'BICSI RCDD or Technician certification, HSPD-12 clearance badging, certified Fluke Versiv optical / copper test summaries.', 'WOSB, SBE, Texas HUB', '["238210","561621","541512"]'
 ) ON DUPLICATE KEY UPDATE
@@ -408,7 +408,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'FHWA-ERFO-TX-2026-09', 'FHWA Emergency Relief Program — FM 1485 Culvert & Roadway Flood Damage Reconstruction', 'Rapid repair of flood-damaged highway embankment, excavation and placement of triple 10ft x 8ft precast concrete box culverts, headwall concrete forming, and 1.8 miles of subgrade stabilization.', 'Federal Highway Administration Emergency Relief for Federally Owned Roads (ERFO) fast-track construction subcontract. Involves deep dewatering, sheet piling cofferdam installation, subgrade lime stabilization, and Class S structural concrete headwalls. Time is of the essence; contractor must mobilize within 14 calendar days of notice to proceed.', 'TX-Houston', 'Gulf Coast / Houston Region',
     'concrete-cement', 'Civil Infrastructure & Drainage', 'Precast Box Culverts & Asphalt Paving', '$3,800,000 – $5,900,000',
-    '2026-12-22', '15:00', 'TxDOT Bonfire / EVOGovCon Portal', 'published', 1,
+    '2026-12-22', '15:00', 'TxDOT Bonfire / EVOGOVCON Portal', 'published', 1,
     'Austin Bridge & Road (Prime Contractor)', 'prime', 'opportunity', '7 Months',
     'TxDOT prequalification in Earthwork, Box Culverts, and HMAC paving. 24/7 emergency mobilization capability.', 'Texas DBE, SBE, HUB', '["237310","238910","238110"]'
 ) ON DUPLICATE KEY UPDATE
@@ -450,7 +450,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'TXDOT-2026-0881-DAL', 'TxDOT Dallas District — Loop 12 / I-30 Interchange Bridge Structural Steel & Expansion Joint Rehabilitation', 'Replacement of modular bridge expansion joints, bearing pad jacking and resetting, fatigue crack gouging and AWS D1.5 field welding, and SSPC-QP2 industrial coatings recoating on 8 bridge overpasses.', 'Major interchange structural maintenance for TxDOT Dallas District. Subcontractor packages include high-load multi-rotational elastomeric bearing installation, overhead SMAW/FCAW structural steel stiffener welding, blast cleaning to SSPC-SP 10 (Near-White), and three-coat moisture-cure urethane system application under strict environmental containment.', 'TX-Dallas', 'North Texas / DFW Region',
     'welding-fabrication', 'Structural Welding & Steel Fabrication', 'Bridge Expansion Joints, Bearings & Structural Steel', '$5,400,000 – $9,100,000',
-    '2026-12-12', '16:00', 'TxDOT Bonfire / EVOGovCon Portal', 'published', 1,
+    '2026-12-12', '16:00', 'TxDOT Bonfire / EVOGOVCON Portal', 'published', 1,
     'Granite Construction (Prime) / TxDOT Dallas', 'prime', 'opportunity', '11 Months',
     'AISC Certified Advanced Bridge Fabricator or Erector, AWS D1.5 certified welders, SSPC-QP1/QP2 certified industrial coating contractor.', 'Texas DBE (Goal: 9.0%), Texas HUB', '["332312","237310","238120","238320"]'
 ) ON DUPLICATE KEY UPDATE
@@ -471,7 +471,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'TXDOT-2026-0842-AUS', 'TxDOT Austin District — I-35 Capital Express Central ITS, Fiber Conduit & Highway Illumination System', 'Installation of 22 miles of multi-duct fiber conduit bank, directional boring under highway ramps, high-mast LED illumination assemblies, and automated traffic surveillance CCTV towers.', 'Critical systems subcontract for the multi-billion-dollar I-35 Capital Express Central Project in Austin. Work encompasses electrical trenching, 4-inch SDR-11 HDPE multi-duct placement, pull boxes (TxDOT Type PB), bored road crossings, copper conductor pulls, and installation of 150-ft high-mast illumination towers with lowering mechanisms.', 'TX-Austin', 'Central Texas / Austin Region',
     'electrical', 'Electrical & Power Systems', 'Intelligent Transportation Systems (ITS) & High-Mast Lighting', '$8,200,000 – $13,500,000',
-    '2027-02-10', '15:00', 'TxDOT Bonfire / EVOGovCon Portal', 'published', 1,
+    '2027-02-10', '15:00', 'TxDOT Bonfire / EVOGOVCON Portal', 'published', 1,
     'Fluor-Balfour Beatty Infrastructure JV (Prime)', 'prime', 'opportunity', '16 Months',
     'TxDOT Electrical Prequalification, IMSA Level II Traffic Signal Inspectors, TDLR Journeyman/Master electricians on shift, certified payroll.', 'Texas DBE (Goal: 12.0%), Texas HUB, SBE', '["238210","237130","237310"]'
 ) ON DUPLICATE KEY UPDATE
@@ -492,7 +492,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'DIR-TELECOM-2026-302', 'Texas DIR — Statewide Structured Cabling, Fiber Optic Splicing & Low-Voltage Maintenance', 'Ongoing statewide delivery order contract providing inside/outside plant voice-data structured cabling, fiber backbone terminations, rack-and-stack telecom room fit-outs, and emergency cable repair across state agency facilities.', 'Texas Department of Information Resources (DIR) cooperative procurement master contract subcontracting opportunities. Small businesses and trade vendors will fulfill regional work orders for Texas Health and Human Services (HHSC), Texas Department of Public Safety (DPS), and state university campuses across all Texas council of government regions.', 'TX-Statewide', 'Statewide / All Texas Regions',
     'structured-cabling', 'Telecommunications & Fiber', 'Enterprise Structured Cabling & Campus OSP', '$4,500,000 – $7,200,000',
-    '2026-11-30', '17:00', 'Texas SmartBuy / EVOGovCon Portal', 'published', 1,
+    '2026-11-30', '17:00', 'Texas SmartBuy / EVOGOVCON Portal', 'published', 1,
     'Black Box Network Services / Texas DIR', 'prime', 'opportunity', '24 Months (Master IDIQ)',
     'Active Texas HUB certification (HSP required), certified copper/optical test equipment, technician background checks.', 'Texas HUB Mandatory, SBE', '["517111","238210","541512"]'
 ) ON DUPLICATE KEY UPDATE
@@ -534,7 +534,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'TXDOT-2026-0511-SAT', 'TxDOT San Antonio District — Loop 1604 Expansion Aggregate Heavy Haul & Work Zone Traffic Control Subcontract', 'Subcontract for hauling 450,000 tons of TxDOT Type A Grade 1 flexbase and concrete aggregates, accompanied by complete work zone lane closures, TMA shadow vehicles, and portable PCMS message signs.', 'TxDOT San Antonio District Loop 1604 expansion project. Looking for certified trucking fleets (belly dump, end dump, tandem) and certified traffic control teams. Subcontractor must ensure continuous material supply to asphalt pavers and maintain strict adherence to Texas MUTCD standards during nightly lane and ramp closures.', 'TX-SanAntonio', 'South Central / San Antonio Region',
     'cdl-trucking', 'CDL Freight, Heavy Hauling & Traffic Control', 'Belly Dump Aggregate Hauling & Highway Lane Closures', '$1,800,000 – $3,200,000',
-    '2026-12-20', '16:00', 'TxDOT Bonfire / EVOGovCon Portal', 'published', 1,
+    '2026-12-20', '16:00', 'TxDOT Bonfire / EVOGOVCON Portal', 'published', 1,
     'Lane Construction Corp. / TxDOT San Antonio', 'prime', 'opportunity', '14 Months',
     'TXDOT motor carrier registration, $2M commercial auto liability, ATSSA or TEEX certified traffic control supervisors on duty.', 'Texas DBE (Goal: 14.0%), Texas HUB', '["484220","484110","488490","237310"]'
 ) ON DUPLICATE KEY UPDATE
@@ -555,7 +555,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-FIBER', 'Lead OSP Fiber Splicer & Fusion Technician — BEAD East Texas Deployment', 'Ribbon and loose-tube fusion splicing, mid-sheath entries on 288-count fiber cable, optical power meter readings, and OTDR bi-directional trace analysis along rural highway corridors.', 'Gulf Coast Fiber Infrastructure is deploying BEAD high-speed internet across Walker, Montgomery, and San Jacinto counties. Seeking lead fiber optic splicers with bucket truck experience to operate Sumitomo / AFL fusion splicers, install splice trays in Coyote/FOSC dome enclosures, and document optical acceptance test results.', 'TX-Houston', 'Gulf Coast / Houston & East Texas',
     'fiber-broadband', 'Fiber & Broadband', 'OSP Fiber Splicing & OTDR Testing', '$38.50 – $48.00 / hour + $140/day Per Diem',
-    '2026-12-31', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2026-12-31', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Gulf Coast Fiber Infrastructure LLC', 'business', 'job', '12 Months Contract',
     'CFOT or FOA certification, 3+ years field fiber splicing, valid TX driver license with clean MVR, bucket truck safety trained.', 'CFOT, OSHA 10, BEAD Priority Qualified', '["237130","517311","517111"]'
 ) ON DUPLICATE KEY UPDATE
@@ -576,7 +576,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-ELEC', 'Journeyman Highway Lighting & Traffic Signal Electrician — I-35 Austin Corridor', 'Installation and testing of TxDOT highway illumination, 480V high-mast pole wiring, signal mast arms, video detection cameras, and traffic controller cabinet terminations.', 'Lone Star State Electrical Contracting has immediate openings for licensed journeyman electricians on the I-35 Capital Express project. Shifts run 4x10 hour schedules with overtime. Certified payroll and prevailing wage scale under Texas heavy highway wage determinations.', 'TX-Austin', 'Central Texas / Austin Region',
     'electrical', 'Electrical Systems', 'Highway Lighting & Traffic Signals', '$36.00 – $45.50 / hour (Prevailing Wage Scale)',
-    '2027-01-31', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2027-01-31', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Lone Star State Electrical Contracting', 'business', 'job', '14 Months Ongoing',
     'TDLR Journeyman Electrician license, OSHA 30 Construction card, IMSA Signal Level I preferred, bucket truck operation.', 'TDLR Journeyman, OSHA-30, IMSA', '["238210","237310"]'
 ) ON DUPLICATE KEY UPDATE
@@ -597,7 +597,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-CDL', 'Class A CDL Belly Dump / End Dump Aggregate Drivers (5 Openings) — Loop 1604 Project', 'Hauling TxDOT specification crushed stone aggregate, base material, and riprap from regional quarries to active Loop 1604 paving trains. Clean unloading and dump site safety management.', 'Bexar Heavy Transport & Hauling LLC is hiring full-time Class A CDL drivers for the Loop 1604 widening contract. Day and night shifts available. Clean, well-maintained Kenworth T880 and Peterbilt 389 tractors with Clement belly dump trailers. Weekly direct deposit pay with full safety bonuses.', 'TX-SanAntonio', 'South Central / San Antonio Region',
     'cdl-trucking', 'CDL Freight & Hauling', 'Belly Dump / Heavy Aggregate Transport', '$28.00 – $34.00 / hour + Overtime (10-12 hr shifts)',
-    '2026-12-31', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2026-12-31', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Bexar Heavy Transport & Hauling LLC', 'business', 'job', '9 Months Ongoing',
     'Valid Texas Class A CDL, clean MVR (no at-fault collisions in past 3 years), current DOT Medical Card, FMCSA Clearinghouse verified.', 'Class A CDL, DOT Medical, FMCSA Verified', '["484220","484110","488490"]'
 ) ON DUPLICATE KEY UPDATE
@@ -618,7 +618,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-TOWER', 'Tower Technician III / NWSA Certified Top Hand — 5G Small Cell & Macro Upgrades', 'Tower climbing up to 350 ft, rigging, installing Ericsson/Nokia RRUs, antenna arrays, coax/hybrid trunk cable routing, weatherproofing, and PIM/sweep testing.', 'Pinnacle Telecom Infrastructure Group is mobilizing 4-person tower crews across the Dallas-Fort Worth metroplex. Responsible for leading aerial rigging operations, gin pole assembly, small cell streetlight installations, and radio head azimuth and down-tilt alignments.', 'TX-Dallas', 'North Texas / DFW Region',
     'cell-site-tech', 'Cell Site & Tower Tech', 'Cell Tower Climbing & RF Rigging', '$34.00 – $44.00 / hour + Per Diem',
-    '2027-01-15', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2027-01-15', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Pinnacle Telecom Infrastructure Group', 'business', 'job', 'Contract to Permanent',
     'NWSA TTT-1 or TTT-2 credential, Competent Climber & Rescuer certification, First Aid/CPR, valid driver license.', 'NWSA TTT, Competent Climber, OSHA 10', '["517311","238210","517112"]'
 ) ON DUPLICATE KEY UPDATE
@@ -639,7 +639,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-WELD', 'AWS D1.5 Certified Structural Bridge Welder & Ironworker — I-30 Deck Replacement', 'Overhead and vertical SMAW/FCAW welding of steel bridge girder stiffener plates, expansion joint fingers, cross-frame diaphragms, and headed concrete anchor studs.', 'Trinity River Heavy Steel Services is deploying experienced bridge welders for the Loop 12 / I-30 interchange overhaul. Must be comfortable working at heights over traffic with 100% tie-off compliance. All welds subject to non-destructive magnetic particle (MT) and ultrasonic (UT) testing.', 'TX-Dallas', 'North Texas / DFW Region',
     'structural-welding', 'Structural Welding', 'AWS D1.5 Bridge Welding & Steel Erection', '$35.00 – $46.00 / hour (Certified Payroll / Davis-Bacon)',
-    '2026-12-15', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2026-12-15', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Trinity River Heavy Steel Services', 'business', 'job', '8 Months',
     'Current AWS D1.5 Bridge Welding certification card (SMAW/FCAW all positions), OSHA 10 Construction, fall protection certification.', 'AWS D1.5, OSHA 10, Ironworker Certified', '["332312","238120","237310"]'
 ) ON DUPLICATE KEY UPDATE
@@ -660,7 +660,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-BORING', 'Horizontal Directional Drilling (HDD) Rig Operator & Steering Locator — Water/Fiber Utility', 'Operation of Vermeer D40x55 and D100x140 drill rigs, steering with Subsite/Falcon F5 tracking locators, mud mixing with bentonite recycling, and pulling HDPE conduit strings.', 'Underground Infrastructure Dynamics is executing municipal utility relocations and fiber backbones across greater Houston. Seeking an experienced drill operator and electronic locator pair capable of maintaining grade and navigating congested subterranean utility corridors.', 'TX-Houston', 'Gulf Coast / Houston Region',
     'heavy-civil-equipment', 'Heavy Civil Equipment', 'Directional Boring & Subsurface Utility', '$34.00 – $42.00 / hour',
-    '2027-02-15', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2027-02-15', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Underground Infrastructure Dynamics', 'business', 'job', '10 Months Contract',
     '3+ years verifiable HDD rig operation or walk-over locating experience, underground utility potholing safety, OSHA 10.', 'HDD Operator Qualified, OSHA 10', '["238910","237110","237130"]'
 ) ON DUPLICATE KEY UPDATE
@@ -681,7 +681,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-CONC', 'Structural Concrete Finisher & Bridge Deck Form Carpenter — TxDOT Express Lane', 'Setting forms for highway parapet walls, bridge deck overhangs, curb and gutter, screeding and power-trowel finishing of TxDOT Class C structural concrete.', 'Lone Star Civil Builders is expanding crew capacity for concrete paving and structural bridge caps along the I-35 Austin corridor. Must be skilled in reading highway engineer grade stakes, setting Symons formwork, tying #6-#10 rebar mats, and applying curing compound coatings.', 'TX-Austin', 'Central Texas / Austin Region',
     'concrete-cement', 'Concrete & Civil Masonry', 'Bridge Deck Forms & Slipform Finishing', '$30.00 – $38.00 / hour',
-    '2027-01-20', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2027-01-20', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Lone Star Civil Builders', 'business', 'job', '11 Months',
     '5+ years heavy highway concrete experience, reliable transportation, ability to pass site drug test, OSHA 10.', 'ACI Flatwork Finisher, OSHA 10', '["238110","237310","238140"]'
 ) ON DUPLICATE KEY UPDATE
@@ -702,7 +702,7 @@ INSERT INTO opportunities (
 ) VALUES (
     'JOB-TX-2026-HVAC', 'Commercial HVAC Chiller & BAS Controls Field Specialist — State Facility Maintenance', 'Preventive maintenance and emergency service on centrifugal chillers, industrial air handlers, BACnet direct digital controls (DDC), and variable frequency drives (VFDs).', 'Brazos Mechanical Systems Inc. is onboarding commercial HVAC journeymen for long-term state government facility contracts in Austin. Responsibilities include refrigerant recovery, chiller eddy current testing, damper actuator calibration, and monitoring Niagara N4 building management systems.', 'TX-Austin', 'Central Texas / Austin Region',
     'hvac-climate-control', 'HVAC & Climate Control', 'Commercial Chillers & BAS Controls', '$38.00 – $48.00 / hour',
-    '2026-12-31', '17:00', 'Direct Dispatch / EVOGovCon Portal', 'published', 1,
+    '2026-12-31', '17:00', 'Direct Dispatch / EVOGOVCON Portal', 'published', 1,
     'Brazos Mechanical Systems Inc.', 'business', 'job', 'Full-time Permanent',
     'EPA Universal Certification, registered ACR technician or license, 4+ years commercial chiller experience, clean criminal background for state building badge.', 'EPA Universal, Texas ACR, Niagara N4 Certified', '["238220","238290"]'
 ) ON DUPLICATE KEY UPDATE

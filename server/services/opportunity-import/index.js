@@ -76,7 +76,7 @@ async function runSource(db, src, opts) {
     }
     await db.execute('INSERT INTO opportunity_import_runs (source, ok, fetched, created, updated, archived, error) VALUES (?,?,?,?,?,?,?)',
         [result.source, result.ok ? 1 : 0, result.fetched, result.created, result.updated, result.archived, result.error]);
-    console.log(`EVOGovCon import [${src.label}]: ${result.ok ? `${result.fetched} found, ${result.created} new, ${result.updated} updated, ${result.archived} archived` : `FAILED – ${result.error}`}`);
+    console.log(`EVOGOVCON import [${src.label}]: ${result.ok ? `${result.fetched} found, ${result.created} new, ${result.updated} updated, ${result.archived} archived` : `FAILED – ${result.error}`}`);
     return result;
 }
 
@@ -99,7 +99,7 @@ function schedule(db, { isLive }) {
     const setting = String(process.env.OPPORTUNITY_IMPORT || '').toLowerCase();
     if (setting === 'off' || (!isLive && setting !== 'on')) return false;
     const hours = Math.max(1, Number(process.env.OPPORTUNITY_IMPORT_HOURS || 6));
-    const tick = () => runAll(db).catch(err => console.error('EVOGovCon import error:', err));
+    const tick = () => runAll(db).catch(err => console.error('EVOGOVCON import error:', err));
     setTimeout(tick, 60 * 1000).unref();
     setInterval(tick, hours * 3600 * 1000).unref();
     return true;

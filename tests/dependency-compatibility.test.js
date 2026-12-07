@@ -22,8 +22,8 @@ test('updated Nodemailer builds branded password-reset mail without network deli
         const result=await require('../server/config/email').sendPasswordReset({to:'recipient@example.invalid',resetUrl:'https://example.invalid/reset-password/test-token'});
         assert.deepEqual(result.envelope.to,['recipient@example.invalid']);
         const message=result.message.toString('utf8');
-        assert.match(message,/Subject: Reset your EVOGovCon password/);
-        assert.match(message,/From: .*EVOGovCon.*sender@example.invalid/);
+        assert.match(message,/Subject: Reset your EVOGOVCON password/);
+        assert.match(message,/From: .*EVOGOVCON.*sender@example.invalid/);
         assert.match(message,/reset-password\/test-token/);
     }finally{
         nodemailer.createTransport=createTransport;
@@ -58,7 +58,7 @@ test('Resend HTTPS delivery path is used when RESEND_API_KEY is set, without tou
         const body = JSON.parse(capturedRequest.options.body);
         assert.equal(body.to, 'recipient@example.invalid');
         assert.match(body.from, /noreply@evogovcon\.com/);
-        assert.match(body.subject, /Reset your EVOGovCon password/);
+        assert.match(body.subject, /Reset your EVOGOVCON password/);
         assert.match(body.html, /reset-password\/test-token/);
     } finally {
         global.fetch = originalFetch;

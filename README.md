@@ -1,4 +1,4 @@
-# EVOGovCon Platform
+# EVOGOVCON Platform
 
 Production runs on Hostinger as a Node.js/Express application. See [Hostinger deployment settings](docs/HOSTINGER-DEPLOYMENT.md).
 
@@ -6,7 +6,7 @@ A mission-critical digital platform connecting Small Businesses (Small Businesse
 
 ## Overview
 
-EVOGovCon serves as the central hub for the Small Business Supportive Services Business Development Program (Small Business/BDP). The platform streamlines the contracting process by providing:
+EVOGOVCON serves as the central hub for the Small Business Supportive Services Business Development Program (Small Business/BDP). The platform streamlines the contracting process by providing:
 
 - **For Small Businesses/Small Businesses**: Opportunity discovery, profile management, capability statement uploads, and application tracking
 - **For Prime Contractors**: Structured opportunity posting, small business search, and submission management
@@ -85,7 +85,7 @@ Antig2/
 
 ## Getting Started
 
-EVOGovCon uses Node.js and MySQL for its role-based portals. See [feature coverage and development instructions](docs/FLAGSHIP-PARITY.md) for capability uploads, opportunity management, analytics, database setup, and integration tests.
+EVOGOVCON uses Node.js and MySQL for its role-based portals. See [feature coverage and development instructions](docs/FLAGSHIP-PARITY.md) for capability uploads, opportunity management, analytics, database setup, and integration tests.
 
 ### For Development
 1. Run `npm ci` and configure the local database using `.env.example`.

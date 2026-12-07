@@ -51,7 +51,7 @@ function trackRequest(req, res, next) {
     res.on('finish', () => {
         if (!eligible) return;
         if (!isPublicHtml(res.statusCode)) return;
-        recordPageView(isNewSession, pagePath).catch(err => console.error('EVOGovCon [analytics] track error:', err.message));
+        recordPageView(isNewSession, pagePath).catch(err => console.error('EVOGOVCON [analytics] track error:', err.message));
     });
 
     next();

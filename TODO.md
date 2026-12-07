@@ -1,4 +1,4 @@
-# EVOGovCon Hardening — Deferred Items (TODO)
+# EVOGOVCON Hardening — Deferred Items (TODO)
 
 These items require live DB access, business content decisions, or are lower priority and can be completed before Hostinger deployment.
 

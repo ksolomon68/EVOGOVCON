@@ -110,7 +110,7 @@ const CONTACT_LIMITS = { basic: 5,  pro: 20,       enterprise: Infinity };
 // ── GET /prime ─────────────────────────────────────────────────────────────────
 router.get('/', (req, res) => {
     res.render('prime/index', {
-        title: 'Prime Contractor Portal | EVOGovCon',
+        title: 'Prime Contractor Portal | EVOGOVCON',
         flash: getFlash(req),
         tiers: SUBSCRIPTION_TIERS
     });
@@ -119,7 +119,7 @@ router.get('/', (req, res) => {
 // ── GET /prime/register ────────────────────────────────────────────────────────
 function renderPrimeReg(res, step, errors, values, extra = {}) {
     return res.render('prime/register', {
-        title: 'Register as a Prime Contractor | EVOGovCon',
+        title: 'Register as a Prime Contractor | EVOGOVCON',
         flash: null,
         states: US_STATES,
         stateNames: STATE_NAMES,
@@ -249,7 +249,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
 
         // Send full-access welcome (new prime registrations are auto-approved; non-blocking)
         const welcomeHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGovCon, ${company_name}!</h2>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${company_name}!</h2>
             <p>Hi ${contact_name},</p>
             <p>Your prime contractor account has been created and approved. You have full access to search for workers and subcontractors right away.</p>
             <h3 style="color:#374151;">Recommended next steps:</h3>
@@ -263,10 +263,10 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         `;
         sendEmail({
             to: email,
-            subject: 'Welcome to EVOGovCon — your prime contractor account is approved',
+            subject: 'Welcome to EVOGOVCON — your prime contractor account is approved',
             html: welcomeHtml,
-            text: `Welcome to EVOGovCon, ${company_name}!\n\nYour prime contractor account is approved with full access. Log in at: ${require('../agency.config').baseUrl}/prime/dashboard`
-        }).catch(e => console.error('EVOGovCon [prime/register] confirmation email error:', e));
+            text: `Welcome to EVOGOVCON, ${company_name}!\n\nYour prime contractor account is approved with full access. Log in at: ${require('../agency.config').baseUrl}/prime/dashboard`
+        }).catch(e => console.error('EVOGOVCON [prime/register] confirmation email error:', e));
 
         // Internal admin notification
         const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
@@ -286,10 +286,10 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         `;
         sendEmail({
             to: adminEmail,
-            subject: `EVOGovCon: New prime signup (auto-approved) — ${company_name}`,
+            subject: `EVOGOVCON: New prime signup (auto-approved) — ${company_name}`,
             html: adminHtml,
             text: `New prime contractor signup (auto-approved):\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nSAM UEI: ${sam_uei}\nTier: ${subscription_tier}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
-        }).catch(e => console.error('EVOGovCon [prime/register] admin notification email error:', e));
+        }).catch(e => console.error('EVOGOVCON [prime/register] admin notification email error:', e));
 
         // Sign token and set cookie — account is already fully active
         const token = signToken({ id: primeId, email, type: 'prime', name: company_name });
@@ -299,7 +299,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         res.redirect('/prime/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [prime/register]:', err);
+        console.error('EVOGOVCON [prime/register]:', err);
         renderPrimeReg(res, 3, ['A server error occurred. Please try again.'], v);
     }
 });
@@ -323,7 +323,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
         // Pending approval — show limited view
         if (prime.active !== 1) {
             return res.render('prime/dashboard', {
-                title: 'Dashboard | EVOGovCon Prime',
+                title: 'Dashboard | EVOGOVCON Prime',
                 flash: getFlash(req),
                 prime,
                 pendingApproval: true,
@@ -346,7 +346,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
         const [[{ wCnt }]] = await db.execute("SELECT COUNT(*) AS wCnt FROM workers WHERE status='active'");
         const [[{ bCnt }]] = await db.execute("SELECT COUNT(*) AS bCnt FROM businesses WHERE status='active'");
         res.render('prime/dashboard', {
-            title: 'Dashboard | EVOGovCon Prime',
+            title: 'Dashboard | EVOGOVCON Prime',
             flash: getFlash(req),
             prime,
             pendingApproval: false,
@@ -358,7 +358,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [prime/dashboard]:', err);
+        console.error('EVOGOVCON [prime/dashboard]:', err);
         flash(req, 'error', 'Failed to load dashboard.');
         res.redirect('/login');
     }
@@ -374,14 +374,14 @@ router.get('/billing', requireType('prime'), async (req, res) => {
         const prime = decoratePrime(pRows[0]);
 
         res.render('prime/billing', {
-            title: 'Billing & Subscription | EVOGovCon Prime',
+            title: 'Billing & Subscription | EVOGOVCON Prime',
             flash: getFlash(req),
             prime,
             tiers: SUBSCRIPTION_TIERS,
             stripeConfigured: stripeService.isConfigured()
         });
     } catch (err) {
-        console.error('EVOGovCon [prime/billing GET]:', err);
+        console.error('EVOGOVCON [prime/billing GET]:', err);
         flash(req, 'error', 'Failed to load billing.');
         res.redirect('/prime/dashboard');
     }
@@ -413,7 +413,7 @@ router.post('/billing/checkout', requireType('prime'), async (req, res) => {
         const session = await stripeService.createCheckoutSession(prime, tier);
         return res.redirect(303, session.url);
     } catch (err) {
-        console.error('EVOGovCon [prime/billing/checkout]:', err);
+        console.error('EVOGOVCON [prime/billing/checkout]:', err);
         flash(req, 'error', 'Could not start checkout. Please try again.');
         res.redirect('/prime/billing');
     }
@@ -439,7 +439,7 @@ router.get('/billing/success', requireType('prime'), async (req, res) => {
         }
         flash(req, 'success', 'Subscription activated. Welcome aboard!');
     } catch (err) {
-        console.error('EVOGovCon [prime/billing/success]:', err);
+        console.error('EVOGOVCON [prime/billing/success]:', err);
     }
     res.redirect('/prime/billing');
 });
@@ -466,7 +466,7 @@ router.post('/billing/portal', requireType('prime'), async (req, res) => {
         const session = await stripeService.createPortalSession(pRows[0].stripe_customer_id);
         return res.redirect(303, session.url);
     } catch (err) {
-        console.error('EVOGovCon [prime/billing/portal]:', err);
+        console.error('EVOGOVCON [prime/billing/portal]:', err);
         flash(req, 'error', 'Could not open billing portal. Please try again.');
         res.redirect('/prime/billing');
     }
@@ -494,7 +494,7 @@ router.get('/search/workers', requireType('prime'), async (req, res) => {
         const viewLimit = VIEW_LIMITS[prime.tier] || 5;
         if (prime.tier === 'basic' && prime.monthly_views_used >= viewLimit) {
             return res.render('prime/search-workers', {
-                title: 'Search Workers | EVOGovCon',
+                title: 'Search Workers | EVOGOVCON',
                 flash: { type: 'warning', message: `You've reached your ${viewLimit} monthly view limit. Upgrade to Pro for unlimited views.` },
                 prime,
                 results: [],
@@ -548,7 +548,7 @@ router.get('/search/workers', requireType('prime'), async (req, res) => {
         }
 
         res.render('prime/search-workers', {
-            title: 'Search Workers | EVOGovCon',
+            title: 'Search Workers | EVOGOVCON',
             flash: getFlash(req),
             prime,
             results: await require('../services/directory-profiles')(db,'worker',filtered),
@@ -558,7 +558,7 @@ router.get('/search/workers', requireType('prime'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [prime/search/workers]:', err);
+        console.error('EVOGOVCON [prime/search/workers]:', err);
         flash(req, 'error', 'Search failed. Please try again.');
         res.redirect('/prime/dashboard');
     }
@@ -586,7 +586,7 @@ router.get('/search/businesses', requireType('prime'), async (req, res) => {
         const viewLimit = VIEW_LIMITS[prime.tier] || 5;
         if (prime.tier === 'basic' && prime.monthly_views_used >= viewLimit) {
             return res.render('prime/search-businesses', {
-                title: 'Search Businesses | EVOGovCon',
+                title: 'Search Businesses | EVOGOVCON',
                 flash: { type: 'warning', message: `You've reached your ${viewLimit} monthly view limit. Upgrade to Pro for unlimited views.` },
                 prime,
                 results: [],
@@ -640,7 +640,7 @@ router.get('/search/businesses', requireType('prime'), async (req, res) => {
         }
 
         res.render('prime/search-businesses', {
-            title: 'Search Businesses | EVOGovCon',
+            title: 'Search Businesses | EVOGOVCON',
             flash: getFlash(req),
             prime,
             results: await require('../services/directory-profiles')(db,'business',filtered),
@@ -650,7 +650,7 @@ router.get('/search/businesses', requireType('prime'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [prime/search/businesses]:', err);
+        console.error('EVOGOVCON [prime/search/businesses]:', err);
         flash(req, 'error', 'Search failed. Please try again.');
         res.redirect('/prime/dashboard');
     }
@@ -670,7 +670,7 @@ router.post(['/rfq','/rfq/post'], requireType('prime'), (req,res)=>{
 router.get('/faq', async (req, res, next) => {
     try {
         res.render('prime/faq', {
-            title: 'FAQ | EVOGovCon Prime',
+            title: 'FAQ | EVOGOVCON Prime',
             flash: getFlash(req),
             faqs: await require('../services/faqs').list(getDb(),'prime')
         });
@@ -698,7 +698,7 @@ router.get('/profile/edit', requireType('prime'), async (req, res) => {
         prime.naics_codes = safeJson(prime.naics_codes, []);
 
         res.render('prime/profile', {
-            title: 'Edit Profile | EVOGovCon Prime',
+            title: 'Edit Profile | EVOGOVCON Prime',
             flash: getFlash(req),
             prime,
             states: US_STATES,
@@ -707,7 +707,7 @@ router.get('/profile/edit', requireType('prime'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [prime/profile/edit GET]:', err);
+        console.error('EVOGOVCON [prime/profile/edit GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
         res.redirect('/prime/dashboard');
     }
@@ -746,7 +746,7 @@ router.post('/profile/update', requireType('prime'), async (req, res) => {
         res.redirect('/prime/profile/edit');
 
     } catch (err) {
-        console.error('EVOGovCon [prime/profile/update POST]:', err);
+        console.error('EVOGOVCON [prime/profile/update POST]:', err);
         flash(req, 'error', 'Failed to update profile.');
         res.redirect('/prime/profile/edit');
     }
@@ -773,13 +773,13 @@ router.get('/opportunities', requireType('prime'), async (req, res) => {
 
         ];
         res.render('prime/opportunities', {
-            title: 'Manage RFQs | EVOGovCon Prime',
+            title: 'Manage RFQs | EVOGOVCON Prime',
             flash: getFlash(req),
             opportunities,
             candidates
         });
     } catch (err) {
-        console.error('EVOGovCon [prime/opportunities]:', err);
+        console.error('EVOGOVCON [prime/opportunities]:', err);
         res.redirect('/prime/dashboard');
     }
 });
@@ -806,12 +806,12 @@ router.get('/applications', requireType('prime'), async (req, res) => {
             ORDER BY a.applied_date DESC
         `, [req.user.id]);
         res.render('prime/applications', {
-            title: 'Review Applications | EVOGovCon Prime',
+            title: 'Review Applications | EVOGOVCON Prime',
             flash: getFlash(req),
             applications
         });
     } catch (err) {
-        console.error('EVOGovCon [prime/applications]:', err);
+        console.error('EVOGOVCON [prime/applications]:', err);
         res.redirect('/prime/dashboard');
     }
 });
@@ -832,9 +832,9 @@ router.get('/resources', requireType('prime'), async (req, res) => {
             WHERE audience IN ('all','business','prime') AND status = 'active'
             ORDER BY sort_order ASC
         `);
-        res.render('labor/resources', { title: 'Resources | EVOGovCon Prime', flash: getFlash(req), resources });
+        res.render('labor/resources', { title: 'Resources | EVOGOVCON Prime', flash: getFlash(req), resources });
     } catch (err) {
-        console.error('EVOGovCon [prime/resources]:', err);
+        console.error('EVOGOVCON [prime/resources]:', err);
         flash(req, 'error', 'Failed to load resources.');
         res.redirect('/prime/dashboard');
     }

@@ -52,7 +52,7 @@ function safeJson(val, fallback) {
 // ── GET /business ──────────────────────────────────────────────────────────────
 router.get('/', (req, res) => {
     res.render('business/index', {
-        title: 'Business Portal | EVOGovCon',
+        title: 'Business Portal | EVOGOVCON',
         flash: getFlash(req)
     });
 });
@@ -60,7 +60,7 @@ router.get('/', (req, res) => {
 // ── GET /business/register ─────────────────────────────────────────────────────
 function renderBusinessReg(res, step, errors, values, flash = null) {
     return res.render('business/register', {
-        title: 'Register Your Business | EVOGovCon',
+        title: 'Register Your Business | EVOGOVCON',
         flash,
         states: US_STATES,
         stateNames: STATE_NAMES,
@@ -205,9 +205,9 @@ router.post('/register', finalStepLimiter, async (req, res) => {
 
         // Send confirmation email (non-blocking)
         const confirmHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGovCon, ${company_name}!</h2>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${company_name}!</h2>
             <p>Hi ${contact_name},</p>
-            <p>Your business profile is now live on EVOGovCon and visible to approved prime contractors seeking subcontractors in your area.</p>
+            <p>Your business profile is now live on EVOGOVCON and visible to approved prime contractors seeking subcontractors in your area.</p>
             <h3 style="color:#374151;">Recommended next steps:</h3>
             <ol>
                 <li><strong>Complete the Vendor Readiness Checklist</strong> — Ensures your profile is fully visible and ready for subcontract opportunities.</li>
@@ -219,16 +219,16 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         `;
         sendEmail({
             to: email,
-            subject: 'Welcome to EVOGovCon — your business profile is live',
+            subject: 'Welcome to EVOGOVCON — your business profile is live',
             html: confirmHtml,
-            text: `Welcome to EVOGovCon, ${company_name}!\n\nYour profile is live. Log in: ${require('../agency.config').baseUrl}/business/dashboard`
-        }).catch(e => console.error('EVOGovCon [business/register] email error:', e));
+            text: `Welcome to EVOGOVCON, ${company_name}!\n\nYour profile is live. Log in: ${require('../agency.config').baseUrl}/business/dashboard`
+        }).catch(e => console.error('EVOGOVCON [business/register] email error:', e));
 
         // Internal admin notification (non-blocking)
         const adminEmail = process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net';
         sendEmail({
             to: adminEmail,
-            subject: `EVOGovCon: New business signup — ${company_name}`,
+            subject: `EVOGOVCON: New business signup — ${company_name}`,
             html: `
                 <h2>New Business Signup</h2>
                 <table style="border-collapse:collapse;width:100%;">
@@ -241,7 +241,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
             text: `New business signup:\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nPhone: ${phone}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
-        }).catch(e => console.error('EVOGovCon [business/register] admin notification email error:', e));
+        }).catch(e => console.error('EVOGOVCON [business/register] admin notification email error:', e));
 
         // Sign in
         const token = signToken({ id: bizId, email, type: 'business', name: company_name });
@@ -251,7 +251,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         res.redirect('/business/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [business/register]:', err);
+        console.error('EVOGOVCON [business/register]:', err);
         renderBusinessReg(res, 3, ['A server error occurred. Please try again.'], v);
     }
 });
@@ -310,7 +310,7 @@ router.get('/dashboard', requireType('business'), async (req, res) => {
         res.render('business/dashboard', {
             autoMatches,
             openOppsCount,
-            title: 'My Dashboard | EVOGovCon Business',
+            title: 'My Dashboard | EVOGOVCON Business',
             flash: getFlash(req),
             business,
             naicsDetails,
@@ -320,7 +320,7 @@ router.get('/dashboard', requireType('business'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [business/dashboard]:', err);
+        console.error('EVOGOVCON [business/dashboard]:', err);
         flash(req, 'error', 'Failed to load dashboard.');
         res.redirect('/login');
     }
@@ -340,7 +340,7 @@ router.get('/profile', requireType('business'), async (req, res) => {
         const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', req.user.id]);
         res.render('business/profile', {
             capabilityDocument: documents[0],
-            title: 'My Profile | EVOGovCon Business',
+            title: 'My Profile | EVOGOVCON Business',
             flash: getFlash(req),
             business,
             states: US_STATES,
@@ -348,7 +348,7 @@ router.get('/profile', requireType('business'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [business/profile GET]:', err);
+        console.error('EVOGOVCON [business/profile GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
         res.redirect('/business/dashboard');
     }
@@ -396,7 +396,7 @@ router.post('/profile', requireType('business'), async (req, res) => {
         res.redirect('/business/profile');
 
     } catch (err) {
-        console.error('EVOGovCon [business/profile POST]:', err);
+        console.error('EVOGOVCON [business/profile POST]:', err);
         flash(req, 'error', 'Failed to update profile.');
         res.redirect('/business/profile');
     }
@@ -449,16 +449,16 @@ router.post('/checklist', requireType('business'), async (req, res) => {
                     const milestoneHtml = `
                         <h2 style="color:#1a56db;">${company_name} has hit ${milestone}% on the ${track} checklist!</h2>
                         <p>Hi ${contact_name},</p>
-                        <p>Congratulations — your business has completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGovCon.</p>
+                        <p>Congratulations — your business has completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGOVCON.</p>
                         ${milestone === 100 ? '<p><strong>Your business is fully ready in this track!</strong> Prime contractors see your completed readiness score when searching for subcontractors.</p>' : '<p>Keep going — each completed item increases your visibility to prime contractors searching in your area.</p>'}
                         <p><a href="${require('../agency.config').baseUrl}/business/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Continue Checklist</a></p>
                     `;
                     sendEmail({
                         to: email,
-                        subject: `EVOGovCon: ${company_name} hit ${milestone}% on the ${track} checklist!`,
+                        subject: `EVOGOVCON: ${company_name} hit ${milestone}% on the ${track} checklist!`,
                         html: milestoneHtml,
-                        text: `Congratulations! ${company_name} has completed ${milestone}% of the ${track} checklist on EVOGovCon.`
-                    }).catch(e => console.error('EVOGovCon [business/checklist] milestone email error:', e));
+                        text: `Congratulations! ${company_name} has completed ${milestone}% of the ${track} checklist on EVOGOVCON.`
+                    }).catch(e => console.error('EVOGOVCON [business/checklist] milestone email error:', e));
                 }
                 break;
             }
@@ -467,7 +467,7 @@ router.post('/checklist', requireType('business'), async (req, res) => {
         res.json({ success: true, pct });
 
     } catch (err) {
-        console.error('EVOGovCon [business/checklist]:', err);
+        console.error('EVOGOVCON [business/checklist]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -506,7 +506,7 @@ router.get('/capability-statement', requireType('business'), async (req, res) =>
         });
 
     } catch (err) {
-        console.error('EVOGovCon [business/capability-statement GET]:', err);
+        console.error('EVOGOVCON [business/capability-statement GET]:', err);
         flash(req, 'error', 'Failed to generate capability statement.');
         res.redirect('/business/dashboard');
     }
@@ -522,7 +522,7 @@ router.post('/capability-statement/generate', requireType('business'), async (re
         );
         res.redirect('/business/capability-statement');
     } catch (err) {
-        console.error('EVOGovCon [business/capability-statement/generate]:', err);
+        console.error('EVOGOVCON [business/capability-statement/generate]:', err);
         flash(req, 'error', 'Failed to generate capability statement.');
         res.redirect('/business/dashboard');
     }
@@ -532,7 +532,7 @@ router.post('/capability-statement/generate', requireType('business'), async (re
 router.get('/faq', async (req, res, next) => {
     try {
         res.render('business/faq', {
-            title: 'FAQ | EVOGovCon Business',
+            title: 'FAQ | EVOGOVCON Business',
             flash: getFlash(req),
             faqs: await require('../services/faqs').list(getDb(),'business')
         });
@@ -597,7 +597,7 @@ router.post('/profile/section', requireType('business'), async (req, res) => {
         res.redirect('/business/profile/edit');
 
     } catch (err) {
-        console.error('EVOGovCon [business/profile/section]:', err);
+        console.error('EVOGOVCON [business/profile/section]:', err);
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
         if (wantsJson) return res.status(500).json({ success: false, error: 'Server error.' });
         flash(req, 'error', 'Failed to save section.');
@@ -622,7 +622,7 @@ router.get('/profile/edit', requireType('business'), async (req, res) => {
         const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', req.user.id]);
         res.render('business/profile', {
             capabilityDocument: documents[0],
-            title: 'Edit Profile | EVOGovCon Business',
+            title: 'Edit Profile | EVOGOVCON Business',
             flash: getFlash(req),
             business,
             states: US_STATES,
@@ -630,7 +630,7 @@ router.get('/profile/edit', requireType('business'), async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [business/profile/edit GET]:', err);
+        console.error('EVOGOVCON [business/profile/edit GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
         res.redirect('/business/dashboard');
     }
@@ -677,7 +677,7 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
         res.redirect('/business/profile/edit');
 
     } catch (err) {
-        console.error('EVOGovCon [business/profile/update POST]:', err);
+        console.error('EVOGOVCON [business/profile/update POST]:', err);
         flash(req, 'error', 'Failed to update profile.');
         res.redirect('/business/profile/edit');
     }
@@ -713,7 +713,7 @@ router.get('/readiness', requireType('business'), async (req, res) => {
         const readiness = readinessService.evaluateReadiness(business, documents.length > 0, checklistByTrack);
 
         res.render('business/readiness', {
-            title: 'GovCon Readiness Center | EVOGovCon Business',
+            title: 'GovCon Readiness Center | EVOGOVCON Business',
             flash: getFlash(req),
             csrfToken: req.session.csrfToken,
             business,
@@ -725,7 +725,7 @@ router.get('/readiness', requireType('business'), async (req, res) => {
             subcontractorDocs: readinessService.SUBCONTRACTOR_DOCS
         });
     } catch (err) {
-        console.error('EVOGovCon [business/readiness GET]:', err);
+        console.error('EVOGOVCON [business/readiness GET]:', err);
         flash(req, 'error', 'Failed to load GovCon Readiness Center.');
         res.redirect('/business/dashboard');
     }
@@ -759,7 +759,7 @@ router.post('/readiness/sam', requireType('business'), async (req, res) => {
         flash(req, 'success', 'SAM.gov registration details updated.');
         res.redirect('/business/readiness#sam-prep');
     } catch (err) {
-        console.error('EVOGovCon [business/readiness/sam POST]:', err);
+        console.error('EVOGOVCON [business/readiness/sam POST]:', err);
         flash(req, 'error', 'Failed to update SAM.gov details.');
         res.redirect('/business/readiness#sam-prep');
     }
@@ -783,14 +783,14 @@ router.get('/checklist', requireType('business'), async (req, res) => {
         }
 
         res.render('business/checklist', {
-            title: 'Vendor Readiness Checklist | EVOGovCon Business',
+            title: 'Vendor Readiness Checklist | EVOGOVCON Business',
             flash: getFlash(req),
             business,
             checklistByTrack
         });
 
     } catch (err) {
-        console.error('EVOGovCon [business/checklist GET]:', err);
+        console.error('EVOGOVCON [business/checklist GET]:', err);
         flash(req, 'error', 'Failed to load checklist.');
         res.redirect('/business/dashboard');
     }
@@ -815,7 +815,7 @@ router.get('/resources', requireType('business'), async (req, res) => {
     try {
         const db = getDb();
         const [resources] = await db.execute("SELECT * FROM resources WHERE audience IN ('all','business') AND status='active' ORDER BY sort_order ASC");
-        res.render('labor/resources', { title: 'Resources | EVOGovCon Business', flash: getFlash(req), resources });
+        res.render('labor/resources', { title: 'Resources | EVOGOVCON Business', flash: getFlash(req), resources });
     } catch (err) {
         res.redirect('/business/dashboard');
     }

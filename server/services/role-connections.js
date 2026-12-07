@@ -23,7 +23,7 @@ async function canCommunicate(db,a,b){
     return !!(await projectRelationship(db,a,b));
 }
 async function notify(db,from,to,subject,body){
-    const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,message_type,subject,body) VALUES (?,?,?,?,?,?,'system',?,?)",[from.type,from.id,from.name||'EVOGovCon',to.type,to.id,to.name||'Member',subject,body]);
+    const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,message_type,subject,body) VALUES (?,?,?,?,?,?,'system',?,?)",[from.type,from.id,from.name||'EVOGOVCON',to.type,to.id,to.name||'Member',subject,body]);
     await db.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[to.type,to.id,message.insertId]);
 }
 async function list(db,actor){

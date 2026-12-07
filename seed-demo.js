@@ -1,6 +1,6 @@
 'use strict';
 /**
- * EVOGovCon — Demo Data Seed Script
+ * EVOGOVCON — Demo Data Seed Script
  * ====================================
  * Creates one demo account for each portal role.
  * Safe to run multiple times — skips existing emails.
@@ -24,7 +24,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 const DEMO_PASSWORD = 'DemoPass1!';
 
 async function seed() {
-    console.log('\n🌱 EVOGovCon Demo Seed — Starting...\n');
+    console.log('\n🌱 EVOGOVCON Demo Seed — Starting...\n');
 
     const db = await mysql.createConnection({
         host:     process.env.DB_HOST     || 'localhost',

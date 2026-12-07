@@ -107,7 +107,7 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
         `);
 
         res.render('admin/dashboard', {
-            title: 'Admin Dashboard | EVOGovCon',
+            title: 'Admin Dashboard | EVOGOVCON',
             flash: getFlash(req),
             stats: {
                 workerCount,
@@ -123,7 +123,7 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/dashboard]:', err);
+        console.error('EVOGOVCON [admin/dashboard]:', err);
         res.status(500).render('errors/500', { title: 'Server Error' });
     }
 });
@@ -147,7 +147,7 @@ router.get('/analytics', requireAdmin, async (req, res) => {
         ]);
 
         res.render('admin/analytics', {
-            title: 'Platform Analytics | EVOGovCon Admin',
+            title: 'Platform Analytics | EVOGOVCON Admin',
             flash: getFlash(req),
             stats: { workerCount, bizCount, primeCount, oppsCount, appsCount, connectionCount },
             totals,
@@ -156,7 +156,7 @@ router.get('/analytics', requireAdmin, async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/analytics]:', err);
+        console.error('EVOGOVCON [admin/analytics]:', err);
         res.status(500).render('errors/500', { title: 'Server Error' });
     }
 });
@@ -175,9 +175,9 @@ router.post('/primes/:id/approve', requireAdmin, async (req, res) => {
         if (rows.length) {
             const p = rows[0];
             const approvalHtml = `
-                <h2 style="color:#1a56db;">Your EVOGovCon Account is Approved!</h2>
+                <h2 style="color:#1a56db;">Your EVOGOVCON Account is Approved!</h2>
                 <p>Hi ${p.contact_name},</p>
-                <p>Great news — your <strong>${p.company_name}</strong> prime contractor account on EVOGovCon has been approved. You now have full access to search for workers and subcontractors.</p>
+                <p>Great news — your <strong>${p.company_name}</strong> prime contractor account on EVOGOVCON has been approved. You now have full access to search for workers and subcontractors.</p>
                 <h3 style="color:#374151;">Getting started:</h3>
                 <ul>
                     <li>Search the <a href="${require('../agency.config').baseUrl}/prime/search/workers" style="color:#1a56db;">Worker Directory</a> by trade, location, and certifications</li>
@@ -188,17 +188,17 @@ router.post('/primes/:id/approve', requireAdmin, async (req, res) => {
             `;
             sendEmail({
                 to: p.email,
-                subject: 'EVOGovCon: Your prime contractor account is approved',
+                subject: 'EVOGOVCON: Your prime contractor account is approved',
                 html: approvalHtml,
-                text: `Hi ${p.contact_name},\n\nYour EVOGovCon prime contractor account for ${p.company_name} has been approved! Log in at: ${require('../agency.config').baseUrl}/prime/dashboard`
-            }).catch(e => console.error('EVOGovCon [admin/primes/approve] email error:', e));
+                text: `Hi ${p.contact_name},\n\nYour EVOGOVCON prime contractor account for ${p.company_name} has been approved! Log in at: ${require('../agency.config').baseUrl}/prime/dashboard`
+            }).catch(e => console.error('EVOGOVCON [admin/primes/approve] email error:', e));
         }
 
         flash(req, 'success', 'Prime contractor approved and notified.');
         res.redirect('/admin/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [admin/primes/approve]:', err);
+        console.error('EVOGOVCON [admin/primes/approve]:', err);
         flash(req, 'error', 'Failed to approve prime contractor.');
         res.redirect('/admin/dashboard');
     }
@@ -216,18 +216,18 @@ router.post('/primes/:id/deny', requireAdmin, async (req, res) => {
         if (rows.length) {
             const p = rows[0];
             const denyHtml = `
-                <h2 style="color:#dc2626;">EVOGovCon Application Update</h2>
+                <h2 style="color:#dc2626;">EVOGOVCON Application Update</h2>
                 <p>Hi ${p.contact_name},</p>
-                <p>After reviewing your application, we are unable to approve your <strong>${p.company_name}</strong> account on EVOGovCon at this time.</p>
+                <p>After reviewing your application, we are unable to approve your <strong>${p.company_name}</strong> account on EVOGOVCON at this time.</p>
                 ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
                 <p>If you believe this is an error or would like to reapply with updated information, please contact us at <a href="mailto:${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}" style="color:#1a56db;">${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}</a>.</p>
             `;
             sendEmail({
                 to: p.email,
-                subject: 'EVOGovCon: Application Status Update',
+                subject: 'EVOGOVCON: Application Status Update',
                 html: denyHtml,
-                text: `Hi ${p.contact_name},\n\nWe are unable to approve your EVOGovCon application for ${p.company_name} at this time.${reason ? `\n\nReason: ${reason}` : ''}\n\nContact us to reapply: ${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}`
-            }).catch(e => console.error('EVOGovCon [admin/primes/deny] email error:', e));
+                text: `Hi ${p.contact_name},\n\nWe are unable to approve your EVOGOVCON application for ${p.company_name} at this time.${reason ? `\n\nReason: ${reason}` : ''}\n\nContact us to reapply: ${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}`
+            }).catch(e => console.error('EVOGOVCON [admin/primes/deny] email error:', e));
         }
 
         // Set active = -1 (denied)
@@ -237,7 +237,7 @@ router.post('/primes/:id/deny', requireAdmin, async (req, res) => {
         res.redirect('/admin/dashboard');
 
     } catch (err) {
-        console.error('EVOGovCon [admin/primes/deny]:', err);
+        console.error('EVOGOVCON [admin/primes/deny]:', err);
         flash(req, 'error', 'Failed to deny prime contractor.');
         res.redirect('/admin/dashboard');
     }
@@ -290,7 +290,7 @@ router.get('/users', requireAdmin, async (req, res) => {
         const totalPages = Math.ceil(total / limit);
 
         res.render('admin/users', {
-            title: 'User Management | EVOGovCon Admin',
+            title: 'User Management | EVOGOVCON Admin',
             flash: getFlash(req),
             users: paginated,
             page,
@@ -301,7 +301,7 @@ router.get('/users', requireAdmin, async (req, res) => {
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/users]:', err);
+        console.error('EVOGOVCON [admin/users]:', err);
         flash(req, 'error', 'Failed to load users.');
         res.redirect('/admin/dashboard');
     }
@@ -314,13 +314,13 @@ router.get('/naics', requireAdmin, async (req, res) => {
         const [codes] = await db.execute('SELECT * FROM naics_codes ORDER BY code ASC');
 
         res.render('admin/naics', {
-            title: 'NAICS Code Management | EVOGovCon Admin',
+            title: 'NAICS Code Management | EVOGOVCON Admin',
             flash: getFlash(req),
             codes
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/naics GET]:', err);
+        console.error('EVOGOVCON [admin/naics GET]:', err);
         flash(req, 'error', 'Failed to load NAICS codes.');
         res.redirect('/admin/dashboard');
     }
@@ -352,7 +352,7 @@ router.post('/naics', requireAdmin, async (req, res) => {
         res.redirect('/admin/naics');
 
     } catch (err) {
-        console.error('EVOGovCon [admin/naics POST]:', err);
+        console.error('EVOGOVCON [admin/naics POST]:', err);
         if (err.code === 'ER_DUP_ENTRY') {
             flash(req, 'error', `NAICS code ${code} already exists.`);
         } else {
@@ -382,7 +382,7 @@ router.put('/naics/:code', requireAdmin, async (req, res) => {
         res.json({ success: true });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/naics PUT]:', err);
+        console.error('EVOGOVCON [admin/naics PUT]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -395,7 +395,7 @@ router.delete('/naics/:code', requireAdmin, async (req, res) => {
         await db.execute('DELETE FROM naics_codes WHERE code = ?', [code]);
         res.json({ success: true });
     } catch (err) {
-        console.error('EVOGovCon [admin/naics DELETE]:', err);
+        console.error('EVOGOVCON [admin/naics DELETE]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -407,13 +407,13 @@ router.get('/resources', requireAdmin, async (req, res) => {
         const [resources] = await db.execute('SELECT * FROM resources ORDER BY sort_order ASC, id ASC');
 
         res.render('admin/resources', {
-            title: 'Resource Library | EVOGovCon Admin',
+            title: 'Resource Library | EVOGOVCON Admin',
             flash: getFlash(req),
             resources
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/resources GET]:', err);
+        console.error('EVOGOVCON [admin/resources GET]:', err);
         flash(req, 'error', 'Failed to load resources.');
         res.redirect('/admin/dashboard');
     }
@@ -447,7 +447,7 @@ router.post('/resources', requireAdmin, async (req, res) => {
         res.redirect('/admin/resources');
 
     } catch (err) {
-        console.error('EVOGovCon [admin/resources POST]:', err);
+        console.error('EVOGOVCON [admin/resources POST]:', err);
         flash(req, 'error', 'Failed to add resource.');
         res.redirect('/admin/resources');
     }
@@ -476,7 +476,7 @@ router.put('/resources/:id', requireAdmin, async (req, res) => {
         res.json({ success: true });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/resources PUT]:', err);
+        console.error('EVOGOVCON [admin/resources PUT]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -489,7 +489,7 @@ router.delete('/resources/:id', requireAdmin, async (req, res) => {
         await db.execute('DELETE FROM resources WHERE id = ?', [id]);
         res.json({ success: true });
     } catch (err) {
-        console.error('EVOGovCon [admin/resources DELETE]:', err);
+        console.error('EVOGOVCON [admin/resources DELETE]:', err);
         res.status(500).json({ success: false, error: 'Server error.' });
     }
 });
@@ -503,13 +503,13 @@ router.get('/announcements', requireAdmin, async (req, res) => {
         );
 
         res.render('admin/announcements', {
-            title: 'Announcements | EVOGovCon Admin',
+            title: 'Announcements | EVOGOVCON Admin',
             flash: getFlash(req),
             announcements
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/announcements GET]:', err);
+        console.error('EVOGOVCON [admin/announcements GET]:', err);
         flash(req, 'error', 'Failed to load announcements.');
         res.redirect('/admin/dashboard');
     }
@@ -542,7 +542,7 @@ router.post('/announcements', requireAdmin, async (req, res) => {
         res.redirect('/admin/announcements');
 
     } catch (err) {
-        console.error('EVOGovCon [admin/announcements POST]:', err);
+        console.error('EVOGOVCON [admin/announcements POST]:', err);
         flash(req, 'error', 'Failed to save announcement.');
         res.redirect('/admin/announcements');
     }
@@ -604,7 +604,7 @@ router.get('/export/csv', requireAdmin, async (req, res) => {
         res.send(csv);
 
     } catch (err) {
-        console.error('EVOGovCon [admin/export/csv]:', err);
+        console.error('EVOGOVCON [admin/export/csv]:', err);
         flash(req, 'error', 'Failed to export CSV.');
         res.redirect('/admin/dashboard');
     }
@@ -624,14 +624,14 @@ router.get('/approvals', requireAdmin, async (req, res) => {
         );
 
         res.render('admin/approvals', {
-            title: 'Prime Approvals | EVOGovCon Admin',
+            title: 'Prime Approvals | EVOGOVCON Admin',
             flash: getFlash(req),
             pendingList,
             deniedList
         });
 
     } catch (err) {
-        console.error('EVOGovCon [admin/approvals]:', err);
+        console.error('EVOGOVCON [admin/approvals]:', err);
         flash(req, 'error', 'Failed to load approvals.');
         res.redirect('/admin/dashboard');
     }
@@ -650,13 +650,13 @@ router.post('/approve/:id', requireAdmin, async (req, res, next) => {
         const [rows] = await db.execute('SELECT * FROM primes WHERE id = ?', [primeId]);
         if (rows.length) {
             const p = rows[0];
-            const approvalHtml = `<h2 style="color:#1a56db;">Your EVOGovCon Account is Approved!</h2><p>Hi ${p.contact_name},</p><p>Your <strong>${p.company_name}</strong> prime contractor account has been approved. <a href="${require('../agency.config').baseUrl}/prime/dashboard" style="color:#1a56db;">Log in now</a> to start searching.</p>`;
-            sendEmail({ to: p.email, subject: 'EVOGovCon: Your prime contractor account is approved', html: approvalHtml, text: `Your EVOGovCon account for ${p.company_name} is approved.` }).catch(() => {});
+            const approvalHtml = `<h2 style="color:#1a56db;">Your EVOGOVCON Account is Approved!</h2><p>Hi ${p.contact_name},</p><p>Your <strong>${p.company_name}</strong> prime contractor account has been approved. <a href="${require('../agency.config').baseUrl}/prime/dashboard" style="color:#1a56db;">Log in now</a> to start searching.</p>`;
+            sendEmail({ to: p.email, subject: 'EVOGOVCON: Your prime contractor account is approved', html: approvalHtml, text: `Your EVOGOVCON account for ${p.company_name} is approved.` }).catch(() => {});
         }
         flash(req, 'success', 'Prime contractor approved.');
         res.redirect('/admin/approvals');
     } catch (err) {
-        console.error('EVOGovCon [admin/approve]:', err);
+        console.error('EVOGOVCON [admin/approve]:', err);
         flash(req, 'error', 'Failed to approve prime contractor.');
         res.redirect('/admin/approvals');
     }
@@ -671,14 +671,14 @@ router.post('/deny/:id', requireAdmin, async (req, res) => {
         const [rows] = await db.execute('SELECT * FROM primes WHERE id = ?', [primeId]);
         if (rows.length) {
             const p = rows[0];
-            const denyHtml = `<h2 style="color:#dc2626;">EVOGovCon Application Update</h2><p>Hi ${p.contact_name},</p><p>We are unable to approve your <strong>${p.company_name}</strong> account at this time.${reason ? `<br><strong>Reason:</strong> ${reason}` : ''}</p>`;
-            sendEmail({ to: p.email, subject: 'EVOGovCon: Application Status Update', html: denyHtml, text: `Your EVOGovCon application for ${p.company_name} was not approved.${reason ? ` Reason: ${reason}` : ''}` }).catch(() => {});
+            const denyHtml = `<h2 style="color:#dc2626;">EVOGOVCON Application Update</h2><p>Hi ${p.contact_name},</p><p>We are unable to approve your <strong>${p.company_name}</strong> account at this time.${reason ? `<br><strong>Reason:</strong> ${reason}` : ''}</p>`;
+            sendEmail({ to: p.email, subject: 'EVOGOVCON: Application Status Update', html: denyHtml, text: `Your EVOGOVCON application for ${p.company_name} was not approved.${reason ? ` Reason: ${reason}` : ''}` }).catch(() => {});
         }
         await db.execute('UPDATE primes SET active = -1 WHERE id = ?', [primeId]);
         flash(req, 'success', 'Prime contractor denied.');
         res.redirect('/admin/approvals');
     } catch (err) {
-        console.error('EVOGovCon [admin/deny]:', err);
+        console.error('EVOGOVCON [admin/deny]:', err);
         flash(req, 'error', 'Failed to deny prime contractor.');
         res.redirect('/admin/approvals');
     }
@@ -699,7 +699,7 @@ router.get('/opportunities', requireAdmin, async (req, res) => {
             importStatus.push({ label: src.label, last: last || null, open });
         }
         res.render('admin/opportunities', {
-            title: 'Opportunity Manager | EVOGovCon Admin',
+            title: 'Opportunity Manager | EVOGOVCON Admin',
             flash: getFlash(req) || res.locals.flash,
             opportunities,
             importStatus
@@ -729,7 +729,7 @@ router.get('/issues', requireAdmin, async (req, res) => {
         const [rawIssues] = await db.execute('SELECT * FROM site_issues ORDER BY created_at DESC');
         const issues = rawIssues.map(i => ({ ...i, reporter_name: i.reporter_name || i.name, reporter_email: i.reporter_email || i.email }));
         res.render('admin/issues', {
-            title: 'Reported Issues | EVOGovCon Admin',
+            title: 'Reported Issues | EVOGOVCON Admin',
             flash: getFlash(req),
             issues
         });
@@ -750,11 +750,11 @@ router.post('/issues/:id/resolve', requireAdmin, async (req, res) => {
 });
 
 router.get('/tutorial', requireAdmin, (req, res) => {
-    res.render('admin/tutorial', { title: 'Platform Admin Guide | EVOGovCon', flash: getFlash(req), guideType: 'platform' });
+    res.render('admin/tutorial', { title: 'Platform Admin Guide | EVOGOVCON', flash: getFlash(req), guideType: 'platform' });
 });
 
 router.get('/cms-tutorial', requireAdmin, (req, res) => {
-    res.render('admin/tutorial', { title: 'CMS Admin Guide | EVOGovCon', flash: getFlash(req), guideType: 'cms' });
+    res.render('admin/tutorial', { title: 'CMS Admin Guide | EVOGOVCON', flash: getFlash(req), guideType: 'cms' });
 });
 
 router.get('/cms', requireAdmin, (req, res) => res.redirect('/admin-cms'));

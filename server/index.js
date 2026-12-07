@@ -250,10 +250,10 @@ async function startServer() {
 
         // CMS & Admin tutorial routes (both clean URLs and legacy .html URLs)
         app.get(['/cms-tutorial', '/cms-tutorial.html'], (req, res) => {
-            res.render('admin/tutorial', { title: 'CMS Admin Guide | EVOGovCon', guideType: 'cms', layout: req.user ? 'layouts/dashboard' : 'layouts/default' });
+            res.render('admin/tutorial', { title: 'CMS Admin Guide | EVOGOVCON', guideType: 'cms', layout: req.user ? 'layouts/dashboard' : 'layouts/default' });
         });
         app.get(['/admin-tutorial', '/admin-tutorial.html'], (req, res) => {
-            res.render('admin/tutorial', { title: 'Platform Admin Guide | EVOGovCon', guideType: 'platform', layout: req.user ? 'layouts/dashboard' : 'layouts/default' });
+            res.render('admin/tutorial', { title: 'Platform Admin Guide | EVOGOVCON', guideType: 'platform', layout: req.user ? 'layouts/dashboard' : 'layouts/default' });
         });
 
         // Custom CMS Pages created in Page Builder
@@ -262,7 +262,7 @@ async function startServer() {
             const pageData = await require('./services/cms-content').getPage(req.params.slug.replace(/\.html$/, ''));
             if (!pageData) return next();
             res.render('shared/cms-page', {
-                title: pageData.meta?.title || 'EVOGovCon',
+                title: pageData.meta?.title || 'EVOGOVCON',
                 page: pageData,
                 layout: 'layouts/default'
             });
@@ -351,7 +351,7 @@ async function startServer() {
 
         // 500
         app.use((err, req, res, next) => {
-            console.error('EVOGovCon Server Error:', err);
+            console.error('EVOGOVCON Server Error:', err);
             res.status(500).render('errors/500', {
                 title: 'Server Error',
                 errMsg: isLive ? null : (err.message || String(err))

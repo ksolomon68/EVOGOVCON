@@ -1,4 +1,4 @@
-/* EVOGovCon — Client-side JS & GSAP Executive Motion Engine */
+/* EVOGOVCON — Client-side JS & GSAP Executive Motion Engine */
 
 (function() {
   'use strict';

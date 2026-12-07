@@ -1,16 +1,16 @@
 {
   "updatedAt": "2026-10-29T01:30:00.000Z",
   "site": {
-    "name": "EVOGovCon",
+    "name": "EVOGOVCON",
     "tagline": "Connect the Contract. Build the Future.",
     "logoImage": "/images/favicon.png",
-    "logoAlt": "EVOGovCon Logo",
+    "logoAlt": "EVOGOVCON Logo",
     "faviconPath": "/images/favicon.png",
     "contactEmail": "info@evobrand.net",
-    "copyrightText": "© 2026 EVOGovCon. Engineered by EVOBRAND Concepts. All rights reserved.",
+    "copyrightText": "© 2026 EVOGOVCON. Engineered by EVOBRAND Concepts. All rights reserved.",
     "programName": "Institutional government contract workforce & subcontractor intelligence ecosystem engineered by EVOBRAND Concepts.",
     "mailingAddress": {
-      "org": "EVOGovCon — EVOBRAND Concepts",
+      "org": "EVOGOVCON — EVOBRAND Concepts",
       "dept": "Executive Support & Compliance Desk",
       "street": "",
       "cityStateZip": "Dallas, TX"
@@ -68,7 +68,7 @@
   "announcement": {
     "enabled": false,
     "version": "v2",
-    "message": "EVOGovCon is actively onboarding verified skilled trade workers, certified small businesses, and prime contractors for FY2026 federal and state infrastructure programs.",
+    "message": "EVOGOVCON is actively onboarding verified skilled trade workers, certified small businesses, and prime contractors for FY2026 federal and state infrastructure programs.",
     "linkText": "Initialize Free Profile",
     "linkUrl": "/register"
   },
