@@ -140,7 +140,10 @@ router.get(['/opportunities/:id','/jobs/:id'], requireAuth, wrap(async (req,res)
     const publisherProfile=publishers[0]?{...publishers[0],type:opp.posted_by_type}:null;
     const [attachments]=await getDb().execute('SELECT id,original_name,size_bytes FROM opportunity_attachments WHERE opportunity_id=?',[opp.id]);
     const allianceTeamingUrl=await require('../services/evoalliance-feed').allianceTeamingUrl(getDb(),opp.id);
-    res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,allianceTeamingUrl,basePath:req.user.type === 'business' ? '/business' : '/labor'});
+    // Workers and businesses can bookmark the listings they are eligible for.
+    const canSave=['worker','business'].includes(req.user.type) && open(opp) && policy.canApply(req.user.type,opp);
+    const [savedRows]=canSave ? await getDb().execute('SELECT 1 FROM saved_opportunities WHERE user_type=? AND user_id=? AND opportunity_id=? LIMIT 1',[req.user.type,req.user.id,opp.id]) : [[]];
+    res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,allianceTeamingUrl,canSave,isSaved:savedRows.length>0,returnPath:req.originalUrl,basePath:req.user.type === 'business' ? '/business' : '/labor'});
 }));
 
 // One validated editor serves both admin and prime owners.

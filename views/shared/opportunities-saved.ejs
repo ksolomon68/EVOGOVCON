@@ -8,7 +8,7 @@
 <section class="hero-section">
     <div class="hero-content hero-welcome">
         <h1>⭐ <%= user.type==='worker'?'Saved Jobs':'Saved Opportunities' %></h1>
-        <p>Review contracting opportunities you have bookmarked and submit your applications before the deadline.</p>
+        <p><%= user.type==='worker' ? 'Jobs you have bookmarked. Apply before they close.' : 'Contracting opportunities you have bookmarked. Submit your applications before the deadline.' %></p>
     </div>
 </section>
 
@@ -16,17 +16,22 @@
     <% if (oppList.length > 0) { %>
         <% oppList.forEach(function(opp) { 
             const isApplied = appliedIds.includes(String(opp.id));
+            const isOpen = opp.is_open !== false;
+            const detailHref = (opp.listing_type === 'job' ? '/jobs/' : '/opportunities/') + encodeURIComponent(opp.id);
         %>
         <div class="recommendations-list" style="padding: var(--space-xl);">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:0.75rem;">
                 <div class="dashboard-list-heading">
                     <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">
                         <span class="status-badge badge-consulting" style="margin:0;"><%= opp.category_name || opp.category || 'General Contracting' %></span>
+                        <% if (!isOpen) { %>
+                            <span class="status-badge" style="margin:0;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;">Closed</span>
+                        <% } %>
                         <% if (opp.naics_codes) { %>
                             <span style="font-size:0.8rem;font-family:monospace;background:#f1f5f9;padding:0.2rem 0.5rem;border-radius:4px;color:#334155;">NAICS: <%= opp.naics_codes %></span>
                         <% } %>
                     </div>
-                    <h3 class="dashboard-list-title" title="<%= opp.title %>" style="margin:0;font-size:1.25rem;color:var(--color-text-primary);"><%= opp.title %></h3>
+                    <h3 class="dashboard-list-title" title="<%= opp.title %>" style="margin:0;font-size:1.25rem;color:var(--color-text-primary);"><% if (isOpen) { %><a href="<%= detailHref %>" style="color:inherit;"><%= opp.title %></a><% } else { %><%= opp.title %><% } %></h3>
                     <div style="color:var(--text-muted);font-size:0.9rem;margin-top:0.25rem;">
                         <strong><%= opp.posted_by_name || 'Prime Contractor' %></strong>
                         <% if (opp.district_name || opp.location) { %> • 📍 <%= opp.district_name || opp.location %><% } %>
@@ -36,6 +41,9 @@
                     <div style="font-size:1.1rem;font-weight:700;color:var(--color-primary);"><%= opp.estimated_value || 'TBD' %></div>
                     <% if (opp.due_date) { %>
                         <div style="font-size:0.85rem;color:var(--text-muted);">Due: <%= opp.due_date %></div>
+                    <% } %>
+                    <% if (opp.saved_at) { %>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">Saved <%= new Date(opp.saved_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></div>
                     <% } %>
                 </div>
             </div>
@@ -51,15 +59,17 @@
 
                 <% if (isApplied) { %>
                     <span class="status-badge badge-consulting" style="margin:0;padding:0.45rem 0.9rem;">✓ Application Submitted</span>
+                <% } else if (!isOpen) { %>
+                    <span style="font-size:0.9rem;color:var(--text-muted);">This listing is no longer accepting applications.</span>
                 <% } else { %>
-                    <a href="<%= basePath %>/search?q=<%= encodeURIComponent(opp.title) %>" class="btn btn-sm btn-primary">Go to Apply</a>
+                    <a href="<%= detailHref %>" class="btn btn-sm btn-primary">View &amp; Apply</a>
                 <% } %>
             </div>
         </div>
         <% }) %>
     <% } else { %>
         <div class="recommendations-list empty-state">
-            <p>You haven't saved any contracting opportunities yet.</p>
+            <p>You haven't saved any <%= user.type==='worker' ? 'jobs' : 'contracting opportunities' %> yet. Use the ☆ Save button on any listing to keep it here.</p>
             <a href="<%= basePath %>/search" class="btn btn-primary">Browse Open Opportunities</a>
         </div>
     <% } %>

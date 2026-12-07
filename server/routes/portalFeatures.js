@@ -2,7 +2,7 @@
 
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
-const { openSql } = require('../services/opportunity-lifecycle');
+const { openSql, isOpen } = require('../services/opportunity-lifecycle');
 const policy = require('../services/role-policy');
 const roles = require('../services/role-connections');
 const sharedDocuments = require('../services/shared-documents');
@@ -72,6 +72,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             opportunities,
             savedIds,
             appliedIds,
+            returnPath: req.originalUrl,
             filters: { q, category, naics }
         });
     } catch (err) {
@@ -82,35 +83,51 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
 }
 
 // ── Toggle Saved Opportunity ─────────────────────────────────────────────────
+// Only same-portal paths are accepted, so the form cannot redirect off-site.
+function safeReturnPath(value, basePath) {
+    const path = typeof value === 'string' ? value.trim() : '';
+    const allowed = new RegExp(`^(${basePath}/(search|saved)|/opportunities|/(opportunities|jobs)/[\\w.%-]+)(\\?[^\\s\\\\]*)?$`);
+    return allowed.test(path) ? path : `${basePath}/search`;
+}
+
 async function toggleSavedOpportunity(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const oppId = String(req.body.opportunity_id || '').trim();
-        const redirectTo = `${basePath}/search`;
+        const redirectTo = safeReturnPath(req.body.redirect_to, basePath);
         if (!oppId) return res.redirect(redirectTo);
-        const [available] = await db.execute(`SELECT * FROM opportunities WHERE id = ? AND ${openSql}`, [oppId]);
-        if (!available.length) return res.status(404).send('Listing unavailable.');
-        if (!policy.canApply(roleType, available[0])) return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');
 
         const [existing] = await db.execute(
             'SELECT id FROM saved_opportunities WHERE user_type = ? AND user_id = ? AND opportunity_id = ?',
             [roleType, req.user.id, oppId]
         );
 
+        // Removing is always allowed, even once the listing has closed or been withdrawn.
         if (existing.length) {
-            await db.execute('DELETE FROM saved_opportunities WHERE id = ?', [existing[0].id]);
-            flash(req, 'success', 'Removed from saved opportunities.');
-        } else {
             await db.execute(
-                'INSERT INTO saved_opportunities (user_type, user_id, opportunity_id) VALUES (?, ?, ?)',
+                'DELETE FROM saved_opportunities WHERE user_type = ? AND user_id = ? AND opportunity_id = ?',
                 [roleType, req.user.id, oppId]
             );
-            flash(req, 'success', 'Opportunity saved.');
+            flash(req, 'success', 'Removed from saved opportunities.');
+            return res.redirect(redirectTo);
         }
 
+        const [available] = await db.execute(`SELECT * FROM opportunities WHERE id = ? AND ${openSql}`, [oppId]);
+        if (!available.length) return res.status(404).send('Listing unavailable.');
+        if (!policy.canApply(roleType, available[0])) return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');
+
+        // Guarded insert so a double click cannot create a duplicate bookmark.
+        await db.execute(
+            `INSERT INTO saved_opportunities (user_type, user_id, opportunity_id)
+             SELECT ?, ?, ? FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM saved_opportunities WHERE user_type = ? AND user_id = ? AND opportunity_id = ?)`,
+            [roleType, req.user.id, oppId, roleType, req.user.id, oppId]
+        );
+        flash(req, 'success', 'Opportunity saved. Find it any time under Saved Opportunities.');
         res.redirect(redirectTo);
     } catch (err) {
         console.error(`EVOGOVCON [${basePath}/saved/toggle]:`, err);
+        flash(req, 'error', 'Could not update your saved opportunities.');
         res.redirect(`${basePath}/search`);
     }
 }
@@ -120,11 +137,12 @@ async function renderSavedOpportunities(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const [opportunities] = await db.execute(`
-            SELECT o.*
+            SELECT o.*, MAX(s.saved_at) AS saved_at
             FROM saved_opportunities s
             JOIN opportunities o ON s.opportunity_id = o.id
             WHERE s.user_type = ? AND s.user_id = ? AND o.listing_type = ?
-            ORDER BY s.saved_at DESC
+            GROUP BY o.id
+            ORDER BY saved_at DESC
         `, [roleType, req.user.id, policy.listingType(roleType)]);
 
         const [aRows] = await db.execute(
@@ -132,6 +150,7 @@ async function renderSavedOpportunities(req, res, roleType, basePath) {
             [roleType, req.user.id]
         );
         const appliedIds = aRows.map(r => String(r.opportunity_id));
+        opportunities.forEach(opp => { opp.is_open = isOpen(opp); });
 
         res.render('shared/opportunities-saved', {
             title: 'Saved Opportunities | EVOGOVCON',
@@ -385,6 +404,7 @@ async function updatePassword(req, res, tableName, basePath) {
 module.exports = {
     renderOpportunitiesSearch,
     toggleSavedOpportunity,
+    safeReturnPath,
     renderSavedOpportunities,
     submitApplication,
     renderApplicationsList,

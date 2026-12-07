@@ -287,6 +287,24 @@ test('saved opportunities and authenticated notifications operate for the signed
     assert.match((await clients.business.page('/business/saved')).text,/Flagship prime opportunity/);
     assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id})).status,302);
     const [[count]]=await db.execute('SELECT COUNT(*) n FROM saved_opportunities WHERE opportunity_id=? AND user_type=? AND user_id=?',[opp.id,'business',clients.businessId]);assert.equal(count.n,0);
+    // Saving from the detail page returns there, shows the saved state and is counted on the dashboard.
+    const detail=await clients.business.page(`/opportunities/${encodeURIComponent(opp.id)}`);assert.match(detail.text,/Save opportunity/);
+    const saved=await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:`/opportunities/${opp.id}`});
+    assert.equal(saved.headers.get('location'),`/opportunities/${opp.id}`);
+    assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:'https://evil.example/'})).headers.get('location'),'/business/search');
+    assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:'/business/search?q=Flagship'})).headers.get('location'),'/business/search?q=Flagship');
+    assert.match((await clients.business.page(`/opportunities/${encodeURIComponent(opp.id)}`)).text,/Saved — remove/);
+    assert.match((await clients.business.page('/business/dashboard')).text,/Saved Opportunities<\/span>\s*<span class="summary-icon">⭐<\/span>\s*<\/div>\s*<div class="summary-value">1</);
+    // A saved listing that closes stays visible, marked closed, and can still be removed.
+    const [[original]]=await db.execute('SELECT status FROM opportunities WHERE id=?',[opp.id]);
+    await db.execute("UPDATE opportunities SET status='closed' WHERE id=?",[opp.id]);
+    try {
+        assert.match((await clients.business.page('/business/saved')).text,/Closed/);
+        const removed=await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:'/business/saved'});
+        assert.equal(removed.status,302);assert.equal(removed.headers.get('location'),'/business/saved');
+        const [[left]]=await db.execute('SELECT COUNT(*) n FROM saved_opportunities WHERE opportunity_id=? AND user_type=? AND user_id=?',[opp.id,'business',clients.businessId]);assert.equal(left.n,0);
+        assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id})).status,404);
+    } finally { await db.execute('UPDATE opportunities SET status=? WHERE id=?',[original.status,opp.id]); }
     const response=await clients.business.request(`/api/notifications?userId=${clients.adminId}&userType=admin`);assert.equal(response.status,200);
     const notifications=await response.json();assert.ok(notifications.every(n=>n.user_type==='business' && n.user_id===clients.businessId));
     assert.equal((await clients.business.post('/business/applications/apply',{opportunity_id:opp.id,notes:'Invalid CSRF',_csrf:'wrong'})).status,403);

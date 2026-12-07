@@ -1,3 +1,4 @@
+<%- include('../partials/flash') %>
 <section class="hero-section">
     <div class="hero-content hero-welcome">
         <div class="wfc-eyebrow">
@@ -13,5 +14,14 @@
 <% if(opp.external_url) { %><p style="margin:1.25rem 0;"><a class="btn btn-primary" href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer">View official posting<%= opp.source === 'sam' ? ' on SAM.gov' : opp.source === 'txdot' ? ' (TxDOT open data)' : '' %> &rarr;</a><br><small>Imported automatically from a public source. Bids and questions go to the issuing agency, not EVOGOVCON. Always confirm details on the official posting.</small></p><% } %>
 <% if(locals.allianceTeamingUrl) { %><p style="margin:1.25rem 0;"><a class="btn btn-secondary" href="<%= allianceTeamingUrl %>" target="_blank" rel="noopener noreferrer">Find DFW teaming partners on EVOALLIANCE &rarr;</a><br><small>Alliance members matched on NAICS codes, capabilities and certifications. Requires an EVOALLIANCE membership.</small></p><% } %>
 <% if(publisherProfile) { %><p><a href="/directory/<%= publisherProfile.type %>/<%= publisherProfile.id %>">View contractor profile and capability statement</a></p><% } %>
-<% if((opp.listing_type==='job' && user.type==='worker') || (opp.listing_type!=='job' && user.type==='business')) { %><a class="btn btn-primary" href="<%= basePath %>/search?q=<%= encodeURIComponent(opp.title) %>"><%= opp.listing_type==='job'?'Apply for this job':(opp.source?'Save opportunity':'Apply or save opportunity') %></a><% } %></section>
+<% if(locals.canSave) { %><div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-top:1.25rem;">
+<form method="POST" action="<%= basePath %>/saved/toggle" style="display:inline;">
+<input type="hidden" name="opportunity_id" value="<%= opp.id %>">
+<input type="hidden" name="redirect_to" value="<%= returnPath %>">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<button type="submit" class="btn <%= isSaved ? 'btn-primary' : 'btn-secondary' %>" aria-pressed="<%= isSaved ? 'true' : 'false' %>"><%= isSaved ? '⭐ Saved — remove' : (opp.listing_type==='job' ? '☆ Save job' : '☆ Save opportunity') %></button>
+</form>
+<% if(!opp.source) { %><a class="btn btn-primary" href="<%= basePath %>/search?q=<%= encodeURIComponent(opp.title) %>"><%= opp.listing_type==='job'?'Apply for this job':'Apply / submit bid' %></a><% } %>
+<% if(isSaved) { %><a href="<%= basePath %>/saved">View all saved</a><% } %>
+</div><% } %></section>
 <section class="recommendations-list" style="padding:var(--space-xl)"><h2>Supporting documents</h2><% if(!attachments.length) { %><p>No attachments.</p><% } %><ul><% for(const file of attachments) { %><li><a href="/opportunity-attachments/<%= file.id %>"><%= file.original_name %> (PDF, <%= Math.ceil(file.size_bytes/1024) %> KB)</a></li><% } %></ul></section>

@@ -145,7 +145,8 @@
                         <div style="display:flex;gap:0.5rem;align-items:center;">
                             <form method="POST" action="<%= basePath %>/saved/toggle" style="display:inline;">
                                 <input type="hidden" name="opportunity_id" value="<%= opp.id %>">
-                                <button type="submit" class="btn btn-sm <%= isSaved ? 'btn-primary' : 'btn-outline' %>" style="font-weight:600;">
+                                <input type="hidden" name="redirect_to" value="<%= locals.returnPath || (basePath + '/search') %>">
+                                <button type="submit" class="btn btn-sm <%= isSaved ? 'btn-primary' : 'btn-outline' %>" style="font-weight:600;" aria-pressed="<%= isSaved ? 'true' : 'false' %>" title="<%= isSaved ? 'Remove from saved' : 'Save for later' %>">
                                     <%= isSaved ? '⭐ Saved' : '☆ Save Opportunity' %>
                                 </button>
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -306,10 +306,17 @@ router.get('/dashboard', requireType('business'), async (req, res) => {
         `);
 
         const [[{ openOppsCount }]] = await db.execute("SELECT COUNT(*) AS openOppsCount FROM opportunities WHERE status='published' AND listing_type='opportunity'");
+        const [[{ savedCount }]] = await db.execute(
+            `SELECT COUNT(DISTINCT s.opportunity_id) AS savedCount
+             FROM saved_opportunities s JOIN opportunities o ON o.id = s.opportunity_id
+             WHERE s.user_type = 'business' AND s.user_id = ? AND o.listing_type = 'opportunity'`,
+            [userId]
+        );
         const autoMatches = await require('../services/naics-matching').opportunities(db,req.user.type,userId);
         res.render('business/dashboard', {
             autoMatches,
             openOppsCount,
+            savedCount: Number(savedCount) || 0,
             title: 'My Dashboard | EVOGOVCON Business',
             flash: getFlash(req),
             business,
