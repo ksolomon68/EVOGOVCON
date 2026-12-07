@@ -648,7 +648,7 @@ test('EVOGOVCON CMS branding migration retains custom content, IDs, and active H
     const [faq]=await db.execute("INSERT INTO cms_faqs (category,question,answer,status) VALUES ('Brand test','Is EVOConnect available?','<p>EvoConnect custom answer.</p>','active')");
     try{
         await db.execute('INSERT INTO cms_content (content_key,data) VALUES (?,?) ON DUPLICATE KEY UPDATE data=VALUES(data),deleted=FALSE',[contentKey,JSON.stringify(source)]);
-        await db.execute("DELETE FROM app_migrations WHERE name='evogovcon-display-brand-v1'");
+        await db.execute("DELETE FROM app_migrations WHERE name='evogovcon-display-brand-v2'");
         const migrate=require('../server/services/branding-migration');await migrate(migrationDb);
         const [[saved]]=await db.execute('SELECT data FROM cms_content WHERE content_key=?',[contentKey]);const page=JSON.parse(saved.data);
         assert.equal(page.meta.title,'EVOGOVCON custom title');assert.equal(page.sections[0].id,'custom-section');assert.equal(page.sections[0].fields.url,source.sections[0].fields.url);assert.match(page.sections[0].fields.body,/Custom qualifications content/);
