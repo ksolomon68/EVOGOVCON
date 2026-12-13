@@ -1,7 +1,15 @@
-<main class="sp"><div class="sp-hero"><small>PARTNER PORTAL · <%= p.stage %></small><h1><%= p.name %></h1><p><%= p.profile.area %> · <%= p.profile.industry %></p></div>
-<p><a href="/partner/programs">Programs, events and resource center</a></p>
-<form method="post" action="/partner/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button>Sign out</button></form>
-<h2>Invite your community</h2><form><label>Campaign<input name="campaign" value="<%= campaign %>"></label><button>Create link</button></form>
-<p><%= url %></p><a href="/partner/qr?campaign=<%= encodeURIComponent(campaign) %>">Download QR code</a>
+<main class="sp sp-public"><div class="spx-wrap spx-page">
+<header class="spx-portal-head">
+<div><p class="spx-kicker">Partner portal <span class="spx-chip"><%= p.stage %></span></p><h1><%= p.name %></h1><p class="spx-muted"><%= p.profile.area %> · <%= p.profile.industry %></p></div>
+<form method="post" action="/partner/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="sp-btn-quiet">Sign out</button></form>
+</header>
+<nav class="spx-tabs" aria-label="Partner portal"><a href="/partner/dashboard" aria-current="page">Overview</a><a href="/partner/programs">Programs, events and resource center</a></nav>
+<section class="spx-panel" aria-labelledby="sp-invite"><h2 id="sp-invite" class="spx-h3">Invite your community</h2>
+<p class="spx-muted">Name a campaign to track where registrations come from, then share the link or QR code.</p>
+<form class="spx-inline"><label class="sp-field"><span class="sp-label">Campaign</span><input name="campaign" value="<%= campaign %>"></label><button>Create link</button></form>
+<label class="sp-field"><span class="sp-label">Your referral link</span><input class="spx-mono" readonly value="<%= url %>"></label>
+<a class="spx-link" href="/partner/qr?campaign=<%= encodeURIComponent(campaign) %>">Download QR code</a>
+</section>
 <%- include('activity',{base:'/partner'}) %>
-<h2>Request support</h2><%- include('form',{schema:{notes:'Message'},action:'/partner/support',must:['notes'],submit:'Send request'}) %></main>
+<section class="spx-panel" aria-labelledby="sp-support"><h2 id="sp-support" class="spx-h3">Request support</h2><%- include('form',{schema:{notes:'Message'},action:'/partner/support',must:['notes'],submit:'Send request'}) %></section>
+</div></main>

@@ -1,15 +1,15 @@
-<form class="sp-grid" method="post" action="<%= action %>" <%= locals.file?'enctype=multipart/form-data':'' %>>
+<form class="sp-grid sp-form" method="post" action="<%= action %>" <%= locals.file?'enctype=multipart/form-data':'' %>>
 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<% for(const [key,label] of Object.entries(schema)){const t=fields.types[key]||'text', v=locals.values?.[key]??'',required=locals.must?.includes(key); %>
-<label><%= label %><%= required?' *':'' %>
+<% for(const [key,label] of Object.entries(schema)){const t=fields.types[key]||'text', v=locals.values?.[key]??'',required=locals.must?.includes(key),wide=fields.long.includes(key); %>
+<label class="sp-field<%= wide?' sp-wide':'' %>"><span class="sp-label"><%= label %><%= required?' *':'' %></span>
 <% if(key==='category'||key==='stage'||Array.isArray(t)){ %>
 <select name="<%= key %>" required>
 <% for(const x of (key==='category'?categories:key==='stage'?stages:t)){ %><option value="<%= x.id??x %>" <%= String(x.id??x)===String(v)?'selected':'' %>><%= x.name??x %></option><% } %>
 </select>
-<% }else if(fields.long.includes(key)){ %><textarea name="<%= key %>" maxlength="4000" <%= required?'required':'' %>><%= v %></textarea>
-<% }else{ %><input type="<%= t %>" name="<%= key %>" value="<%= v %>" maxlength="180" <%= required?'required':'' %>><% } %></label><% } %>
-<% if(locals.file){ %><label>Supporting PDF · up to 3 MB<input type="file" name="file" accept="application/pdf"></label><% } %>
-<% if(action==='/partners/apply'){ %><label><input type="checkbox" required name="consent" value="yes"> I agree to the <a href="/privacy-policy">privacy policy</a> and <a href="/terms-of-service">terms</a>, and authorize application review and contact. Submission does not establish a partnership.</label><% } %>
-<% if(action.endsWith('/page')){ %><label><input type="checkbox" name="confirm" value="yes"> I approve public release and confirm permission to use these assets.</label><% } %>
-<% if(action.endsWith("/terms")){ %><label><input type="checkbox" name="approve" value="yes"> I have verified eligibility and approve these terms. Leave unchecked to disable.</label><% } if(action.endsWith("/entry")){ %><label><input type="checkbox" name="eligible" value="yes"> Verified eligible transaction</label><% } %>
-<div><button><%= submit %></button></div></form>
+<% }else if(wide){ %><textarea name="<%= key %>" maxlength="4000" <%= required?'required':'' %>><%= v %></textarea>
+<% }else{ %><input type="<%= t %>" name="<%= key %>" value="<%= v %>" maxlength="180" <%= required?'required':'' %><%- t==='email'?' autocomplete="email"':t==='password'?(action==='/partner/login'?' autocomplete="current-password"':' autocomplete="new-password"'):'' %>><% } %></label><% } %>
+<% if(locals.file){ %><label class="sp-field sp-wide"><span class="sp-label">Supporting PDF · up to 3 MB</span><input type="file" name="file" accept="application/pdf"></label><% } %>
+<% if(action==='/partners/apply'){ %><label class="sp-check sp-wide"><input type="checkbox" required name="consent" value="yes"> <span>I agree to the <a href="/privacy-policy">privacy policy</a> and <a href="/terms-of-service">terms</a>, and authorize application review and contact. Submission does not establish a partnership.</span></label><% } %>
+<% if(action.endsWith('/page')){ %><label class="sp-check sp-wide"><input type="checkbox" name="confirm" value="yes"> <span>I approve public release and confirm permission to use these assets.</span></label><% } %>
+<% if(action.endsWith("/terms")){ %><label class="sp-check sp-wide"><input type="checkbox" name="approve" value="yes"> <span>I have verified eligibility and approve these terms. Leave unchecked to disable.</span></label><% } if(action.endsWith("/entry")){ %><label class="sp-check sp-wide"><input type="checkbox" name="eligible" value="yes"> <span>Verified eligible transaction</span></label><% } %>
+<div class="sp-wide sp-submit"><button><%= submit %></button></div></form>

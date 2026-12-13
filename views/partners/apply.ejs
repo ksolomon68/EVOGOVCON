@@ -1,1 +1,12 @@
-<main class="sp"><h1>Become a Strategic Partner</h1><p>Tell us who you serve. Required fields are marked *. Use HTTPS for your website.</p><%- include('form',{schema:fields.application,action:'/partners/apply',must:Object.keys(fields.application).filter(k=>!['social','extra'].includes(k)),file:true,submit:'Submit application'}) %></main>
+<main class="sp sp-public"><div class="spx-wrap spx-page">
+<p class="spx-crumb"><a href="/partners">← Strategic Partner Program</a></p>
+<div class="spx-form-layout">
+<aside class="spx-aside">
+<h1>Become a Strategic Partner</h1>
+<p class="spx-lead">Tell us who you serve. Required fields are marked *. Use HTTPS for your website.</p>
+<h2 class="spx-h3">What happens next</h2>
+<ol class="spx-mini-steps"><li>We confirm your application by email.</li><li>Our team reviews your goals and contacts selected applicants for discovery.</li><li>Approved partners agree on a pilot before launch.</li></ol>
+<p class="spx-note">Submitting an application does not establish a partnership or commercial agreement.</p>
+</aside>
+<div class="spx-form-card"><%- include('form',{schema:fields.application,action:'/partners/apply',must:Object.keys(fields.application).filter(k=>!['social','extra'].includes(k)),file:true,submit:'Submit application'}) %></div>
+</div></div></main>
