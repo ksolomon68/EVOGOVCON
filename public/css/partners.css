@@ -410,6 +410,22 @@
   stroke-width: 2;
 }
 
+.spx-split.spx-video {
+  align-items: center;
+}
+.spx-video .spx-link {
+  display: inline-block;
+  margin-top: 16px;
+}
+.spx-video iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--spx-rule);
+  border-radius: 16px;
+  background: #000;
+}
 /* Pillars: connects / empowers / wins */
 .spx-pillars,
 .spx-steps,
