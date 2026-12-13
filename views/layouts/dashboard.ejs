@@ -86,6 +86,7 @@ const NAV_CONFIG = {
             { label: 'Announcements',        href: '/admin/announcements',  icon: '📢' },
             { label: 'Content Management',   href: '/admin-cms',            icon: '🖊️' },
             { label: 'Reported Issues',      href: '/admin/issues',         icon: '🚨' },
+            { label: 'Strategic Partners', href: '/admin/partners', icon: '◆' },
             { label: 'Analytics',            href: '/admin/analytics',      icon: '📊' },
             { label: 'Messages',             href: '/admin/messages',       icon: '📬' },
             { label: 'Admin Guide',          href: '/admin/tutorial',       icon: '📘' },
@@ -123,6 +124,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
   <link rel="stylesheet" href="/css/brand-logo.css?v=4">
   <link rel="stylesheet" href="/css/portal-options.css?v=1">
   <link rel="stylesheet" href="/css/dashboard-lists.css?v=2">
+    <link rel="stylesheet" href="/css/partners.css">
 </head>
 <body class="dashboard-v2<%= locals.user?.demo ? ' demo-mode' : '' %>">
     <% if(locals.user?.demo) { %><div role="status" style="position:fixed;bottom:0;left:0;right:0;z-index:2000;padding:.5rem;text-align:center;background:#0f172a;color:#fff">Demo preview · sample data · read only · <a href="/logout" style="color:#67e8f9">Exit demo</a></div><% } %>

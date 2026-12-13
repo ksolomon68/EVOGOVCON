@@ -1,0 +1,10 @@
+<main class="sp"><% const base='/admin/partners/'+p.id; %><a href="/admin/partners">← Pipeline</a><h1><%= p.name %></h1><p><%= p.stage %> · Consent recorded <%= p.profile.consent||'—' %></p>
+<a href="/partners/<%= p.slug %>">View page · <%= p.state %></a>
+<% if(p.slug!=='crack-the-code'){ %>
+<details open><summary>Review & manage</summary><%- include('form',{schema:{stage:'Stage',manager:'Relationship manager',...fields.application,days:'Attribution days (1–365)',policy:'Touch rule'},action:base+'/review',values:{...p.profile,...p},must:['name','days'],submit:'Save review'}) %></details>
+<details><summary>Co-branded page</summary><%- include('form',{schema:fields.page,action:base+'/page',values:{...p.page,slug:p.slug,state:p.state},submit:'Save page'}) %></details>
+<% if(approved(p)){ %><details><summary>Representatives</summary>
+<%- include('form',{schema:{email:'Representative email',password:'Private password · 12–72 bytes'},action:base+'/rep',must:['email','password'],submit:'Grant access'}) %>
+<% for(const r of reps){ %><form method="post" action="<%= base %>/revoke"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><%= r.email %> <% if(r.enabled){ %><button name="rep" value="<%= r.id %>">Revoke</button><% }else{ %>Revoked<% } %></form><% } %></details><% } } %>
+<details><summary>Add activity or document</summary><p>Notes, contacts, meetings, follow-ups and communications stay internal.</p><%- include('form',{schema:{kind:'Activity',title:'Title',date:'Date or deadline',notes:'Details',visibility:'Share with'},action:base+'/item',file:true,must:['title'],submit:'Record activity'}) %></details>
+<%- include('activity',{base}) %><h2>History</h2><% for(const h of history){ %><p><%= h.created.toISOString() %> · <%= h.actor %> · <%= h.message %></p><% } %></main>

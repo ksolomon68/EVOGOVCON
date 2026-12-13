@@ -1,0 +1,6 @@
+<main class="sp"><div class="sp-hero"><small>PARTNER PORTAL · <%= p.stage %></small><h1><%= p.name %></h1><p><%= p.profile.area %> · <%= p.profile.industry %></p></div>
+<form method="post" action="/partner/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button>Sign out</button></form>
+<h2>Invite your community</h2><form><label>Campaign<input name="campaign" value="<%= campaign %>"></label><button>Create link</button></form>
+<p><%= url %></p><a href="/partner/qr?campaign=<%= encodeURIComponent(campaign) %>">Download QR code</a>
+<%- include('activity',{base:'/partner'}) %>
+<h2>Request support</h2><%- include('form',{schema:{notes:'Message'},action:'/partner/support',must:['notes'],submit:'Send request'}) %></main>

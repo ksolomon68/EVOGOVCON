@@ -1,0 +1,1 @@
+<main class="sp"><h1>Become a Strategic Partner</h1><p>Tell us who you serve. Required fields are marked *. Use HTTPS for your website.</p><%- include('form',{schema:fields.application,action:'/partners/apply',must:Object.keys(fields.application).filter(k=>!['social','extra'].includes(k)),file:true,submit:'Submit application'}) %></main>

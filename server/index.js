@@ -206,6 +206,8 @@ async function startServer() {
         app.use(require('./routes/flagship'));
 
         // Auth
+        await require('./partners/store').migrate();
+        app.use(require('./partners/routes'));
         app.use('/', require('./routes/auth'));
 
         // Portal routes

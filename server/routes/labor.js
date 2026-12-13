@@ -335,6 +335,7 @@ router.post('/register', regLimiter, (req, res, next) => {
         // Sign in
         const token = signToken({ id: workerId, email, type: 'worker', name: full_name });
         setAuthCookie(res, token);
+        await require('../partners/store').attribute(req, 'worker', workerId, email);
 
         flash(req, 'success', 'Welcome to EVOGOVCON! Your profile is live — start with the checklist below.');
         res.redirect('/labor/dashboard');

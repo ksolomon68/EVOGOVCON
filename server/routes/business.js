@@ -246,6 +246,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         // Sign in
         const token = signToken({ id: bizId, email, type: 'business', name: company_name });
         setAuthCookie(res, token);
+        await require('../partners/store').attribute(req, 'business', bizId, email);
 
         flash(req, 'success', `Welcome, ${company_name}! Your profile is live. Generate your capability statement from the dashboard.`);
         res.redirect('/business/dashboard');

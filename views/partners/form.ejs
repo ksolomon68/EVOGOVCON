@@ -1,0 +1,14 @@
+<form class="sp-grid" method="post" action="<%= action %>" <%= locals.file?'enctype=multipart/form-data':'' %>>
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<% for(const [key,label] of Object.entries(schema)){const t=fields.types[key]||'text', v=locals.values?.[key]??'',required=locals.must?.includes(key); %>
+<label><%= label %><%= required?' *':'' %>
+<% if(key==='category'||key==='stage'||Array.isArray(t)){ %>
+<select name="<%= key %>" required>
+<% for(const x of (key==='category'?categories:key==='stage'?stages:t)){ %><option value="<%= x.id??x %>" <%= String(x.id??x)===String(v)?'selected':'' %>><%= x.name??x %></option><% } %>
+</select>
+<% }else if(fields.long.includes(key)){ %><textarea name="<%= key %>" maxlength="4000" <%= required?'required':'' %>><%= v %></textarea>
+<% }else{ %><input type="<%= t %>" name="<%= key %>" value="<%= v %>" maxlength="180" <%= required?'required':'' %>><% } %></label><% } %>
+<% if(locals.file){ %><label>Supporting PDF · up to 3 MB<input type="file" name="file" accept="application/pdf"></label><% } %>
+<% if(action==='/partners/apply'){ %><label><input type="checkbox" required name="consent" value="yes"> I agree to the <a href="/privacy-policy">privacy policy</a> and <a href="/terms-of-service">terms</a>, and authorize application review and contact. Submission does not establish a partnership.</label><% } %>
+<% if(action.endsWith('/page')){ %><label><input type="checkbox" name="confirm" value="yes"> I approve public release and confirm permission to use these assets.</label><% } %>
+<div><button><%= submit %></button></div></form>

@@ -1,0 +1,11 @@
+<main class="sp"><% const d=p.page;if(p.slug==='crack-the-code'){ %>
+<strong>PRIVATE PARTNERSHIP PROPOSAL — NOT AN OFFICIAL PARTNERSHIP</strong><div class="sp-hero"><small>CRACK THE CODE × EVOGOVCON</small><h1><%= d.headline %></h1><p><%= d.intro %></p></div>
+<p>Pair community education with practical tools for contractor discovery, positioning and teaming. Members could leave with a searchable profile and a shortlist of opportunities.</p>
+<h2>Proposed four-week accelerator</h2><ol><li>Contract fundamentals · business profile and readiness assessment</li><li>Positioning · NAICS and capability statements</li><li>Opportunity preparation · discovery and teaming</li><li>Execution · contractor visibility and strategic connections</li></ol>
+<h2>Platform demonstration</h2><p>Reserved for a future guided demonstration.</p><h2>Discussion and next steps</h2><p>Confirm interest, define roles and agree on consent and completion measures. Review participant feedback on day 30 before considering any extension.</p>
+<% }else{if(preview){ %><strong>Private preview · <%= p.state %></strong><% } %>
+<div class="sp-hero" style="border-top:6px solid <%= d.accent||'#22C8E5' %>">
+<% for(const src of [d.brand||'/images/evogovcon-logo-v2.png',d.logo].filter(Boolean)){ %><img width="155" referrerpolicy="no-referrer" src="<%= src %>" alt=""><% } %>
+<p><%= p.name %> × EVOGOVCON</p><h1><%= d.headline||p.name %></h1><p><%= d.intro %></p><p><%= d.copy %></p>
+<% if(!preview){ %><a class="sp-btn" href="/register?ref=<%= p.code %>&campaign=<%= encodeURIComponent(d.campaign||'') %>"><%= d.cta||'Register free' %></a><% } %></div>
+<% for(const k of ['video','benefits','features','events','resources','offers','pilot','faq','contact'])if(d[k]){ %><article><h2><%= fields.page[k] %></h2><% if(['video','pilot'].includes(k)){ %><a href="<%= d[k] %>">Open <%= k %></a><% }else{ %><p><%= d[k] %></p><% } %></article><% } } %></main>

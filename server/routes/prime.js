@@ -294,6 +294,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         // Sign token and set cookie — account is already fully active
         const token = signToken({ id: primeId, email, type: 'prime', name: company_name });
         setAuthCookie(res, token);
+        await require('../partners/store').attribute(req, 'prime', primeId, email);
 
         flash(req, 'success', `Welcome, ${company_name}! Your account is approved — start searching the directory below.`);
         res.redirect('/prime/dashboard');

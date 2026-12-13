@@ -1,0 +1,13 @@
+<main class="sp"><div class="sp-hero"><small>EVOGOVCON STRATEGIC PARTNER PROGRAM</small>
+<h1>Together, We Build a Stronger Government Contracting Ecosystem.</h1>
+<p>Partner with EVOGOVCON to empower businesses, strengthen contractor readiness, expand access to opportunities and create meaningful connections across the government contracting ecosystem.</p>
+<a class="sp-btn" href="/partners/apply">Become a Strategic Partner</a> <a href="#categories">Explore Partnership Opportunities</a></div>
+<p><a href="/partner/login">Partner sign in →</a></p>
+<h2>Strategic Connections. Shared Growth. Greater Opportunities.</h2>
+<div class="sp-grid"><article><h3>Connects</h3>Bring your community into a network of contractors, businesses and skilled workers through a shared landing page.</article><article><h3>Empowers</h3>Pair your instruction with business profiles, capability statements and opportunity matching.</article><article><h3>Wins</h3>Measure registrations and program participation to decide which workshops and outreach campaigns to repeat.</article></div>
+<h2 id="categories">Partnership opportunities</h2><div class="sp-grid">
+<% for(const c of categories){ %><article><h3><%= c.name %></h3><%= [null,'Turn training into contractor readiness workshops.','Connect chamber and association members to procurement opportunities.','Reach potential subcontractors and suppliers.','Help apprentices and skilled workers build profiles.','Demonstrate tools that support contractor operations.','Share nonprofit resources and onboarding guides.','Coordinate public outreach without implying endorsement or compensation.'][c.id]||'Propose a joint initiative for your community.' %></article><% } %></div>
+<h2>How it works</h2><p>Apply with a collaboration idea. Our team reviews your goals and schedules discovery with selected applicants. Agree on a pilot, define success measures and launch after approval.</p>
+<h2>Approved partner directory</h2><% if(!directory.length){ %>No public listings yet.<% } %><% for(const p of directory){ %><p><a href="/partners/<%= p.slug %>"><%= p.name %></a></p><% } %>
+<h2>Frequently asked questions</h2><details><summary>Does applying create a commercial agreement?</summary>No. Commercial terms require separate review and approval. Institutional collaboration does not imply endorsement.</details><details><summary>What data can partners see?</summary>Partners see aggregate performance and materials shared with their own organization. Contractor contact lists are private.</details>
+<a class="sp-btn" href="/partners/apply">Start your application</a></main>
