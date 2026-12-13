@@ -1,1 +1,7 @@
-<main class="sp"><h1>Partner sign in</h1><%- include('form',{schema:{email:'Email',password:'Password'},action:'/partner/login',must:['email','password'],submit:'Sign in'}) %></main>
+<main class="sp sp-public"><div class="spx-wrap spx-page spx-auth">
+<p class="spx-kicker">Partner portal</p>
+<h1>Partner sign in</h1>
+<p class="spx-muted">Use the representative credentials our team sent you.</p>
+<div class="spx-form-card"><%- include('form',{schema:{email:'Email',password:'Password'},action:'/partner/login',must:['email','password'],submit:'Sign in'}) %></div>
+<p class="spx-muted spx-small">Not a partner yet? <a href="/partners/apply">Apply to the program</a></p>
+</div></main>

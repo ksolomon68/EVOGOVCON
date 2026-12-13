@@ -1,13 +1,84 @@
-<main class="sp"><div class="sp-hero"><small>EVOGOVCON STRATEGIC PARTNER PROGRAM</small>
-<h1>Together, We Build a Stronger Government Contracting Ecosystem.</h1>
-<p>Partner with EVOGOVCON to empower businesses, strengthen contractor readiness, expand access to opportunities and create meaningful connections across the government contracting ecosystem.</p>
-<a class="sp-btn" href="/partners/apply">Become a Strategic Partner</a> <a href="#categories">Explore Partnership Opportunities</a></div>
-<p><a href="/partner/login">Partner sign in →</a></p>
-<h2>Strategic Connections. Shared Growth. Greater Opportunities.</h2>
-<div class="sp-grid"><article><h3>Connects</h3>Bring your community into a network of contractors, businesses and skilled workers through a shared landing page.</article><article><h3>Empowers</h3>Pair your instruction with business profiles, capability statements and opportunity matching.</article><article><h3>Wins</h3>Measure registrations and program participation to decide which workshops and outreach campaigns to repeat.</article></div>
-<h2 id="categories">Partnership opportunities</h2><div class="sp-grid">
-<% for(const c of categories){ %><article><h3><%= c.name %></h3><%= [null,'Turn training into contractor readiness workshops.','Connect chamber and association members to procurement opportunities.','Reach potential subcontractors and suppliers.','Help apprentices and skilled workers build profiles.','Demonstrate tools that support contractor operations.','Share nonprofit resources and onboarding guides.','Coordinate public outreach without implying endorsement or compensation.'][c.id]||'Propose a joint initiative for your community.' %></article><% } %></div>
-<h2>How it works</h2><p>Apply with a collaboration idea. Our team reviews your goals and schedules discovery with selected applicants. Agree on a pilot, define success measures and launch after approval.</p>
-<h2>Approved partner directory</h2><% if(!directory.length){ %>No public listings yet.<% } %><% for(const p of directory){ %><p><a href="/partners/<%= p.slug %>"><%= p.name %></a></p><% } %>
-<h2>Frequently asked questions</h2><details><summary>Does applying create a commercial agreement?</summary>No. Commercial terms require separate review and approval. Institutional collaboration does not imply endorsement.</details><details><summary>What data can partners see?</summary>Partners see aggregate performance and materials shared with their own organization. Contractor contact lists are private.</details>
-<a class="sp-btn" href="/partners/apply">Start your application</a></main>
+<%
+const blurbs=[null,'Turn training into contractor readiness workshops.','Connect chamber and association members to procurement opportunities.','Reach potential subcontractors and suppliers.','Help apprentices and skilled workers build profiles.','Demonstrate tools that support contractor operations.','Share nonprofit resources and onboarding guides.','Coordinate public outreach without implying endorsement or compensation.'];
+const short=(n)=>String(n).replace(/\s*(Partners|Collaborators)$/,'').split(/\s*&\s*|\s+/)[0];
+const n=categories.length||1, R=150, C=200;
+const nodes=categories.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {c,x:Math.round(C+R*Math.cos(a)),y:Math.round(C+R*Math.sin(a))};});
+%>
+<main class="sp sp-public">
+  <section class="spx-hero">
+    <div class="spx-wrap spx-hero-grid">
+      <div class="spx-hero-copy">
+        <p class="spx-kicker">EVOGOVCON Strategic Partner Program</p>
+        <h1>Together, we build a stronger government contracting ecosystem.</h1>
+        <p class="spx-lead">Partner with EVOGOVCON to empower businesses, strengthen contractor readiness, expand access to opportunities and create meaningful connections across the government contracting ecosystem.</p>
+        <div class="spx-actions">
+          <a class="sp-btn" href="/partners/apply">Become a Strategic Partner</a>
+          <a class="spx-link" href="#categories">Explore partnership opportunities</a>
+        </div>
+        <p class="spx-signin">Already a partner? <a href="/partner/login">Partner sign in →</a></p>
+      </div>
+      <figure class="spx-orbit" role="img" aria-label="EVOGOVCON at the center of <%= categories.length %> partner categories">
+        <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+          <circle cx="200" cy="200" r="150" class="spx-ring"/>
+          <circle cx="200" cy="200" r="96" class="spx-ring spx-ring-in"/>
+          <% for(const d of nodes){ %><line x1="200" y1="200" x2="<%= d.x %>" y2="<%= d.y %>" class="spx-spoke"/><% } %>
+          <circle cx="200" cy="200" r="54" class="spx-core"/>
+          <text x="200" y="205" class="spx-core-t">EVOGOVCON</text>
+          <% for(const d of nodes){ %><g><circle cx="<%= d.x %>" cy="<%= d.y %>" r="7" class="spx-node"/><text x="<%= d.x %>" y="<%= d.y + (d.y>200?26:-16) %>" class="spx-node-t"><%= short(d.c.name) %></text></g><% } %>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <section class="spx-wrap spx-section" aria-labelledby="sp-value">
+    <h2 id="sp-value" class="spx-h2">Strategic connections. Shared growth. Greater opportunities.</h2>
+    <ol class="spx-pillars">
+      <li><span class="spx-index">01</span><h3>Connects</h3><p>Bring your community into a network of contractors, businesses and skilled workers through a shared landing page.</p></li>
+      <li><span class="spx-index">02</span><h3>Empowers</h3><p>Pair your instruction with business profiles, capability statements and opportunity matching.</p></li>
+      <li><span class="spx-index">03</span><h3>Wins</h3><p>Measure registrations and program participation to decide which workshops and outreach campaigns to repeat.</p></li>
+    </ol>
+  </section>
+
+  <section class="spx-wrap spx-section" id="categories" aria-labelledby="sp-cats">
+    <div class="spx-head">
+      <h2 id="sp-cats" class="spx-h2">Partnership opportunities</h2>
+      <p class="spx-muted">Choose the category closest to your organization. You can describe a different idea in your application.</p>
+    </div>
+    <ul class="spx-cats">
+      <% for(const c of categories){ %><li><h3><%= c.name %></h3><p><%= blurbs[c.id]||'Propose a joint initiative for your community.' %></p></li><% } %>
+    </ul>
+  </section>
+
+  <section class="spx-wrap spx-section" aria-labelledby="sp-how">
+    <h2 id="sp-how" class="spx-h2">How it works</h2>
+    <ol class="spx-steps">
+      <li><h3>Apply</h3><p>Share who you serve and a collaboration idea.</p></li>
+      <li><h3>Discovery</h3><p>Our team reviews your goals and schedules discovery with selected applicants.</p></li>
+      <li><h3>Pilot</h3><p>Agree on a pilot and define success measures together.</p></li>
+      <li><h3>Launch</h3><p>Go live after approval with your page, referral link and partner portal.</p></li>
+    </ol>
+  </section>
+
+  <section class="spx-wrap spx-section spx-split" aria-labelledby="sp-dir">
+    <div>
+      <h2 id="sp-dir" class="spx-h2">Approved partner directory</h2>
+      <p class="spx-muted">Organizations currently working with EVOGOVCON.</p>
+    </div>
+    <% if(!directory.length){ %><p class="spx-empty">No public listings yet.</p><% }else{ %>
+    <ul class="spx-dir"><% for(const p of directory){ %><li><a href="/partners/<%= p.slug %>"><%= p.name %><span aria-hidden="true">→</span></a></li><% } %></ul><% } %>
+  </section>
+
+  <section class="spx-wrap spx-section spx-split" aria-labelledby="sp-faq">
+    <h2 id="sp-faq" class="spx-h2">Frequently asked questions</h2>
+    <div class="spx-faq">
+      <details><summary>Does applying create a commercial agreement?</summary><p>No. Commercial terms require separate review and approval. Institutional collaboration does not imply endorsement.</p></details>
+      <details><summary>What data can partners see?</summary><p>Partners see aggregate performance and materials shared with their own organization. Contractor contact lists are private.</p></details>
+    </div>
+  </section>
+
+  <section class="spx-wrap spx-close">
+    <h2 class="spx-h2">Ready to bring your community in?</h2>
+    <p class="spx-muted">Tell us who you serve and how you would like to collaborate. Our team reviews every application.</p>
+    <a class="sp-btn" href="/partners/apply">Start your application</a>
+  </section>
+</main>
