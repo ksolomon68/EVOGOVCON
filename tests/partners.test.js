@@ -54,6 +54,17 @@ test('partner review, isolation, registration attribution and suspension',async 
  await member('/labor/register',{step:2,trade_category:'electrical'},302);
  await member('/labor/register',{step:3,city:'Dallas',state:'TX',zip:'75201'},302);
  assert.match(await rep('/partner/dashboard'),/Registration · 1/);
+ const [[worker]]=await db.query("SELECT id FROM workers WHERE email='member@example.invalid'");
+ const participant=browser('evo_token='+signToken({id:worker.id,type:'worker'}));
+ await admin(path+'/programs');
+ await admin(path+'/programs',{title:'Launch',kindProgram:'Pilot',open:'2025-01-01',close:'2090-01-01',start:'2025-01-01',end:'2090-01-01',capacity:1,tasks:'One',evaluation:'private review'},302);
+ await admin(path+'/programs/resource',{title:'Kit',classification:'Logos',version:'v1',resource:'https://example.org',visibility:'Partner'},302);
+ const program='/partners/programs/1';
+ await participant(program);await participant(program,{consent:'yes'},302);
+ await participant(program,{save:'yes',step0:'yes',feedback:'great'},302);
+ assert.match(await participant(program),/Complete · 1/);
+ const programs=await rep('/partner/programs');assert.match(programs,/1 complete/);assert.doesNotMatch(programs,/private review|member@example/);
+ await admin(path+'/programs/update',{program:1},302);await participant(program,null,404);
  await admin(path+'/review',{...review,stage:'Suspended'},302);
  await rep('/partner/dashboard',null,302);await anon('/partners/academy',null,404);
 });

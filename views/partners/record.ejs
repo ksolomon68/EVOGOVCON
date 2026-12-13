@@ -1,6 +1,7 @@
 <main class="sp"><% const base='/admin/partners/'+p.id; %><a href="/admin/partners">← Pipeline</a><h1><%= p.name %></h1><p><%= p.stage %> · Consent recorded <%= p.profile.consent||'—' %></p>
 <a href="/partners/<%= p.slug %>">View page · <%= p.state %></a>
 <% if(p.slug!=='crack-the-code'){ %>
+<p><a href="<%= base %>/programs">Programs, events and resources</a></p>
 <details open><summary>Review & manage</summary><%- include('form',{schema:{stage:'Stage',manager:'Relationship manager',...fields.application,days:'Attribution days (1–365)',policy:'Touch rule'},action:base+'/review',values:{...p.profile,...p},must:['name','days'],submit:'Save review'}) %></details>
 <details><summary>Co-branded page</summary><%- include('form',{schema:fields.page,action:base+'/page',values:{...p.page,slug:p.slug,state:p.state},submit:'Save page'}) %></details>
 <% if(approved(p)){ %><details><summary>Representatives</summary>

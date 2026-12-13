@@ -1,0 +1,9 @@
+<main class="sp"><small><%= p.kind %> · <%= p.name %></small><h1><%= p.title %></h1><p><%= d.start %> – <%= d.end %> UTC · <%= d.features %></p>
+<form method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<% if(!e){ %>Enrollment runs <%= d.open %> – <%= d.close %>. <% if(canJoin){ %><label><input required name="consent" type="checkbox" value="yes"> I agree to progress and attendance tracking. No paid subscription.</label><button>Enroll</button><% } }else{ %>
+<h2><%= e.complete?'Complete':'Enrolled' %> · <%= e.steps.length %> / <%= tasks.length %> tasks</h2>
+<% if(running){ %><p><%= d.modules %></p><p><%= d.milestones %></p><p><%= d.materials %></p>
+<% if(d.meeting){ %><a href="<%= d.meeting %>">Join meeting</a><% } %><p><%= d.criteria %></p>
+<% tasks.forEach((task,i)=>{ %><p><label><input type="checkbox" name="step<%= i %>" value="yes" <%= e.steps.includes(i)?'checked':'' %>> <%= task %></label></p><% }) %>
+<label><%= d.survey||'Feedback' %><textarea name="feedback"><%= e.feedback %></textarea></label><button name="save" value="yes">Save progress</button>
+<% }else{ %>Program materials are available only during the access period.<% } } %></form></main>

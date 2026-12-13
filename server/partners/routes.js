@@ -62,7 +62,7 @@ router.get(admin+'/:id(\\d+)',wrap(async(req,res)=>{
  render(res,'record',{p,categories:await query('SELECT * FROM sp_categories'),history:await query('SELECT * FROM sp_history WHERE org=? ORDER BY id DESC',[p.id]),reps:await query('SELECT id,email,enabled FROM sp_reps WHERE org=?',[p.id]),items:await timeline(p.id),metrics:await stats(p.id)});
 }));
 router.get(admin+'/:id/files/:file',wrap(async(req,res)=>download(res,await one('SELECT id,file FROM sp_items WHERE org=? AND id=?',[req.params.id,req.params.file]))));
-router.post(admin+'/:id(\\d+)/:action',upload,csrf,wrap(async(req,res)=>{
+router.post(admin+'/:id(\\d+)/:action(review|page|rep|revoke|item)',upload,csrf,wrap(async(req,res)=>{
  const b=req.body,action=req.params.action;
  if(!checkFile(req))return res.status(400).send('Choose a valid PDF up to 3 MB.');
  const hash=action==='rep'&&typeof b.password==='string'&&b.password.length>=12&&Buffer.byteLength(b.password)<=72?await bcrypt.hash(b.password,12):null;
@@ -128,6 +128,7 @@ router.post('/partner/support',csrf,wrap(async(req,res)=>{
  await query("INSERT INTO sp_items(org,kind,title,visibility,details) VALUES(?,'Support','Support request','Partner',?)",[req.partner.id,JSON.stringify(data)]);
  await audit(req.partner.id,'Representative '+req.session.partner.id,'Support requested');res.redirect('/partner/dashboard');
 }));
+require('./programs')(router,{wrap,csrf,render,admin,actor,upload,checkFile});
 router.get('/partners/:slug',wrap(async(req,res)=>{
  const p=await one('SELECT * FROM sp_orgs WHERE slug=?',[req.params.slug]);
  if(!p||p.state==='Archived')return res.sendStatus(404);

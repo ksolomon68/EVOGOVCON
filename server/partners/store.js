@@ -15,6 +15,8 @@ const uid=()=>crypto.randomBytes(12).toString('hex');
 const audit=(org,actor,message,db)=>query('INSERT INTO sp_history(org,actor,message) VALUES(?,?,?)',[org,actor,message],db);
 async function migrate(){
  const tables={
+ programs:'id INT AUTO_INCREMENT PRIMARY KEY,org INT,kind VARCHAR(40),title VARCHAR(180),config JSON,enabled BOOLEAN DEFAULT 1,created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX(org)',
+ enrollments:'id INT AUTO_INCREMENT PRIMARY KEY,program INT,member VARCHAR(80),source INT,steps JSON,feedback TEXT,attended BOOLEAN DEFAULT 0,complete BOOLEAN DEFAULT 0,created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,UNIQUE(program,member)',
  categories:'id INT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(160) UNIQUE,enabled BOOLEAN DEFAULT 1',
  orgs:"id INT AUTO_INCREMENT PRIMARY KEY,slug VARCHAR(90) UNIQUE,code VARCHAR(32) UNIQUE,name VARCHAR(180),email VARCHAR(254),category INT,stage VARCHAR(40),manager VARCHAR(160),profile JSON,page JSON,state VARCHAR(30) DEFAULT 'Draft',days INT DEFAULT 30,policy VARCHAR(10) DEFAULT 'First',created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX(stage)",
  history:'id INT AUTO_INCREMENT PRIMARY KEY,org INT,actor VARCHAR(100),message TEXT,created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX(org)',
