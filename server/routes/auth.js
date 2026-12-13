@@ -15,6 +15,11 @@ function flash(req, type, message) {
     req.session.flash = { type, message };
 }
 
+// A redirect can be followed before the MySQL session write finishes.
+function redirectAfterFlash(req, res, next, path) {
+    req.session.save(error => error ? next(error) : res.redirect(path));
+}
+
 const APP_URL = require('../agency.config').baseUrl;
 
 const TYPE_BY_TABLE = {
@@ -101,7 +106,7 @@ router.get('/auth/demo/:role', demoLimiter, demo.loginContext, async (req, res) 
 });
 
 // ── POST /login ────────────────────────────────────────────────────────────────
-router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async (req, res) => {
+router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async (req, res, next) => {
     const adminOnly=req.path==='/admin/login';
     const loginPath=adminOnly?'/admin/login':'/login';
     const email = (req.body.email || '').trim().toLowerCase();
@@ -121,7 +126,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
 
         if (isDemoEmail && password !== 'DemoPass1!') {
             flash(req, 'error', 'Invalid demo email or password.');
-            return res.redirect(loginPath);
+            return redirectAfterFlash(req, res, next, loginPath);
         }
         if (isDemoEmail && password === 'DemoPass1!') {
             found = await ensureDemoAccount(db, email);
@@ -131,7 +136,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
 
         if (!found || !found.row) {
             flash(req, 'error', 'Invalid email or password.');
-            return res.redirect(loginPath);
+            return redirectAfterFlash(req, res, next, loginPath);
         }
 
         const { row, userType: foundType } = found;
@@ -141,7 +146,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
 
         if (!match) {
             flash(req, 'error', 'Invalid email or password.');
-            return res.redirect(loginPath);
+            return redirectAfterFlash(req, res, next, loginPath);
         }
 
         const name = row.company_name || row.full_name || row.contact_name || row.name || row.email;
@@ -160,7 +165,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
     } catch (err) {
         console.error('EVOGOVCON [auth/login]:', err);
         flash(req, 'error', 'A server error occurred. Please try again.');
-        res.redirect(loginPath);
+        redirectAfterFlash(req, res, next, loginPath);
     }
 });
 
