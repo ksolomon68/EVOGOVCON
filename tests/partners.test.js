@@ -76,6 +76,22 @@ test('partner review, isolation, registration attribution and suspension', async
   assert.doesNotMatch(await anon('/partners'), /Crack The Code/);
   await anon('/partners/crack-the-code', null, 404);
   assert.match(await admin('/partners/crack-the-code'), /PRIVATE PARTNERSHIP/);
+  const [[ctc]] = await db.query("SELECT id FROM sp_orgs WHERE slug='crack-the-code'");
+  const ctcPath = '/admin/partners/' + ctc.id;
+  await admin(ctcPath);
+  await admin(ctcPath + '/share', { label: 'Proposal recipient', days: 0 }, 400);
+  await admin(ctcPath + '/share', { label: 'Proposal recipient', days: 14 }, 302);
+  const shareLink = (await admin(ctcPath)).match(/value="(https?:[^"]+share=[^"]+)"/)[1];
+  assert.doesNotMatch(await admin(ctcPath), /share=/);
+  const sharePath = new URL(shareLink.replace(/&amp;/g, '&')).pathname + new URL(shareLink).search;
+  assert.match(await anon(sharePath), /PRIVATE PARTNERSHIP/);
+  await anon('/partners/crack-the-code?share=' + 'x'.repeat(32), null, 404);
+  const [[share]] = await db.query('SELECT id,views FROM sp_shares WHERE org=?', [ctc.id]);
+  assert.equal(share.views, 1);
+  await admin(ctcPath + '/unshare', { share: share.id }, 302);
+  await anon(sharePath, null, 404);
+  await db.query('UPDATE sp_shares SET revoked=0,expires=UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE id=?', [share.id]);
+  await anon(sharePath, null, 404);
   await anon('/admin/partners', null, 302);
   await anon('/partners/apply');
   const profile = {

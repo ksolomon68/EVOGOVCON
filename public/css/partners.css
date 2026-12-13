@@ -995,3 +995,9 @@
     transition: none !important;
   }
 }
+.sp td form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}

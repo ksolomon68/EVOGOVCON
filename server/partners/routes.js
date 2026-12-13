@@ -7,6 +7,8 @@ const { sendEmail } = require('../config/email');
 const { query, one, transaction, approved, uid, audit, stages, track } = require('./store');
 const fields = require('./fields');
 const { application, page, read } = fields;
+const crypto = require('crypto');
+const digest = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const upload = require('multer')({
   storage: require('multer').memoryStorage(),
@@ -158,6 +160,12 @@ router.post(
     res.redirect(admin);
   }),
 );
+const shareFlash = (req, id) => {
+  const link = req.session.shareLink;
+  if (link?.org !== id) return null;
+  delete req.session.shareLink;
+  return link.url;
+};
 router.get(
   admin + '/:id(\\d+)',
   wrap(async (req, res) => {
@@ -168,6 +176,11 @@ router.get(
       categories: await query('SELECT * FROM sp_categories'),
       history: await query('SELECT * FROM sp_history WHERE org=? ORDER BY id DESC', [p.id]),
       reps: await query('SELECT id,email,enabled FROM sp_reps WHERE org=?', [p.id]),
+      shares: await query(
+        'SELECT id,label,expires,revoked,views,lastViewed,created,(revoked=0 AND expires>UTC_TIMESTAMP()) live FROM sp_shares WHERE org=? ORDER BY id DESC',
+        [p.id],
+      ),
+      newShare: shareFlash(req, p.id),
       items: await timeline(p.id),
       metrics: await stats(p.id),
     });
@@ -183,7 +196,7 @@ router.get(
   ),
 );
 router.post(
-  admin + '/:id(\\d+)/:action(done|review|page|rep|revoke|item)',
+  admin + '/:id(\\d+)/:action(done|review|page|rep|revoke|item|share|unshare)',
   upload,
   csrf,
   wrap(async (req, res) => {
@@ -199,7 +212,7 @@ router.post(
         : null;
     const result = await transaction(async (db) => {
       const p = await one('SELECT * FROM sp_orgs WHERE id=? FOR UPDATE', [req.params.id], db);
-      if (!p || (p.slug === 'crack-the-code' && action !== 'item')) return 403;
+      if (!p || (p.slug === 'crack-the-code' && !['item', 'share', 'unshare'].includes(action))) return 403;
       let message = action;
       if (action === 'done') {
         await query(
@@ -273,6 +286,22 @@ router.post(
       } else if (action === 'revoke') {
         await query('UPDATE sp_reps SET enabled=0 WHERE org=? AND id=?', [p.id, b.rep], db);
         message = 'Revoked representative ' + b.rep;
+      } else if (action === 'share') {
+        const { days, label } = read(b, { days: 'Days', label: 'Recipient' }, ['days']);
+        if (Number(days) < 1 || Number(days) > 90 || p.state === 'Archived') return 400;
+        const token = crypto.randomBytes(24).toString('base64url');
+        await query(
+          'INSERT INTO sp_shares(org,hash,label,expires) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? DAY))',
+          [p.id, digest(token), label, Number(days)],
+          db,
+        );
+        const url = new URL('/partners/' + p.slug, process.env.APP_URL || 'https://evogovcon.com');
+        url.searchParams.set('share', token);
+        req.session.shareLink = { org: p.id, url: url.toString() };
+        message = 'Private share link created' + (label ? ' for ' + label : '') + ' · ' + days + ' days';
+      } else if (action === 'unshare') {
+        await query('UPDATE sp_shares SET revoked=1 WHERE org=? AND id=?', [p.id, b.share], db);
+        message = 'Revoked share link ' + b.share;
       } else if (action === 'item') {
         const { kind, title, visibility, ...data } = read(
           b,
@@ -296,7 +325,8 @@ router.post(
     });
     if (result !== 200)
       return res.status(result).send('Check permissions, approval, page slug and form values.');
-    res.redirect(admin + '/' + req.params.id);
+    if (action === 'share') await new Promise((done) => req.session.save(done));
+    res.redirect(admin + '/' + req.params.id + (action === 'share' || action === 'unshare' ? '#share' : ''));
   }),
 );
 router.get('/partner/login', (req, res) => render(res, 'login'));
@@ -407,6 +437,18 @@ router.get(
     if (!p || p.state === 'Archived') return res.sendStatus(404);
     if (!approved(p) || p.state !== 'Published') {
       res.set('X-Robots-Tag', 'noindex, nofollow');
+      const token = req.query.share;
+      if (typeof token === 'string' && token.length >= 20 && token.length <= 64) {
+        const share = await one(
+          'SELECT id FROM sp_shares WHERE org=? AND hash=? AND revoked=0 AND expires>UTC_TIMESTAMP()',
+          [p.id, digest(token)],
+        );
+        if (share) {
+          await query('UPDATE sp_shares SET views=views+1,lastViewed=UTC_TIMESTAMP() WHERE id=?', [share.id]);
+          res.set('Referrer-Policy', 'no-referrer');
+          return render(res, 'landing', { p, preview: true });
+        }
+      }
       if (req.user?.type !== 'admin') return res.sendStatus(404);
       return requireAdmin(req, res, () => render(res, 'landing', { p, preview: true }));
     }
