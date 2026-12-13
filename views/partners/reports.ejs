@@ -1,0 +1,8 @@
+<main class="sp"><a href="/admin/partners">← Pipeline</a><h1>Partner intelligence</h1>
+<form class="sp-grid"><label>From<input type="date" name="from" value="<%= from %>"></label><label>Through<input type="date" name="to" value="<%= to %>"></label>
+<% for(const [key,values,current] of [['partner',list,partner],['category',categories,category]]){ %><label>Filter by <%= key %><select name="<%= key %>"><option value="">All</option><% for(const v of values){ %><option value="<%= v.id %>" <%= String(v.id)===current?'selected':'' %>><%= v.name %></option><% } %></select></label><% } %><button>Apply filters</button><button formaction="/admin/partners/reports.csv">Export CSV</button></form>
+<div class="sp-grid"><% for(const [key,n] of Object.entries(summary)){ %><article><small><%= key %></small><h2><%= n %></h2></article><% } %></div>
+<p>Dates filter referral activity, enrollments and recorded USD transactions. Other columns show current status. Retention counts previously approved organizations before the start date that remain approved or active. A dash means unavailable.</p>
+<% if(!rows.length){ %>No matching partners.<% }else{ %><div style="overflow:auto" tabindex="0"><table><tr><% for(const k of Object.keys(rows[0])){ %><th><%= k %></th><% } %></tr>
+<% for(const r of rows){ %><tr><% for(const v of Object.values(r)){ %><td><%= v %></td><% } %></tr><% } %></table></div><% } %>
+<h2>Registrations by partner</h2><% for(const r of rows){ %><p><%= r.Partner %> <meter min="0" max="<%= Math.max(1,...rows.map(x=>Number(x.Registrations))) %>" value="<%= r.Registrations %>"></meter> <%= r.Registrations %></p><% } %></main>

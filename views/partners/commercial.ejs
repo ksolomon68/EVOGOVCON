@@ -1,0 +1,7 @@
+<main class="sp"><a href="/admin/partners/<%= p.id %>">← <%= p.name %></a><h1>Commercial agreements</h1>
+<p><%= restricted?'Compensation restricted':plan?.enabled?'Approved · subject to effective dates':'Disabled' %>. Manual ledger only. No payments, subscription changes or automatic discounts.</p>
+<%- include('form',{schema:fields.terms,action:base+'/terms',values:plan?.config||{},must:['start','end'],submit:'Save agreement'}) %>
+<h2>Record verified transaction</h2><p>Enter positive amounts. Refunds and cancellations reverse revenue and the stated commission. Renewals earn fees only under recurring terms.</p>
+<%- include('form',{schema:entry,action:base+'/entry',must:['reference','amount'],submit:'Record transaction'}) %>
+<% for(const l of ledger){ %><article><strong><%= l.referenceCode %> · <%= l.kind %></strong><p>Revenue $<%= l.revenue %> · Commission $<%= l.commission %> · <%= l.state %></p>
+<% if(l.state==='Pending'){ %><form method="post" action="<%= base %>/decision"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id" value="<%= l.id %>"><button name="decision" value="Approved">Approve</button><button name="decision" value="Declined">Decline</button></form><% } %></article><% } %></main>

@@ -11,4 +11,5 @@
 <% if(locals.file){ %><label>Supporting PDF · up to 3 MB<input type="file" name="file" accept="application/pdf"></label><% } %>
 <% if(action==='/partners/apply'){ %><label><input type="checkbox" required name="consent" value="yes"> I agree to the <a href="/privacy-policy">privacy policy</a> and <a href="/terms-of-service">terms</a>, and authorize application review and contact. Submission does not establish a partnership.</label><% } %>
 <% if(action.endsWith('/page')){ %><label><input type="checkbox" name="confirm" value="yes"> I approve public release and confirm permission to use these assets.</label><% } %>
+<% if(action.endsWith("/terms")){ %><label><input type="checkbox" name="approve" value="yes"> I have verified eligibility and approve these terms. Leave unchecked to disable.</label><% } if(action.endsWith("/entry")){ %><label><input type="checkbox" name="eligible" value="yes"> Verified eligible transaction</label><% } %>
 <div><button><%= submit %></button></div></form>
