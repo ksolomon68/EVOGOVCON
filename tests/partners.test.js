@@ -88,6 +88,15 @@ test('partner review, isolation, registration attribution and suspension', async
   await anon('/partners/crack-the-code?share=' + 'x'.repeat(32), null, 404);
   const [[share]] = await db.query('SELECT id,views FROM sp_shares WHERE org=?', [ctc.id]);
   assert.equal(share.views, 1);
+  const token = new URL(shareLink.replace(/&amp;/g, '&')).searchParams.get('share');
+  await anon('/partners/crack-the-code/respond', { share: 'x'.repeat(32), contact: 'A', email: 'a@example.invalid' }, 404);
+  await anon(sharePath);
+  await anon(
+    '/partners/crack-the-code/respond',
+    { share: token, interest: 'Start the pilot', contact: 'Proposal Recipient', email: 'recipient@example.invalid', notes: 'Ready <b>now</b>' },
+    302,
+  );
+  assert.match(await admin(ctcPath), /Proposal response: Start the pilot/);
   await admin(ctcPath + '/unshare', { share: share.id }, 302);
   await anon(sharePath, null, 404);
   await db.query('UPDATE sp_shares SET revoked=0,expires=UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE id=?', [share.id]);

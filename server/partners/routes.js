@@ -33,7 +33,12 @@ const render = (res, view, values = {}) =>
   });
 const send = (to, subject, text) => {
   if (to)
-    sendEmail({ to, subject, text, html: '<p>' + text + '</p>' }).catch((e) =>
+    sendEmail({
+      to,
+      subject,
+      text,
+      html: '<p>' + String(text).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';') + '</p>',
+    }).catch((e) =>
       console.warn('Partner mail failed', e.code),
     );
 };
@@ -430,6 +435,15 @@ router.post(
 );
 require('./commercial')(router, { wrap, csrf, render, admin, actor });
 require('./programs')(router, { wrap, csrf, render, admin, actor, upload, checkFile });
+const sharedLink = async (p, token) =>
+  typeof token === 'string' && token.length >= 20 && token.length <= 64
+    ? one('SELECT id FROM sp_shares WHERE org=? AND hash=? AND revoked=0 AND expires>UTC_TIMESTAMP()', [
+        p.id,
+        digest(token),
+      ])
+    : null;
+const booking = () => (/^https:\/\/\S+$/.test(process.env.PARTNER_BOOKING_URL || '') ? process.env.PARTNER_BOOKING_URL : '');
+const interests = ['Start the pilot', 'Schedule a call', 'I have questions'];
 router.get(
   '/partners/:slug',
   wrap(async (req, res) => {
@@ -437,23 +451,71 @@ router.get(
     if (!p || p.state === 'Archived') return res.sendStatus(404);
     if (!approved(p) || p.state !== 'Published') {
       res.set('X-Robots-Tag', 'noindex, nofollow');
-      const token = req.query.share;
-      if (typeof token === 'string' && token.length >= 20 && token.length <= 64) {
-        const share = await one(
-          'SELECT id FROM sp_shares WHERE org=? AND hash=? AND revoked=0 AND expires>UTC_TIMESTAMP()',
-          [p.id, digest(token)],
-        );
-        if (share) {
+      const share = await sharedLink(p, req.query.share);
+      if (share) {
+        if (!req.query.sent)
           await query('UPDATE sp_shares SET views=views+1,lastViewed=UTC_TIMESTAMP() WHERE id=?', [share.id]);
-          res.set('Referrer-Policy', 'no-referrer');
-          return render(res, 'landing', { p, preview: true });
-        }
+        res.set('Referrer-Policy', 'no-referrer');
+        return render(res, 'landing', {
+          p,
+          preview: true,
+          share: req.query.share,
+          sent: !!req.query.sent,
+          booking: booking(),
+          interests,
+        });
       }
       if (req.user?.type !== 'admin') return res.sendStatus(404);
-      return requireAdmin(req, res, () => render(res, 'landing', { p, preview: true }));
+      return requireAdmin(req, res, () =>
+        render(res, 'landing', { p, preview: true, share: null, sent: false, booking: booking(), interests }),
+      );
     }
     await track(req, p, 'Visit');
     render(res, 'landing', { p, preview: false });
+  }),
+);
+router.post(
+  '/partners/:slug/respond',
+  require('express-rate-limit')({ windowMs: 900000, limit: 10 }),
+  csrf,
+  wrap(async (req, res) => {
+    const p = await one('SELECT * FROM sp_orgs WHERE slug=?', [req.params.slug]);
+    if (!p || p.state === 'Archived' || !(await sharedLink(p, req.body.share))) return res.sendStatus(404);
+    const d = read(
+      req.body,
+      { contact: 'Name', email: 'Email', title: 'Role', phone: 'Phone', notes: 'Message' },
+      ['contact', 'email'],
+    );
+    const interest = interests.includes(req.body.interest) ? req.body.interest : interests[2];
+    const summary = [
+      interest + ' · ' + d.contact + (d.title ? ', ' + d.title : ''),
+      d.email + (d.phone ? ' · ' + d.phone : ''),
+      d.notes,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    await transaction(async (db) => {
+      await query(
+        "INSERT INTO sp_items(org,kind,title,visibility,details) VALUES(?,'Communication',?,'Internal',?)",
+        [p.id, 'Proposal response: ' + interest, JSON.stringify({ notes: summary })],
+        db,
+      );
+      await audit(p.id, 'Share link visitor', 'Proposal response: ' + interest, db);
+    });
+    send(
+      process.env.PARTNER_REVIEW_EMAIL || process.env.ADMIN_EMAIL,
+      p.name + ' responded to your proposal: ' + interest,
+      summary.replace(/\n/g, ' · ') + ' · Open Strategic Partners to follow up.',
+    );
+    send(
+      d.email,
+      'EVOGOVCON received your response',
+      'Thank you, ' + d.contact + '. We received your response to the ' + p.name + ' × EVOGOVCON proposal and will follow up with you directly.',
+    );
+    const back = new URL('/partners/' + p.slug, 'http://x');
+    back.searchParams.set('share', req.body.share);
+    back.searchParams.set('sent', '1');
+    res.redirect(back.pathname + back.search + '#respond');
   }),
 );
 router.get(

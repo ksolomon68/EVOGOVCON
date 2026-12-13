@@ -1,10 +1,63 @@
 <main class="sp sp-public"><% const d=p.page;if(p.slug==='crack-the-code'){ %>
 <div class="spx-wrap spx-page">
 <p class="spx-banner" role="note"><strong>PRIVATE PARTNERSHIP PROPOSAL — NOT AN OFFICIAL PARTNERSHIP</strong></p>
-<header class="spx-partner-hero"><p class="spx-kicker">CRACK THE CODE × EVOGOVCON</p><h1><%= d.headline %></h1><p class="spx-lead"><%= d.intro %></p></header>
-<p class="spx-lead">Pair community education with practical tools for contractor discovery, positioning and teaming. Members could leave with a searchable profile and a shortlist of opportunities.</p>
-<section class="spx-section"><h2 class="spx-h2">Proposed four-week accelerator</h2><ol class="spx-steps"><li><h3>Week 1</h3><p>Contract fundamentals · business profile and readiness assessment</p></li><li><h3>Week 2</h3><p>Positioning · NAICS and capability statements</p></li><li><h3>Week 3</h3><p>Opportunity preparation · discovery and teaming</p></li><li><h3>Week 4</h3><p>Execution · contractor visibility and strategic connections</p></li></ol></section>
-<div class="spx-blocks"><article><h2>Platform demonstration</h2><p>Reserved for a future guided demonstration.</p></article><article><h2>Discussion and next steps</h2><p>Confirm interest, define roles and agree on consent and completion measures. Review participant feedback on day 30 before considering any extension.</p></article></div>
+<header class="spx-partner-hero"><p class="spx-kicker">CRACK THE CODE × EVOGOVCON</p><h1><%= d.headline %></h1><p class="spx-lead"><%= d.intro %></p>
+<p class="spx-muted">Crack the Code teaches members how government contracting works. EVOGOVCON gives them the tools to act on it: a searchable business profile, readiness checks, NAICS positioning, opportunity matching and teaming connections.</p>
+<div class="spx-actions"><a class="sp-btn" href="#respond">I'm interested</a><% if(booking){ %><a class="spx-link" href="<%= booking %>" target="_blank" rel="noopener">Book a call →</a><% }else{ %><a class="spx-link" href="#plan">See the pilot plan</a><% } %></div></header>
+
+<ul class="spx-facts" aria-label="Pilot at a glance">
+<li><strong>30 days</strong><span>Pilot length</span></li>
+<li><strong>10–20</strong><span>Participants</span></li>
+<li><strong>4 weekly</strong><span>Working sessions</span></li>
+<li><strong>Day 30</strong><span>Joint feedback review</span></li>
+</ul>
+
+<section class="spx-section spx-split" aria-labelledby="cc-why"><div><h2 id="cc-why" class="spx-h2">Why partner</h2></div>
+<p class="spx-lead">Pair community education with practical tools for contractor discovery, positioning and teaming. Members could leave with a searchable profile and a shortlist of opportunities.</p></section>
+
+<section class="spx-section" aria-labelledby="cc-members"><h2 id="cc-members" class="spx-h2">What your members get</h2>
+<ul class="spx-cats spx-mt">
+<li><h3>A searchable business profile</h3><p>Visible to prime contractors and partners looking for qualified small businesses and subcontractors.</p></li>
+<li><h3>Readiness assessment</h3><p>A clear picture of what is in place and what to finish before bidding.</p></li>
+<li><h3>NAICS and capability positioning</h3><p>Guidance on choosing NAICS codes and shaping a capability statement buyers can scan quickly.</p></li>
+<li><h3>Opportunity matching</h3><p>Open opportunities matched to each member's NAICS codes, with the option to save and track them.</p></li>
+<li><h3>Teaming connections</h3><p>A route to prime contractors and other small businesses for subcontracting and teaming.</p></li>
+<li><h3>A shortlist to act on</h3><p>Each participant finishes the pilot with saved opportunities to pursue.</p></li>
+</ul></section>
+
+<section class="spx-section" aria-labelledby="cc-you"><h2 id="cc-you" class="spx-h2">What Crack the Code gets</h2>
+<ul class="spx-cats spx-mt">
+<li><h3>Co-branded landing page</h3><p>A Crack the Code × EVOGOVCON page with your own registration link and QR code.</p></li>
+<li><h3>Private partner portal</h3><p>Aggregate referral, registration and participation reporting for your community. Member contact details stay private.</p></li>
+<li><h3>Program space for your cohort</h3><p>Pilot tasks, materials, meeting links and attendance in one place.</p></li>
+<li><h3>Resource library and support</h3><p>Versioned guides and outreach materials, plus a direct line to the EVOGOVCON team.</p></li>
+</ul></section>
+
+<section class="spx-section" id="plan" aria-labelledby="cc-plan"><h2 id="cc-plan" class="spx-h2">Proposed four-week accelerator</h2><ol class="spx-steps"><li><h3>Week 1</h3><p>Contract fundamentals · business profile and readiness assessment</p></li><li><h3>Week 2</h3><p>Positioning · NAICS and capability statements</p></li><li><h3>Week 3</h3><p>Opportunity preparation · discovery and teaming</p></li><li><h3>Week 4</h3><p>Execution · contractor visibility and strategic connections</p></li></ol></section>
+
+<section class="spx-section spx-split" aria-labelledby="cc-roles"><h2 id="cc-roles" class="spx-h2">How we would work together</h2>
+<div class="spx-faq">
+<details open><summary>Crack the Code</summary><p>Invite 10–20 members, co-lead the weekly sessions and share participant feedback.</p></details>
+<details open><summary>EVOGOVCON</summary><p>Set up the co-branded page, program space and reporting, run the platform walkthroughs and support participants throughout.</p></details>
+<details open><summary>Together</summary><p>Confirm roles, consent and completion measures before launch, then review results on day 30 before deciding on any extension.</p></details>
+<details><summary>Does this create a commercial agreement?</summary><p>No. This is a proposal. Any commercial terms would be agreed separately in writing.</p></details>
+</div></section>
+
+<section class="spx-section" id="respond" aria-labelledby="cc-respond"><div class="spx-form-layout">
+<div class="spx-aside"><h2 id="cc-respond" class="spx-h2">Ready to move forward?</h2><p class="spx-muted">Tell us how you'd like to proceed. Your response goes straight to the EVOGOVCON partnerships team.</p>
+<ol class="spx-mini-steps"><li>Send your response</li><li>Short discovery call to confirm roles and dates</li><li>Launch the 30-day pilot</li></ol>
+<% if(booking){ %><p><a class="spx-link" href="<%= booking %>" target="_blank" rel="noopener">Prefer to pick a time? Book a call →</a></p><% } %></div>
+<div class="spx-form-card"><% if(sent){ %><div role="status" class="spx-center spx-sent"><div class="spx-status" aria-hidden="true">✓</div><h3>Thank you. We received your response.</h3><p class="spx-muted">We'll follow up with you directly.</p></div>
+<% }else if(!share){ %><p class="spx-muted">Admin preview: the response form appears for people who open this page through a private share link.</p>
+<% }else{ %><form class="sp-grid sp-form" method="post" action="/partners/<%= p.slug %>/respond"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="share" value="<%= share %>">
+<fieldset class="sp-wide spx-choice"><legend class="sp-label">How would you like to proceed? *</legend><% interests.forEach((x,i)=>{ %><label><input type="radio" name="interest" value="<%= x %>" required <%= i===0?'checked':'' %>> <span><%= x %></span></label><% }) %></fieldset>
+<label class="sp-field"><span class="sp-label">Your name *</span><input name="contact" required maxlength="180" autocomplete="name"></label>
+<label class="sp-field"><span class="sp-label">Email *</span><input type="email" name="email" required maxlength="180" autocomplete="email"></label>
+<label class="sp-field"><span class="sp-label">Role</span><input name="title" maxlength="180" autocomplete="organization-title"></label>
+<label class="sp-field"><span class="sp-label">Phone</span><input type="tel" name="phone" maxlength="180" autocomplete="tel"></label>
+<label class="sp-field sp-wide"><span class="sp-label">Anything we should know?</span><textarea name="notes" maxlength="4000" placeholder="Preferred start date, cohort size, questions…"></textarea></label>
+<div class="sp-wide sp-submit"><button>Send response</button></div></form><% } %></div>
+</div></section>
 </div>
 <% }else{ %><div class="spx-wrap spx-page">
 <% if(preview){ %><p class="spx-banner" role="note"><strong>Private preview · <%= p.state %></strong></p><% } %>

@@ -682,7 +682,7 @@
   font-weight: 600;
   color: var(--spx-text);
 }
-.sp-public input:not([type='checkbox']):not([type='file']),
+.sp-public input:not([type='checkbox']):not([type='file']):not([type='radio']),
 .sp-public textarea,
 .sp-public select {
   width: 100%;
@@ -1000,4 +1000,76 @@
   padding: 0;
   border: 0;
   background: none;
+}
+.spx-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  border: 1px solid var(--spx-rule);
+  border-radius: var(--spx-radius);
+  overflow: hidden;
+}
+.spx-facts li {
+  padding: 20px 24px;
+  display: grid;
+  gap: 4px;
+  border-right: 1px solid var(--spx-rule);
+}
+.spx-facts li:last-child {
+  border-right: 0;
+}
+.spx-facts strong {
+  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  color: var(--spx-text);
+}
+.spx-facts span {
+  color: var(--spx-muted);
+  font-size: 0.875rem;
+}
+.spx-mt {
+  margin-top: 32px;
+}
+.sp-public .spx-choice {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sp-public .spx-choice legend {
+  width: 100%;
+  padding: 0;
+}
+.sp-public .spx-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--spx-rule-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.sp-public .spx-choice label:has(input:checked) {
+  border-color: var(--spx-action);
+  background: rgba(34, 211, 238, 0.08);
+}
+.sp-public input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--spx-action);
+}
+.sp-public .spx-sent {
+  padding-block: 24px;
+}
+@media (max-width: 640px) {
+  .spx-facts li {
+    border-right: 0;
+    border-bottom: 1px solid var(--spx-rule);
+  }
 }
