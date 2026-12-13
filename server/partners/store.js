@@ -62,6 +62,8 @@ async function migrate() {
     reps: 'id INT AUTO_INCREMENT PRIMARY KEY,org INT,email VARCHAR(254) UNIQUE,hash VARCHAR(100),enabled BOOLEAN DEFAULT 1,INDEX(org)',
     items:
       'id INT AUTO_INCREMENT PRIMARY KEY,org INT,kind VARCHAR(50),title VARCHAR(200),details JSON,visibility VARCHAR(30),file MEDIUMBLOB,created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX(org,kind)',
+    shares:
+      'id INT AUTO_INCREMENT PRIMARY KEY,org INT,hash CHAR(64) UNIQUE,label VARCHAR(180),expires DATETIME,revoked BOOLEAN DEFAULT 0,views INT DEFAULT 0,lastViewed DATETIME NULL,created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX(org)',
     events:
       'id INT AUTO_INCREMENT PRIMARY KEY,org INT,kind VARCHAR(40),campaign VARCHAR(80),member VARCHAR(80),created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE(kind,member),INDEX(org,created)',
   };
