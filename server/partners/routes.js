@@ -83,7 +83,12 @@ router.get(
 );
 router.get(
   '/partners/apply',
-  wrap(async (req, res) => render(res, 'apply', { categories: await active() })),
+  wrap(async (req, res) =>
+    render(res, 'apply', {
+      categories: await active(),
+      values: { category: typeof req.query.category === 'string' ? req.query.category : '' },
+    }),
+  ),
 );
 router.get('/partners/thanks', (req, res) => render(res, 'thanks'));
 async function apply(req, res) {

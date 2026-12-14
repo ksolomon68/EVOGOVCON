@@ -8,5 +8,5 @@
 <ol class="spx-mini-steps"><li>We confirm your application by email.</li><li>Our team reviews your goals and contacts selected applicants for discovery.</li><li>Approved partners agree on a pilot before launch.</li></ol>
 <p class="spx-note">Submitting an application does not establish a partnership or commercial agreement.</p>
 </aside>
-<div class="spx-form-card"><%- include('form',{schema:fields.application,action:'/partners/apply',must:Object.keys(fields.application).filter(k=>!['social','extra'].includes(k)),file:true,submit:'Submit application'}) %></div>
+<div class="spx-form-card"><%- include('form',{schema:fields.application,action:'/partners/apply',values:locals.values,must:Object.keys(fields.application).filter(k=>!['social','extra'].includes(k)),file:true,submit:'Submit application'}) %></div>
 </div></div></main>

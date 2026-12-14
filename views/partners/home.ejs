@@ -1,32 +1,121 @@
 <%
 const blurbs=[null,'Turn training into contractor readiness workshops.','Connect chamber and association members to procurement opportunities.','Reach potential subcontractors and suppliers.','Help apprentices and skilled workers build profiles.','Demonstrate tools that support contractor operations.','Share nonprofit resources and onboarding guides.','Coordinate public outreach without implying endorsement or compensation.'];
+const blurbFor=(c)=>blurbs[c.id]||'Propose a joint initiative for your community.';
 const short=(n)=>String(n).replace(/\s*(Partners|Collaborators)$/,'').split(/\s*&\s*|\s+/)[0];
 const n=categories.length||1, R=150, C=200;
-const nodes=categories.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {c,x:Math.round(C+R*Math.cos(a)),y:Math.round(C+R*Math.sin(a))};});
+const nodes=categories.map((c,i)=>{
+  const a=-Math.PI/2+i*2*Math.PI/n;
+  const x=Math.round(C+R*Math.cos(a));
+  const y=Math.round(C+R*Math.sin(a));
+  return { c, blurb: blurbFor(c), shortName: short(c.name), x, y, labelY: y + (y > 200 ? 27 : -17) };
+});
+const firstNode=nodes[0]||{ c:{ id:'', name:'Strategic Partners' }, blurb:'Propose a joint initiative for your community.', shortName:'Partners' };
+const pad2=(num)=>String(num).padStart(2,'0');
 %>
 <main class="sp sp-public">
-  <section class="spx-hero">
+  <section class="spx-hero" data-partners-hero>
+    <div class="spx-hero-glow" aria-hidden="true"></div>
     <div class="spx-wrap spx-hero-grid">
       <div class="spx-hero-copy">
-        <p class="spx-kicker">EVOGOVCON Strategic Partner Program</p>
-        <h1>Together, we build a stronger government contracting ecosystem.</h1>
-        <p class="spx-lead">Partner with EVOGOVCON to empower businesses, strengthen contractor readiness, expand access to opportunities and create meaningful connections across the government contracting ecosystem.</p>
-        <div class="spx-actions">
+        <p class="spx-kicker" data-spx-reveal><span class="spx-kicker-dot" aria-hidden="true"></span>EVOGOVCON Strategic Partner Program</p>
+        <h1 data-spx-reveal>Together, we build a stronger government contracting ecosystem.</h1>
+        <p class="spx-lead" data-spx-reveal>Partner with EVOGOVCON to empower businesses, strengthen contractor readiness, expand access to opportunities and create meaningful connections across the government contracting ecosystem.</p>
+        <div class="spx-actions" data-spx-reveal>
           <a class="sp-btn" href="/partners/apply">Become a Strategic Partner</a>
           <a class="spx-link" href="#categories">Explore partnership opportunities</a>
         </div>
-        <p class="spx-signin">Already a partner? <a href="/partner/login">Partner sign in →</a></p>
+        <p class="spx-signin" data-spx-reveal>Already a partner? <a href="/partner/login">Partner sign in →</a></p>
       </div>
-      <figure class="spx-orbit" role="img" aria-label="EVOGOVCON at the center of <%= categories.length %> partner categories">
-        <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-          <circle cx="200" cy="200" r="150" class="spx-ring"/>
-          <circle cx="200" cy="200" r="96" class="spx-ring spx-ring-in"/>
-          <% for(const d of nodes){ %><line x1="200" y1="200" x2="<%= d.x %>" y2="<%= d.y %>" class="spx-spoke"/><% } %>
-          <circle cx="200" cy="200" r="54" class="spx-core"/>
-          <text x="200" y="205" class="spx-core-t">EVOGOVCON</text>
-          <% for(const d of nodes){ %><g><circle cx="<%= d.x %>" cy="<%= d.y %>" r="7" class="spx-node"/><text x="<%= d.x %>" y="<%= d.y + (d.y>200?26:-16) %>" class="spx-node-t"><%= short(d.c.name) %></text></g><% } %>
-        </svg>
-      </figure>
+
+      <div class="spx-hero-visual" data-spx-reveal>
+        <figure class="spx-orbit" data-orbit-root aria-label="Interactive EVOGOVCON partner ecosystem map with <%= categories.length %> partner categories">
+          <div class="spx-orbit-stage" data-orbit-stage>
+            <svg viewBox="0 0 400 400" focusable="false">
+              <defs>
+                <radialGradient id="spx-core-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/>
+                  <stop offset="52%" stop-color="#0ea5e9" stop-opacity="0.12"/>
+                  <stop offset="100%" stop-color="#070b14" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <circle cx="200" cy="200" r="166" class="spx-ring spx-ring-outer"/>
+              <circle cx="200" cy="200" r="150" class="spx-ring"/>
+              <circle cx="200" cy="200" r="150" class="spx-ring-arc"/>
+              <circle cx="200" cy="200" r="98" class="spx-ring spx-ring-in"/>
+
+              <circle cx="200" cy="200" r="88" fill="url(#spx-core-glow)" class="spx-core-aura"/>
+              <circle cx="200" cy="200" r="52" class="spx-core-pulse"/>
+
+              <g class="spx-spokes" aria-hidden="true">
+                <% nodes.forEach((d, i) => { %>
+                  <line x1="200" y1="200" x2="<%= d.x %>" y2="<%= d.y %>" class="spx-spoke<%= i===0?' is-active':'' %>" data-spoke="<%= i %>"/>
+                  <circle r="3" class="spx-packet<%= i===0?' is-active':'' %>" data-packet="<%= i %>">
+                    <animateMotion dur="<%= (2.5 + (i % 3) * 0.45).toFixed(2) %>s" repeatCount="indefinite" path="M200,200 L<%= d.x %>,<%= d.y %>"/>
+                  </circle>
+                <% }) %>
+              </g>
+
+              <g class="spx-nodes">
+                <% nodes.forEach((d, i) => { %>
+                  <g
+                    class="spx-node-group<%= i===0?' is-active':'' %>"
+                    data-orbit-node="<%= i %>"
+                    data-cat-id="<%= d.c.id %>"
+                    data-cat-name="<%= d.c.name %>"
+                    data-cat-short="<%= d.shortName %>"
+                    data-cat-blurb="<%= d.blurb %>"
+                    tabindex="0"
+                    role="button"
+                    aria-pressed="<%= i===0?'true':'false' %>"
+                    aria-label="<%= d.c.name %>: <%= d.blurb %>">
+                    <circle cx="<%= d.x %>" cy="<%= d.y %>" r="26" class="spx-node-hit"/>
+                    <circle cx="<%= d.x %>" cy="<%= d.y %>" r="14" class="spx-node-halo"/>
+                    <circle cx="<%= d.x %>" cy="<%= d.y %>" r="7.5" class="spx-node"/>
+                    <circle cx="<%= d.x %>" cy="<%= d.y %>" r="2.5" class="spx-node-dot"/>
+                    <text x="<%= d.x %>" y="<%= d.labelY %>" class="spx-node-t"><%= d.shortName %></text>
+                  </g>
+                <% }) %>
+              </g>
+            </svg>
+
+            <button
+              type="button"
+              class="spx-core-hub"
+              data-orbit-core
+              aria-pressed="false"
+              aria-label="EVOGOVCON ecosystem hub — activate to highlight all <%= categories.length %> partner pathways">
+              <span class="spx-core-hub-glow" aria-hidden="true"></span>
+              <img
+                src="/images/evogovcon-icon.png"
+                alt="EVOGOVCON Official Icon"
+                width="124"
+                height="124"
+                class="spx-core-img"
+                decoding="async">
+            </button>
+          </div>
+
+          <figcaption class="spx-orbit-inspector" data-orbit-inspector aria-live="polite">
+            <div class="spx-inspector-top">
+              <span class="spx-inspector-badge">
+                <span class="spx-live-dot" aria-hidden="true"></span>
+                <span data-inspector-meta><%= pad2(nodes.length ? 1 : 0) %> / <%= pad2(nodes.length) %> &middot; PARTNER PATHWAY</span>
+              </span>
+              <div class="spx-inspector-nav" aria-label="Cycle partner categories">
+                <button type="button" class="spx-inspector-step" data-orbit-prev aria-label="Previous partner category">‹</button>
+                <button type="button" class="spx-inspector-step" data-orbit-next aria-label="Next partner category">›</button>
+              </div>
+            </div>
+            <strong class="spx-inspector-title" data-inspector-title><%= firstNode.c.name %></strong>
+            <p class="spx-inspector-desc" data-inspector-desc><%= firstNode.blurb %></p>
+            <div class="spx-inspector-actions">
+              <a class="spx-inspector-cta" href="/partners/apply<%= firstNode.c.id ? '?category=' + encodeURIComponent(firstNode.c.id) : '' %>" data-inspector-apply>Apply in this category →</a>
+              <a class="spx-inspector-jump" href="#<%= firstNode.c.id ? 'cat-' + firstNode.c.id : 'categories' %>" data-inspector-jump>View category ↓</a>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -57,7 +146,7 @@ const nodes=categories.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {c,x:
       <p class="spx-muted">Choose the category closest to your organization. You can describe a different idea in your application.</p>
     </div>
     <ul class="spx-cats">
-      <% for(const c of categories){ %><li><h3><%= c.name %></h3><p><%= blurbs[c.id]||'Propose a joint initiative for your community.' %></p></li><% } %>
+      <% for(const c of categories){ %><li id="cat-<%= c.id %>" data-cat-card="<%= c.id %>"><h3><%= c.name %></h3><p><%= blurbs[c.id]||'Propose a joint initiative for your community.' %></p></li><% } %>
     </ul>
   </section>
 
@@ -94,3 +183,4 @@ const nodes=categories.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {c,x:
     <a class="sp-btn" href="/partners/apply">Start your application</a>
   </section>
 </main>
+<script src="/js/partners-hero.js?v=1" defer></script>
