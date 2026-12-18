@@ -1,8 +1,8 @@
 'use strict';
 async function notify(db, sender, receiver, opportunity, subject, body) {
     const [message] = await db.execute(`INSERT INTO messages
-        (sender_type,sender_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body)
-        VALUES (?,?,?,?,?,'system',?,?)`, [sender.type,sender.id,receiver.type,receiver.id,opportunity.id,subject,body]);
+        (sender_type,sender_id,sender_seat_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body)
+        VALUES (?,?,?,?,?,?,'system',?,?)`, [sender.type,sender.id,sender.seat||null,receiver.type,receiver.id,opportunity.id,subject,body]);
     await db.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[receiver.type,receiver.id,message.insertId]);
 }
 async function statusChanged(db, opportunity, status, sender) {

@@ -12,7 +12,7 @@ const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 router.use((req,res,next)=>{if(!req.session.csrfToken)req.session.csrfToken=crypto.randomBytes(32).toString('hex');res.locals.csrfToken=req.session.csrfToken;next();});
 const auth=[requireAuth,wrap(async(req,res,next)=>{
     if(policy.portals[req.user.type]!==req.params.portal)return res.status(403).send('Access denied.');
-    req.actor=await policy.account(getDb(),req.user.type,req.user.id);if(!req.actor)return res.status(403).send('Account unavailable.');next();
+    req.actor=await policy.account(getDb(),req.user.type,req.user.id);if(!req.actor)return res.status(403).send('Account unavailable.');if(req.user.seat)req.actor.seat=req.user.seat;next();
 })];
 const csrf=(req,res,next)=>req.body?._csrf===req.session.csrfToken || req.get('x-csrf-token')===req.session.csrfToken?next():res.status(403).send('Refresh the page and try again.');
 const flash=(req,text)=>{req.session.flash={type:'success',message:text};};

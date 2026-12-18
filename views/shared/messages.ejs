@@ -98,7 +98,7 @@
                         <span style="font-size:0.8rem;color:var(--text-muted);"><%= new Date(msg.created_at).toLocaleDateString() %></span>
                     </div>
                     <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.35rem;">
-                        To: <%= msg.receiver_name || msg.receiver_type %>
+                        To: <%= msg.receiver_name || msg.receiver_type %><% if (msg.sent_by) { %> · Sent by <%= msg.sent_by %><% } %>
                     </div>
                     <p style="margin:0;font-size:0.88rem;color:var(--color-text-secondary);"><%= msg.body %></p>
                     <% if (msg.attachments && msg.attachments.length) { %>

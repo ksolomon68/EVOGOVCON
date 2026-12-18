@@ -254,8 +254,12 @@ async function renderMessages(req, res, roleType, basePath) {
             sender_name: m.sender_type === 'admin' ? 'EVOBRAND' : (m.sender_business_name || m.sender_name || m.sender_type),
             attachments: attachmentsMap.get(m.id) || []
         }));
+        // For a prime company, show which teammate (or the owner) sent each message.
+        const [team] = roleType === 'prime' ? await db.execute('SELECT id, name, email FROM prime_seats WHERE prime_id = ?', [userId]) : [[]];
+        const teamNames = new Map(team.map(t => [t.id, t.name || t.email]));
         const sent = sentRows.map(m => ({
             ...m,
+            sent_by: team.length || m.sender_seat_id ? (m.sender_seat_id ? (teamNames.get(m.sender_seat_id) || 'Former teammate') : 'Account owner') : null,
             receiver_name: m.receiver_type === 'admin' ? 'EVOBRAND' : (m.receiver_business_name || m.receiver_name || m.receiver_type),
             attachments: attachmentsMap.get(m.id) || []
         }));
@@ -326,10 +330,16 @@ async function sendMessage(req, res, roleType, basePath) {
         if (typeof body !== 'string' || body.trim().length > 10000 || typeof subject !== 'string' || subject.length > 255) return res.status(400).send('Enter a valid subject and a message up to 10,000 characters.');
 
         const projectRel = (roleType !== 'admin' && receiverType !== 'admin') ? await roles.projectRelationship(db, { type: roleType, id: req.user.id }, target) : null;
+        // An Enterprise teammate's message names them and the company.
+        let senderName = roleType === 'admin' ? 'EVOBRAND' : (req.user.name || req.user.email);
+        if (req.user.seat) {
+            const [[company]] = await db.execute('SELECT company_name FROM primes WHERE id = ?', [req.user.id]);
+            senderName = `${req.user.name || req.user.email}, ${company?.company_name || req.user.company || 'Prime contractor'}`.slice(0, 255);
+        }
         const [msgRes] = await db.execute(`
-            INSERT INTO messages (sender_type, sender_id, sender_business_name, receiver_type, receiver_id, receiver_business_name, opportunity_id, message_type, subject, body)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'reply', ?, ?)
-        `, [roleType, req.user.id, roleType === 'admin' ? 'EVOBRAND' : (req.user.name || req.user.email), receiverType, receiverId, receiverName, projectRel?.opportunity_id || null, (subject || '').trim() || 'New Message', body.trim()]);
+            INSERT INTO messages (sender_type, sender_id, sender_seat_id, sender_business_name, receiver_type, receiver_id, receiver_business_name, opportunity_id, message_type, subject, body)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'reply', ?, ?)
+        `, [roleType, req.user.id, req.user.seat || null, senderName, receiverType, receiverId, receiverName, projectRel?.opportunity_id || null, (subject || '').trim() || 'New Message', body.trim()]);
 
         if (req.file) {
             await sharedDocuments.saveSharedDocument(db, {

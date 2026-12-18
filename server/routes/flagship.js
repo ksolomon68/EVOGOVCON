@@ -260,7 +260,7 @@ router.post('/:portal(prime|business|admin)/applications/:id/status', ...portalA
     if(req.user.type!=='admin' && !policy.canApply(app.applicant_type,app))return res.status(403).send('Applicant role does not match the listing.');
     if(app.status==='withdrawn')return res.status(409).send('A withdrawn application cannot be reviewed.');
     await getDb().execute('UPDATE applications SET status = ? WHERE id = ?',[req.body.status,app.id]);
-    const [msg]=await getDb().execute("INSERT INTO messages (sender_type,sender_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,'system',?,?)",[req.user.type,req.user.id,app.applicant_type,app.applicant_id,app.opportunity_id,'Application status updated',`Your application for ${app.title} is now ${req.body.status.replace('_',' ')}.`]);
+    const [msg]=await getDb().execute("INSERT INTO messages (sender_type,sender_id,sender_seat_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,?,'system',?,?)",[req.user.type,req.user.id,req.user.seat||null,app.applicant_type,app.applicant_id,app.opportunity_id,'Application status updated',`Your application for ${app.title} is now ${req.body.status.replace('_',' ')}.`]);
     await getDb().execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[app.applicant_type,app.applicant_id,msg.insertId]);
     flash(req,'Application status updated and applicant notified.');res.redirect(req.user.type==='business'?'/business/job-applications':`/${req.params.portal}/applications`);
 }));

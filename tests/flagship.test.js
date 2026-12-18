@@ -969,6 +969,16 @@ test('Enterprise team seats: invite, join, sign in, owner-only pages, attributio
         const report=await clients.prime.page('/prime/outreach?days=all');assert.match(report.text,/Sam Seat/);
         const reportCsv=await (await clients.prime.request('/prime/outreach.csv?days=all')).text();assert.match(reportCsv,/Invitation to apply,Sam Seat,Flagship fixture business/);
 
+        await teammate.page('/prime/messages');
+        assert.equal((await teammate.post('/prime/messages/send',{recipient_key:`admin:${clients.adminId}`,subject:'Flagship seat message',body:'Question from a teammate'})).status,302);
+        const [[direct]]=await db.execute("SELECT sender_seat_id,sender_business_name FROM messages WHERE subject='Flagship seat message'");
+        assert.equal(direct.sender_seat_id,seat.id);assert.equal(direct.sender_business_name,'Sam Seat, Flagship fixture prime');
+        await clients.prime.page('/prime/messages');
+        assert.equal((await clients.prime.post('/prime/messages/send',{recipient_key:`admin:${clients.adminId}`,subject:'Flagship owner message',body:'Question from the owner'})).status,302);
+        const sentView=await clients.prime.page('/prime/messages');
+        assert.match(sentView.text,/Sent by Sam Seat/);assert.match(sentView.text,/Sent by Account owner/);
+        const adminInbox=await clients.admin.page('/admin/messages');assert.match(adminInbox.text,/Sam Seat, Flagship fixture prime/);
+
         await teammate.page('/prime/settings');
         assert.equal((await teammate.post('/prime/settings/password',{current_password:'Seat-password-1',new_password:'Seat-password-2',confirm_password:'Seat-password-2'})).status,302);
         assert.ok(await require('bcryptjs').compare('Seat-password-2',(await seatRow()).password_hash),'a teammate changes their own password');
@@ -995,6 +1005,8 @@ test('Enterprise team seats: invite, join, sign in, owner-only pages, attributio
         await db.execute("DELETE n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.opportunity_id=?",[id]);
         await db.execute('DELETE FROM messages WHERE opportunity_id=?',[id]);
         await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+        await db.execute("DELETE n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.subject IN ('Flagship seat message','Flagship owner message')");
+        await db.execute("DELETE FROM messages WHERE subject IN ('Flagship seat message','Flagship owner message')");
         await db.execute('DELETE FROM prime_seats WHERE prime_id=?',[clients.primeId]);
         await setPlan('basic','none');
     }
