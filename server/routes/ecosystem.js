@@ -34,7 +34,7 @@ router.post('/:portal(labor|business|prime)/connect',...auth,csrf,wrap(async(req
             await connection.execute("UPDATE primes SET monthly_contacts_used=0,monthly_views_used=0,views_reset_at=UTC_DATE() WHERE id=? AND (views_reset_at IS NULL OR views_reset_at < DATE_FORMAT(UTC_DATE(),'%Y-%m-01'))",[req.user.id]);
             const [[prime]]=await connection.execute('SELECT monthly_contacts_used,subscription_tier,subscription_status FROM primes WHERE id=?',[req.user.id]);
             // Paid limits apply only once Stripe confirms an active subscription.
-            const tier=prime.subscription_status==='active'?prime.subscription_tier:'basic';
+            const tier=require('../services/plans').effectiveTier(prime);
             const limit={basic:5,pro:20,enterprise:1000000}[tier]||5;
             if(prime.monthly_contacts_used>=limit){await connection.rollback();return res.status(429).json({success:false,error:'Your connection request allowance has been reached.'});}
             await connection.execute('UPDATE primes SET monthly_contacts_used=monthly_contacts_used+1 WHERE id=?',[req.user.id]);

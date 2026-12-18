@@ -810,3 +810,112 @@ test('free members see NAICS matches beside their statement and posters see matc
         await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
     }
 });
+
+async function setPlan(tier,status){await db.execute('UPDATE primes SET subscription_tier=?,subscription_status=? WHERE id=?',[tier,status,clients.primeId]);}
+test('invite all matches, CSV export and posting insights need an active Pro or Enterprise plan',async()=>{
+    const id='flagship-pro-tools';
+    await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,naics_codes,posted_by,posted_by_type,listing_type) VALUES (?,'Flagship pro tools','Scope','Construction','Construction','published','2099-01-01','[\"237130\"]',?,'prime','opportunity')",[id,clients.primeId]);
+    const invites=async()=>(await db.execute("SELECT COUNT(*) AS n FROM messages WHERE opportunity_id=? AND message_type='invite' AND receiver_type='business' AND receiver_id=?",[id,clients.businessId]))[0][0].n;
+    try{
+        await setPlan('pro','none');
+        const basic=await clients.prime.page(`/prime/opportunities/${id}/matches`);
+        assert.equal(basic.res.status,200);assert.match(basic.text,/Invite all matches \(Pro\)/);
+        for(const url of [`/prime/opportunities/${id}/matches.csv`,`/prime/opportunities/${id}/insights`,'/prime/search/businesses.csv','/prime/search/workers.csv','/prime/outreach','/prime/outreach.csv']){
+            const res=await clients.prime.request(url);assert.equal(res.status,302,url);assert.equal(res.headers.get('location'),'/prime/billing',url);
+        }
+        const blocked=await clients.prime.post(`/prime/opportunities/${id}/invite-all`);
+        assert.equal(blocked.headers.get('location'),'/prime/billing');assert.equal(await invites(),0);
+
+        await setPlan('pro','active');
+        const pro=await clients.prime.page(`/prime/opportunities/${id}/matches`);
+        assert.match(pro.text,/Invite all \d+ match/);assert.match(pro.text,/Download CSV/);
+        const sent=await clients.prime.post(`/prime/opportunities/${id}/invite-all`);
+        assert.equal(sent.status,302);assert.equal(sent.headers.get('location'),`/prime/opportunities/${id}/matches`);
+        assert.equal(await invites(),1);
+        const after=await clients.prime.page(`/prime/opportunities/${id}/matches`);assert.match(after.text,/Invited \d+ matched member/);assert.match(after.text,/Invited or applied/);
+        await clients.prime.post(`/prime/opportunities/${id}/invite-all`);assert.equal(await invites(),1,'members are invited once');
+        const [[note]]=await db.execute("SELECT COUNT(*) AS n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.opportunity_id=? AND n.user_type='business' AND n.user_id=?",[id,clients.businessId]);assert.equal(note.n,1);
+
+        const matchCsv=await clients.prime.request(`/prime/opportunities/${id}/matches.csv`);
+        assert.equal(matchCsv.status,200);assert.match(matchCsv.headers.get('content-type'),/text\/csv/);
+        const matchText=await matchCsv.text();assert.match(matchText,/Flagship fixture business/);assert.match(matchText,/DBE/);assert.match(matchText,/,Yes,/);assert.doesNotMatch(matchText,/@example\.invalid/);
+        const searchCsv=await clients.prime.request('/prime/search/businesses.csv?state=TX');
+        assert.equal(searchCsv.status,200);const searchText=await searchCsv.text();assert.match(searchText,/Flagship fixture business/);assert.doesNotMatch(searchText,/@example\.invalid/);
+        assert.equal((await clients.prime.request('/prime/search/workers.csv')).status,200);
+        const insights=await clients.prime.page(`/prime/opportunities/${id}/insights`);
+        assert.equal(insights.res.status,200);assert.match(insights.text,/Members invited/);assert.match(insights.text,/Flagship pro tools/);
+        assert.equal((await clients.other.request(`/prime/opportunities/${id}/insights`)).status,404,'other primes cannot see insights');
+        assert.equal((await clients.prime.request('/prime/outreach')).headers.get('location'),'/prime/billing','outreach report is Enterprise only');
+        const search=await clients.prime.page('/prime/search/businesses?state=TX');assert.match(search.text,/Download CSV/);assert.match(search.text,/Save search \(Enterprise\)/);
+    }finally{
+        await db.execute("DELETE n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.opportunity_id=?",[id]);
+        await db.execute('DELETE FROM messages WHERE opportunity_id=?',[id]);
+        await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+        await setPlan('basic','none');
+    }
+});
+
+test('Enterprise outreach report, saved searches and the match alert and weekly email jobs',async()=>{
+    const id='flagship-enterprise-tools';
+    const alertId='flagship-alert-posting';
+    await db.execute('DELETE FROM opportunities WHERE id IN (?,?)',[id,alertId]);
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,naics_codes,posted_by,posted_by_type,listing_type) VALUES (?,'Flagship enterprise tools','Scope','Construction','Construction','published','2099-01-01','[\"237130\"]',?,'prime','opportunity')",[id,clients.primeId]);
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,naics_codes,posted_by,posted_by_type,listing_type) VALUES (?,'Flagship alert posting','Scope','Construction','Construction','published','2099-01-01','[\"541990\"]',?,'prime','opportunity')",[alertId,clients.primeId]);
+    try{
+        await setPlan('enterprise','active');
+        await clients.prime.page(`/prime/opportunities/${id}/matches`);
+        await clients.prime.post(`/prime/opportunities/${id}/invite-all`);
+        const report=await clients.prime.page('/prime/outreach?days=all');
+        assert.equal(report.res.status,200);assert.match(report.text,/Flagship fixture business/);assert.match(report.text,/Invitation to apply/);assert.match(report.text,/DBE: /);
+        const reportCsv=await clients.prime.request('/prime/outreach.csv?days=30');assert.equal(reportCsv.status,200);
+        const csvText=await reportCsv.text();assert.match(csvText,/Invitation to apply,Flagship fixture business/);assert.doesNotMatch(csvText,/@example\.invalid/);
+
+        const search=await clients.prime.page('/prime/search/businesses?state=TX');assert.match(search.text,/Save search \+ weekly email/);
+        const saved=await clients.prime.post('/prime/saved-searches',{kind:'businesses',name:'Texas DBE',query:'state=TX&cert=dbe&bogus=1&page=2'});
+        assert.equal(saved.status,302);assert.equal(saved.headers.get('location'),'/prime/search/businesses?state=TX&cert=dbe');
+        const [[row]]=await db.execute("SELECT * FROM saved_searches WHERE prime_id=? AND name='Texas DBE'",[clients.primeId]);
+        assert.deepEqual(JSON.parse(row.filters),{state:'TX',cert:'dbe'});
+        const tools=await clients.prime.page('/prime/tools');assert.match(tools.text,/Texas DBE/);assert.match(tools.text,/New-match email alerts are/);
+        assert.equal((await clients.other.request(`/prime/saved-searches/${row.id}`)).status,404,'saved searches are private');
+
+        const digest=require('../server/services/saved-search-digest');
+        const mail=[];const send=async m=>{mail.push(m);};
+        assert.equal((await digest.run(db,{send,baseUrl:'https://test.invalid'})).emails,0,'nothing is sent before a week has passed');
+        await db.execute('UPDATE saved_searches SET last_sent_at=NOW() - INTERVAL 8 DAY, created_at=NOW() - INTERVAL 9 DAY WHERE id=?',[row.id]);
+        await db.execute('UPDATE businesses SET created_at=NOW() - INTERVAL 1 DAY WHERE id=?',[clients.businessId]);
+        await digest.run(db,{send,baseUrl:'https://test.invalid'});
+        const weekly=mail.find(m=>m.sections.some(s=>s.title.startsWith('Texas DBE')));
+        assert.ok(weekly,'weekly email lists the saved search');assert.equal(weekly.to,'flagship-prime@example.invalid');
+        assert.ok(weekly.sections.flatMap(s=>s.items).some(i=>i.name==='Flagship fixture business'));
+        mail.length=0;await digest.run(db,{send,baseUrl:'https://test.invalid'});
+        assert.ok(!mail.some(m=>m.sections.some(s=>s.title.startsWith('Texas DBE'))),'one email per week');
+
+        const alerts=require('../server/services/match-alerts');
+        mail.length=0;await alerts.run(db,{send,baseUrl:'https://test.invalid'});
+        assert.ok(!mail.some(m=>m.sections.some(s=>s.title==='Flagship alert posting')),'existing matches are a silent baseline');
+        await db.execute("DELETE FROM businesses WHERE email='flagship-newmatch@example.invalid'");
+        await db.execute("INSERT INTO businesses (company_name,contact_name,email,password_hash,phone,business_type,certifications,sam_uei,sam_registered,naics_codes,city,state,zip,service_radius,profile_pct,status) VALUES ('Flagship new match','Owner','flagship-newmatch@example.invalid','unused','0','LLC','[]','NEWMATCH0001','no','[\"541990\"]','Dallas','TX','75201','statewide',40,'active')");
+        await alerts.run(db,{send,baseUrl:'https://test.invalid'});
+        const alert=mail.find(m=>m.sections.some(s=>s.title==='Flagship alert posting'));
+        assert.ok(alert,'new match is emailed');assert.ok(alert.sections.flatMap(s=>s.items).some(i=>i.name==='Flagship new match'));
+        mail.length=0;await alerts.run(db,{send,baseUrl:'https://test.invalid'});
+        assert.ok(!mail.some(m=>m.sections.some(s=>s.title==='Flagship alert posting')),'each match is emailed once');
+
+        await clients.prime.page('/prime/tools');
+        assert.equal((await clients.prime.post('/prime/tools/alerts',{match_alerts:'0'})).status,302);
+        const [[prime]]=await db.execute('SELECT match_alerts FROM primes WHERE id=?',[clients.primeId]);assert.equal(prime.match_alerts,0);
+        assert.equal((await clients.prime.post(`/prime/saved-searches/${row.id}/delete`)).status,302);
+        const [[left]]=await db.execute('SELECT COUNT(*) AS n FROM saved_searches WHERE id=?',[row.id]);assert.equal(left.n,0);
+    }finally{
+        await db.execute("DELETE n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.opportunity_id=?",[id]);
+        await db.execute('DELETE FROM messages WHERE opportunity_id=?',[id]);
+        await db.execute('DELETE FROM opportunities WHERE id IN (?,?)',[id,alertId]);
+        await db.execute("DELETE FROM businesses WHERE email='flagship-newmatch@example.invalid'");
+        await db.execute('DELETE FROM saved_searches WHERE prime_id=?',[clients.primeId]);
+        await db.execute('DELETE FROM match_alerts_sent WHERE opportunity_id=?',[alertId]);
+        await db.execute('DELETE FROM match_alert_postings WHERE opportunity_id=?',[alertId]);
+        await db.execute('UPDATE primes SET match_alerts=1 WHERE id=?',[clients.primeId]);
+        await setPlan('basic','none');
+    }
+});

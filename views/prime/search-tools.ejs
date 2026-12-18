@@ -1,0 +1,32 @@
+<%#
+  CSV export (Pro, Enterprise) and saved searches (Enterprise) for a directory search.
+  Locals: kind ('businesses' | 'workers'), filters (the request query), prime.
+%>
+<%
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(locals.filters || {})) {
+    if (key === 'page') continue;
+    for (const v of [].concat(value)) if (v !== '' && v != null) params.append(key, String(v));
+  }
+  const qs = params.toString();
+  const tier = (locals.prime && prime.tier) || 'basic';
+%>
+<div class="search-tools" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:0 0 1rem;">
+  <% if (tier === 'basic') { %>
+    <a class="btn btn-sm btn-secondary" href="/prime/billing" title="Included with Pro and Enterprise">Download CSV (Pro)</a>
+    <a class="btn btn-sm btn-secondary" href="/prime/billing" title="Included with Enterprise">Save search (Enterprise)</a>
+  <% } else { %>
+    <a class="btn btn-sm btn-secondary" href="/prime/search/<%= kind %>.csv<%= qs ? '?' + qs : '' %>" download>Download CSV</a>
+    <% if (tier === 'enterprise') { %>
+      <form method="post" action="/prime/saved-searches" style="display:flex;gap:0.4rem;align-items:center;margin:0;">
+        <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+        <input type="hidden" name="kind" value="<%= kind %>">
+        <input type="hidden" name="query" value="<%= qs %>">
+        <input aria-label="Name this search" class="form-control" name="name" maxlength="120" placeholder="Name this search" style="max-width:14rem;">
+        <button class="btn btn-sm btn-primary">Save search + weekly email</button>
+      </form>
+    <% } else { %>
+      <a class="btn btn-sm btn-secondary" href="/prime/billing" title="Included with Enterprise">Save search (Enterprise)</a>
+    <% } %>
+  <% } %>
+</div>

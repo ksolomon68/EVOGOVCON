@@ -1,0 +1,91 @@
+<%
+  const tierName = tier.charAt(0).toUpperCase() + tier.slice(1);
+%>
+<section class="profile-section">
+  <div class="container">
+    <div class="profile-header">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+        <div>
+          <h1>Plan tools</h1>
+          <p class="section-sub">The tools included with your <strong><%= tierName %></strong> plan, in one place.</p>
+        </div>
+        <a href="/prime/billing" class="btn-sm btn-secondary"><%= tier === 'enterprise' ? 'Billing' : 'Compare plans' %></a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <div class="dash-card" style="margin-bottom:var(--space-lg);">
+      <div class="dash-card-header"><h2>Included with every plan</h2></div>
+      <ul style="margin:0.5rem 0 0;padding-left:1.2rem;line-height:1.8;">
+        <li>Post opportunities and RFQs</li>
+        <li>Automatic NAICS matches for every posting (<a href="/prime/opportunities">Manage RFQs</a>)</li>
+        <li>Search worker and business profiles</li>
+      </ul>
+    </div>
+
+    <div class="dash-card" style="margin-bottom:var(--space-lg);">
+      <div class="dash-card-header">
+        <h2>Pro tools</h2>
+        <span class="telemetry-chip"><span class="chip-dot <%= paid ? 'chip-success' : 'chip-info' %>"></span> <%= paid ? 'Included' : 'Pro and Enterprise' %></span>
+      </div>
+      <ul style="margin:0.5rem 0 1rem;padding-left:1.2rem;line-height:1.8;">
+        <li><strong>Invite all matches</strong> in one click from a posting's Suggested partners page.</li>
+        <li><strong>CSV export</strong> of business and labor searches and of each posting's matches.</li>
+        <li><strong>Posting insights</strong>: views, saves, applications, invitations and how many invited members applied.</li>
+        <li><strong>New-match email alerts</strong> when members who match your open postings join or update their NAICS codes.</li>
+      </ul>
+      <% if (paid) { %>
+        <form method="post" action="/prime/tools/alerts" style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin:0;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="match_alerts" value="<%= prime.match_alerts ? '0' : '1' %>">
+          <span>New-match email alerts are <strong><%= prime.match_alerts ? 'on' : 'off' %></strong>.</span>
+          <button class="btn btn-sm btn-secondary"><%= prime.match_alerts ? 'Turn off' : 'Turn on' %></button>
+        </form>
+      <% } else { %>
+        <a href="/prime/billing" class="btn btn-sm btn-primary">Upgrade to Pro</a>
+      <% } %>
+    </div>
+
+    <div class="dash-card" id="saved-searches" style="margin-bottom:var(--space-lg);">
+      <div class="dash-card-header">
+        <h2>Enterprise tools</h2>
+        <span class="telemetry-chip"><span class="chip-dot <%= enterprise ? 'chip-success' : 'chip-info' %>"></span> <%= enterprise ? 'Included' : 'Enterprise' %></span>
+      </div>
+      <ul style="margin:0.5rem 0 1rem;padding-left:1.2rem;line-height:1.8;">
+        <li><strong>Outreach report</strong>: every invitation and connection request you sent, the outcome, and the certifications of the members you reached, with CSV download.</li>
+        <li><strong>Saved searches</strong> with a weekly email of new members that fit them (up to 20).</li>
+      </ul>
+      <% if (!enterprise) { %>
+        <a href="/prime/billing" class="btn btn-sm btn-primary">Upgrade to Enterprise</a>
+      <% } else { %>
+        <p style="margin:0 0 1rem;"><a href="/prime/outreach" class="btn btn-sm btn-primary">Open outreach report</a></p>
+        <h3 style="font-size:1rem;margin:1rem 0 0.5rem;">Saved searches</h3>
+        <% if (!saved.length) { %>
+          <p style="color:#64748B;margin:0;">No saved searches yet. Run a search in <a href="/prime/search/businesses">Search Small Businesses</a> and choose <em>Save search</em>.</p>
+        <% } else { %>
+          <div style="display:grid;gap:0.75rem;">
+            <% for (const s of saved) { %>
+              <div style="border:1px solid #E2E8F0;border-radius:10px;padding:0.85rem 1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
+                <div>
+                  <a href="/prime/saved-searches/<%= s.id %>" style="font-weight:600;"><%= s.name %></a>
+                  <div style="color:#64748B;font-size:0.85rem;"><%= s.summary %> · Weekly email <%= s.weekly_email ? 'on' : 'off' %></div>
+                </div>
+                <div style="display:flex;gap:0.4rem;">
+                  <form method="post" action="/prime/saved-searches/<%= s.id %>/email" style="margin:0;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-sm btn-secondary"><%= s.weekly_email ? 'Stop email' : 'Email weekly' %></button>
+                  </form>
+                  <form method="post" action="/prime/saved-searches/<%= s.id %>/delete" style="margin:0;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-sm btn-secondary">Delete</button>
+                  </form>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+</section>

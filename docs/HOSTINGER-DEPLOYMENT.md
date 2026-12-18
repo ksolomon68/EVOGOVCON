@@ -39,3 +39,17 @@ Branding saved in CMS pages and FAQs is updated by an additive, idempotent displ
 ## Private administrator sign-in
 
 Use `/admin/login` with the real administrator email and existing account password. This page checks only administrator accounts and establishes a real session shared with the CMS. `/login` continues to support real administrators as well as member accounts. Login and password-recovery feedback remains visible after redirects. No password is reset by this change.
+
+## Pro and Enterprise email jobs
+
+Two hourly background jobs run on the elected scheduler process and send mail
+through the configured email transport (Resend or SMTP):
+
+- **New-match alerts** (Pro and Enterprise): emails a prime when members whose
+  NAICS codes match one of their open postings join or update their codes.
+  Matches a posting already had are not emailed. Primes can turn alerts off on
+  `/prime/tools`. Set `MATCH_ALERTS=off` to stop the job.
+- **Saved-search email** (Enterprise): once a week per saved search, emails new
+  members that fit it. Set `SAVED_SEARCH_EMAILS=off` to stop the job.
+
+Both only run for primes whose Stripe subscription is `active`.

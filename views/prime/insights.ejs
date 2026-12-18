@@ -1,0 +1,50 @@
+<%
+  const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '—';
+  const peak = Math.max(1, ...days.map(d => d.total));
+%>
+<section class="profile-section">
+  <div class="container">
+    <div class="profile-header">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+        <div>
+          <h1>Posting insights</h1>
+          <p class="section-sub"><strong><%= opp.title %></strong> · <%= opp.status %></p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a class="btn-sm btn-secondary" href="<%= basePath %>/opportunities/<%= encodeURIComponent(opp.id) %>/matches">Suggested partners</a>
+          <a class="btn-sm btn-secondary" href="<%= basePath %>/opportunities">&larr; Back to listings</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-grid" style="margin-bottom:var(--space-lg);">
+      <div class="summary-card primary"><div class="summary-value"><%= stats.views %></div><div class="summary-label">Views (one per member per day)</div></div>
+      <div class="summary-card primary"><div class="summary-value"><%= stats.visitors %></div><div class="summary-label">Different viewers</div></div>
+      <div class="summary-card primary"><div class="summary-value"><%= stats.saves %></div><div class="summary-label">Saved by members</div></div>
+      <div class="summary-card success"><div class="summary-value"><%= stats.applications %></div><div class="summary-label">Applications</div></div>
+      <div class="summary-card primary"><div class="summary-value"><%= stats.matches %></div><div class="summary-label">NAICS matches now</div></div>
+      <div class="summary-card success"><div class="summary-value"><%= stats.matchedApplicants %></div><div class="summary-label">Applicants who match your NAICS codes</div></div>
+      <div class="summary-card primary"><div class="summary-value"><%= stats.invites %></div><div class="summary-label">Members invited</div></div>
+      <div class="summary-card success"><div class="summary-value"><%= pct(stats.invitedApplied, stats.invites) %></div><div class="summary-label">Invited members who applied</div></div>
+    </div>
+
+    <div class="dash-card" style="margin-bottom:var(--space-lg);">
+      <div class="dash-card-header"><h2>Views, last 30 days</h2></div>
+      <div role="img" aria-label="Daily views for the last 30 days" style="display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:0.5rem;">
+        <% for (const d of days) { %>
+          <div title="<%= d.day %>: <%= d.total %>" style="flex:1;background:<%= d.total ? '#0891B2' : '#E2E8F0' %>;height:<%= Math.max(2, Math.round(110 * d.total / peak)) %>px;border-radius:2px 2px 0 0;"></div>
+        <% } %>
+      </div>
+      <div style="display:flex;justify-content:space-between;color:#64748B;font-size:0.8rem;margin-top:0.35rem;"><span><%= days[0].day %></span><span><%= days[days.length - 1].day %></span></div>
+    </div>
+
+    <% if (stats.byStatus.length) { %>
+      <div class="dash-card">
+        <div class="dash-card-header"><h2>Applications by status</h2></div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+          <% for (const [status, n] of stats.byStatus) { %><span class="telemetry-chip"><%= String(status).replace(/_/g, ' ') %>: <%= n %></span><% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</section>

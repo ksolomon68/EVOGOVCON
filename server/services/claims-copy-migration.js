@@ -12,39 +12,39 @@ const PAIRS = require('./data/claims-copy.json');
 const FAQS = require('./data/claims-faq.json');
 const MARKER = 'remove-unsupported-claims-v1';
 
-function rewrite(value) {
+function rewrite(value, pairs = PAIRS) {
     if (typeof value === 'string') {
         let out = value;
-        for (const [from, to] of PAIRS) if (out.includes(from)) out = out.split(from).join(to);
+        for (const [from, to] of pairs) if (out.includes(from)) out = out.split(from).join(to);
         return out;
     }
-    if (Array.isArray(value)) return value.map(rewrite);
+    if (Array.isArray(value)) return value.map(v => rewrite(v, pairs));
     if (value && typeof value === 'object') {
         const out = {};
-        for (const key of Object.keys(value)) out[key] = rewrite(value[key]);
+        for (const key of Object.keys(value)) out[key] = rewrite(value[key], pairs);
         return out;
     }
     return value;
 }
 const faqHtml = text => '<p>' + sanitize(text, { allowedTags: [], allowedAttributes: {} }) + '</p>';
 
-async function migrate(db) {
+async function migrate(db, { marker = MARKER, pairs = PAIRS, faqs = FAQS } = {}) {
     await db.execute('CREATE TABLE IF NOT EXISTS app_migrations (name VARCHAR(100) PRIMARY KEY) ENGINE=InnoDB');
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
-        const [marker] = await connection.execute('INSERT IGNORE INTO app_migrations (name) VALUES (?)', [MARKER]);
-        if (marker.affectedRows) {
+        const [claimed] = await connection.execute('INSERT IGNORE INTO app_migrations (name) VALUES (?)', [marker]);
+        if (claimed.affectedRows) {
             const [rows] = await connection.execute('SELECT content_key, data FROM cms_content WHERE deleted = FALSE FOR UPDATE');
             for (const row of rows) {
                 let value;
                 try { value = JSON.parse(row.data); } catch { continue; }
-                const updated = rewrite(value);
+                const updated = rewrite(value, pairs);
                 if (JSON.stringify(updated) !== JSON.stringify(value)) {
                     await connection.execute('UPDATE cms_content SET data = ? WHERE content_key = ?', [JSON.stringify(updated), row.content_key]);
                 }
             }
-            for (const faq of FAQS) {
+            for (const faq of faqs) {
                 await connection.execute('UPDATE cms_faqs SET answer = ? WHERE question = ? AND answer = ?',
                     [faqHtml(faq.newAnswer), faq.question, faqHtml(faq.oldAnswer)]);
             }
@@ -58,5 +58,6 @@ async function migrate(db) {
     }
 }
 
-module.exports = migrate;
+module.exports = db => migrate(db);
+module.exports.migrate = migrate;
 module.exports.rewrite = rewrite;

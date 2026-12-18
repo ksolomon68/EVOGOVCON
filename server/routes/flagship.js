@@ -10,6 +10,7 @@ const { record } = require('../services/performance');
 const lifecycle = require('../services/opportunity-lifecycle');
 const policy = require('../services/role-policy');
 const matching = require('../services/naics-matching');
+const plans = require('../services/plans');
 const router = express.Router();
 const roles = { labor: 'worker', business: 'business', prime: 'prime', admin: 'admin' };
 const tables = { worker: 'workers', business: 'businesses', prime: 'primes', admin: 'admins' };
@@ -336,10 +337,66 @@ router.post('/:portal(prime|business|admin)/opportunities/:id/attachments/:attac
     await fileStorage.remove('capabilities',files[0].storage_name).catch(err=>{if(err.code!=='ENOENT')throw err;});
     res.redirect(`/${req.params.portal}/${req.user.type==='business'?'jobs':'opportunities'}/${encodeURIComponent(opp.id)}/edit`);
 }));
+// Bulk invite and CSV export are Pro/Enterprise prime features (admins too).
+const bulkPortal = portal => ['prime','admin'].includes(portal);
+const paidFeatures = req => plans.hasPaidFeatures(req.user.type, req.account);
 router.get('/:portal(prime|business|admin)/opportunities/:id/matches', ...portalAuth, publisher, wrap(async(req,res)=>{
     const opp=await opportunity(req);if(!opp || !managed(req,opp))return notFound(res);
     const matches=await matching.partners(getDb(),opp.naics_codes,opp.listing_type || 'opportunity');
-    res.render('shared/opportunity-matches',{title:'Suggested partners',basePath:`/${req.params.portal}`,opp,matches});
+    const invited=await alreadyInvited(opp,req.user,matches);
+    res.render('shared/opportunity-matches',{title:'Suggested partners',basePath:`/${req.params.portal}`,opp,matches,invited,
+        bulk:bulkPortal(req.params.portal),paid:paidFeatures(req),open:open(opp),flash:req.session.flash||res.locals.flash||null});
+    delete req.session.flash;
+}));
+// Members this poster already invited to, or who already applied to, this posting.
+async function alreadyInvited(opp,sender,matches){
+    const done=new Set();
+    if(!matches.length)return done;
+    const [invites]=await getDb().execute("SELECT receiver_type AS type,receiver_id AS id FROM messages WHERE opportunity_id=? AND message_type='invite' AND sender_type=? AND sender_id=?",[opp.id,sender.type,sender.id]);
+    const [applied]=await getDb().execute('SELECT applicant_type AS type,applicant_id AS id FROM applications WHERE opportunity_id=?',[opp.id]);
+    for(const row of [...invites,...applied])done.add(`${row.type}:${row.id}`);
+    return done;
+}
+async function sendInvite(db,sender,opp,type,id){
+    const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,'invite',?,?)",[sender.type,sender.id,type,id,opp.id,`Invitation: ${opp.title}`,`You are invited to apply for ${opp.title}. View the opportunity at /opportunities/${opp.id}.`]);
+    await db.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[type,id,message.insertId]);
+}
+router.post('/:portal(prime|admin)/opportunities/:id/invite-all', ...portalAuth, publisher, csrf, wrap(async(req,res)=>{
+    const opp=await opportunity(req);if(!opp || !managed(req,opp))return notFound(res);
+    const back=`/${req.params.portal}/opportunities/${encodeURIComponent(opp.id)}/matches`;
+    if(!paidFeatures(req)){req.session.flash={type:'warning',message:'Inviting all matches at once is included with the Pro and Enterprise plans.'};return res.redirect('/prime/billing');}
+    if(!open(opp))return res.status(400).send('Publish an open opportunity before inviting applicants.');
+    const matches=(await matching.partners(getDb(),opp.naics_codes,opp.listing_type || 'opportunity')).filter(m=>policy.canApply(m.type,opp));
+    const skip=await alreadyInvited(opp,req.user,matches);
+    const targets=matches.filter(m=>!skip.has(`${m.type}:${m.id}`));
+    const connection=await getDb().getConnection();
+    try{
+        await connection.beginTransaction();
+        for(const m of targets)await sendInvite(connection,req.user,opp,m.type,m.id);
+        await connection.commit();
+    }catch(err){await connection.rollback();throw err;}finally{connection.release();}
+    const skipped=matches.length-targets.length;
+    flash(req,`Invited ${targets.length} matched ${targets.length===1?'member':'members'}.`+(skipped?` ${skipped} already invited or applied.`:''));
+    res.redirect(back);
+}));
+router.get('/:portal(prime|admin)/opportunities/:id/matches.csv', ...portalAuth, publisher, wrap(async(req,res)=>{
+    const opp=await opportunity(req);if(!opp || !managed(req,opp))return notFound(res);
+    if(!paidFeatures(req)){req.session.flash={type:'warning',message:'CSV export is included with the Pro and Enterprise plans.'};return res.redirect('/prime/billing');}
+    const matches=await matching.partners(getDb(),opp.naics_codes,opp.listing_type || 'opportunity');
+    const invited=await alreadyInvited(opp,req.user,matches);
+    const details=new Map();
+    for(const [type,table,cols] of [['business','businesses','certifications,sam_registered,naics_codes'],['worker','workers','certifications,sam_registered,trade_category']]){
+        const ids=matches.filter(m=>m.type===type).map(m=>m.id);
+        if(!ids.length)continue;
+        const [rows]=await getDb().execute(`SELECT id,${cols} FROM ${table} WHERE id IN (${ids.map(()=>'?').join(',')})`,ids);
+        for(const row of rows)details.set(`${type}:${row.id}`,row);
+    }
+    const list=value=>{try{const v=typeof value==='string'?JSON.parse(value):value;return Array.isArray(v)?v:[];}catch{return value?[value]:[];}};
+    const base=require('../agency.config').baseUrl;
+    const safeId=String(opp.id).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,60);
+    require('../services/csv').send(res,`evogovcon-matches-${safeId}.csv`,
+        ['Type','Name','City','State','Matching NAICS','Code match %','All NAICS codes','Certifications (self-reported)','SAM.gov registered','Invited or applied','Profile link'],
+        matches.map(m=>{const d=details.get(`${m.type}:${m.id}`)||{};return [m.type==='worker'?'Labor member':'Small business',m.name,m.city,m.state,m.matched,m.score,matching.codes(m.naics_codes),list(d.certifications),d.sam_registered,invited.has(`${m.type}:${m.id}`)?'Yes':'No',`${base}/directory/${m.type}/${m.id}`];}));
 }));
 router.post('/:portal(prime|business|admin)/opportunities/:id/invite', ...portalAuth, publisher, csrf, wrap(async(req,res)=>{
     const opp=await opportunity(req);if(!opp || !managed(req,opp))return notFound(res);
@@ -348,8 +405,7 @@ router.post('/:portal(prime|business|admin)/opportunities/:id/invite', ...portal
     if(!policy.canApply(type,opp) || !/^\d+$/.test(id))return res.status(400).send('Invalid recipient.');
     const [targets]=await getDb().execute(`SELECT id FROM ${tables[type]} WHERE id=? AND status='active'`,[id]);
     if(!targets.length)return notFound(res);
-    const [message]=await getDb().execute("INSERT INTO messages (sender_type,sender_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,'invite',?,?)",[req.user.type,req.user.id,type,id,opp.id,`Invitation: ${opp.title}`,`You are invited to apply for ${opp.title}. View the opportunity at /opportunities/${opp.id}.`]);
-    await getDb().execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[type,id,message.insertId]);
+    await sendInvite(getDb(),req.user,opp,type,id);
     flash(req,'Invitation sent.');res.redirect(req.user.type==='business'?'/business/jobs':`/${req.params.portal}/opportunities`);
 }));
 

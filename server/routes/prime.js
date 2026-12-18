@@ -34,7 +34,11 @@ const SUBSCRIPTION_TIERS = [
         features: [
             'Everything in Basic',
             'Unlimited profile views',
-            'Send up to 20 connection requests per month'
+            'Send up to 20 connection requests per month',
+            'Invite all matched members in one click',
+            'CSV export of searches and matches',
+            'Email alerts for new NAICS matches',
+            'Insights for each posting'
         ]
     },
     {
@@ -43,7 +47,9 @@ const SUBSCRIPTION_TIERS = [
         price: '$99/month',
         features: [
             'Everything in Pro',
-            'Unlimited connection requests'
+            'Unlimited connection requests',
+            'Outreach report with CSV download',
+            'Saved searches with a weekly email'
         ]
     }
 ];
@@ -72,9 +78,7 @@ function safeJson(val, fallback) {
 // A prime only gets a paid tier's limits once Stripe confirms an active
 // subscription; a self-selected tier with no active subscription behaves
 // as basic until payment succeeds.
-function effectiveTier(prime) {
-    return prime.subscription_status === 'active' ? prime.subscription_tier : 'basic';
-}
+const { effectiveTier } = require('../services/plans');
 
 function decoratePrime(prime) {
     if (!prime) return prime;
@@ -469,6 +473,50 @@ router.post('/billing/portal', requireType('prime'), async (req, res) => {
     }
 });
 
+// Directory searches shared by the result pages, CSV export and saved searches.
+const { searchWorkers, searchBusinesses } = require('../services/directory-search');
+
+// ── CSV export of directory searches (Pro and Enterprise) ──────────────────────
+// Exports hold public profile fields only; email and phone stay private until
+// the member accepts a connection.
+const EXPORT_LIMIT = 1000;
+async function paidPrime(req, res) {
+    const [rows] = await getDb().execute('SELECT * FROM primes WHERE id = ?', [req.user.id]);
+    const prime = rows[0];
+    if (!prime || prime.active !== 1) { res.status(403).send('Account is not active.'); return null; }
+    if (!require('../services/plans').hasPaidFeatures('prime', prime)) {
+        flash(req, 'warning', 'CSV export is included with the Pro and Enterprise plans.');
+        res.redirect('/prime/billing');
+        return null;
+    }
+    return prime;
+}
+const profileUrl = (type, id) => `${require('../agency.config').baseUrl}/directory/${type}/${id}`;
+router.get('/search/businesses.csv', requireType('prime'), async (req, res) => {
+    try {
+        if (!(await paidPrime(req, res))) return;
+        const rows = await searchBusinesses(getDb(), req.query, EXPORT_LIMIT);
+        require('../services/csv').send(res, 'evogovcon-businesses.csv',
+            ['Company', 'Business type', 'NAICS codes', 'Certifications (self-reported)', 'SAM.gov registered', 'City', 'State', 'Service radius', 'Profile completeness %', 'Profile link'],
+            rows.map(b => [b.company_name, b.business_type, b.naics_codes, b.certifications, b.sam_registered, b.city, b.state, b.service_radius, b.profile_pct, profileUrl('business', b.id)]));
+    } catch (err) {
+        console.error('EVOGOVCON [prime/search/businesses.csv]:', err);
+        res.status(500).send('Export failed. Please try again.');
+    }
+});
+router.get('/search/workers.csv', requireType('prime'), async (req, res) => {
+    try {
+        if (!(await paidPrime(req, res))) return;
+        const rows = await searchWorkers(getDb(), req.query, EXPORT_LIMIT);
+        require('../services/csv').send(res, 'evogovcon-workers.csv',
+            ['Name', 'Trade', 'Skills', 'Certifications (self-reported)', 'Years experience', 'SAM.gov registered', 'City', 'State', 'Travel', 'Profile completeness %', 'Profile link'],
+            rows.map(w => [w.full_name, w.trade_category, w.skills, w.certifications, w.years_experience, w.sam_registered, w.city, w.state, w.travel_willingness, w.profile_pct, profileUrl('worker', w.id)]));
+    } catch (err) {
+        console.error('EVOGOVCON [prime/search/workers.csv]:', err);
+        res.status(500).send('Export failed. Please try again.');
+    }
+});
+
 // ── GET /prime/search/workers ──────────────────────────────────────────────────
 router.get('/search/workers', requireType('prime'), async (req, res) => {
     try {
@@ -500,41 +548,7 @@ router.get('/search/workers', requireType('prime'), async (req, res) => {
             });
         }
 
-        const { trade, state } = req.query;
-        const travel_willingness=(req.query.travel_willingness || req.query.travel || '').replace('local_only','local');
-        const sam_registered=req.query.sam_registered || req.query.sam;
-        const certFilter=req.query.certifications || req.query.cert;
-
-        const conditions = ['w.status = ?'];
-        const params = ['active'];
-
-        if (trade)             { conditions.push('w.trade_category = ?');      params.push(trade); }
-        if (state)             { conditions.push('w.state = ?');               params.push(state); }
-        if (travel_willingness){ conditions.push('w.travel_willingness = ?');  params.push(travel_willingness); }
-        if (sam_registered)    { conditions.push('w.sam_registered = ?');      params.push(sam_registered); }
-
-        const where = conditions.join(' AND ');
-        const [results] = await db.execute(
-            `SELECT id, full_name, trade_category, skills, certifications,
-                    years_experience, sam_registered, business_entity,
-                    city, state, zip, travel_willingness, profile_pct, experience_summary
-             FROM workers w WHERE ${where}
-             ORDER BY profile_pct DESC LIMIT 50`,
-            params
-        );
-
-        // Filter by certification client-side friendly (JSON field)
-        let filtered = results.map(w => ({
-            ...w,
-            skills: safeJson(w.skills, []),
-            certifications: safeJson(w.certifications, [])
-        }));
-
-        if (certFilter) {
-            const selected=Array.isArray(certFilter)?certFilter:[certFilter];
-            const normalize=value=>String(value).toLowerCase().replace(/[^a-z0-9]/g,'');
-            filtered = filtered.filter(w => selected.every(cert=>w.certifications.map(normalize).includes(normalize(cert))));
-        }
+        const filtered = await searchWorkers(db, req.query);
 
         // Increment view count for basic tier
         if (prime.tier === 'basic' && filtered.length > 0) {
@@ -592,42 +606,7 @@ router.get('/search/businesses', requireType('prime'), async (req, res) => {
             });
         }
 
-        const { state, service_radius } = req.query;
-        const naics_code=req.query.naics_code || req.query.naics;
-        const sam_registered=req.query.sam_registered || req.query.sam;
-        const certFilter=req.query.certifications || req.query.cert;
-
-        const conditions = ['status = ?'];
-        const params = ['active'];
-
-        if (state)          { conditions.push('state = ?');          params.push(state); }
-        if (service_radius) { conditions.push('service_radius = ?'); params.push(service_radius); }
-        if (sam_registered) { conditions.push('sam_registered = ?'); params.push(sam_registered); }
-
-        const where = conditions.join(' AND ');
-        const [results] = await db.execute(
-            `SELECT id, company_name, contact_name, business_type, certifications,
-                    sam_registered, naics_codes, service_description,
-                    city, state, zip, service_radius, profile_pct
-             FROM businesses WHERE ${where}
-             ORDER BY profile_pct DESC LIMIT 50`,
-            params
-        );
-
-        let filtered = results.map(b => ({
-            ...b,
-            certifications: safeJson(b.certifications, []),
-            naics_codes:    safeJson(b.naics_codes, [])
-        }));
-
-        if (certFilter) {
-            const selected=Array.isArray(certFilter)?certFilter:[certFilter];
-            const normalize=value=>String(value).toLowerCase().replace(/[^a-z0-9]/g,'');
-            filtered = filtered.filter(b => selected.every(cert=>b.certifications.map(normalize).includes(normalize(cert))));
-        }
-        if (naics_code) {
-            filtered = filtered.filter(b => b.naics_codes.map(String).includes(String(naics_code)));
-        }
+        const filtered = await searchBusinesses(db, req.query);
 
         if (prime.tier === 'basic' && filtered.length > 0) {
             await db.execute(

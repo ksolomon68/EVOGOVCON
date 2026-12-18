@@ -82,12 +82,13 @@
           <% if (locals.connectionLimit) { %>
             <span class="connection-limit-note">
               <% if (prime.tier === 'basic') { %>
-                <span class="badge badge-amber"><%= locals.connectionsUsed || 0 %> / 10 connections used this month</span>
+                <span class="badge badge-amber"><%= locals.connectionsUsed || 0 %> / 5 connection requests used this month</span>
               <% } %>
             </span>
           <% } %>
         </div>
 
+        <% if (!locals.limitReached) { %><%- include('search-tools', { kind: 'workers', filters: locals.filters || {} }) %><% } %>
         <% if (locals.results && results.length > 0) { %>
           <%- include('../shared/directory-cards', { profiles: results, profileType: 'worker' }) %>
 

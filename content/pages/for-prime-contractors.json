@@ -76,14 +76,14 @@
           {
             "id": "tier-pro",
             "title": "Pro — $49/month (Most Popular)",
-            "body": "Everything in Basic, plus unlimited profile views and 20 connection requests per month.",
+            "body": "Everything in Basic, plus unlimited profile views, 20 connection requests per month, one-click invitations to all matches, CSV export, new-match email alerts and insights for each posting.",
             "buttonLabel": "Select Pro Plan",
             "buttonHref": "/prime/register?tier=pro"
           },
           {
             "id": "tier-enterprise",
             "title": "Enterprise — $99/month",
-            "body": "Everything in Pro, plus unlimited connection requests.",
+            "body": "Everything in Pro, plus unlimited connection requests, an outreach report with CSV download, and saved searches with a weekly email.",
             "buttonLabel": "Select Enterprise Plan",
             "buttonHref": "/prime/register?tier=enterprise"
           }

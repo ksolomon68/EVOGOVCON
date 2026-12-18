@@ -197,12 +197,15 @@ async function startServer() {
         await leader.start();
         require('./services/opportunity-import').schedule(getDb(), { isLive });
         require('./services/evoalliance-feed').schedule(getDb());
+        require('./services/match-alerts').schedule(getDb());
+        require('./services/saved-search-digest').schedule(getDb());
         setInterval(() => {
             if (leader.isLeader()) sessionStore.prune().catch(err => console.error('Session cleanup:', err.message));
         }, 15 * 60 * 1000).unref();
 
         app.use(require('./routes/ecosystem'));
         app.use(require('./routes/flagship'));
+        app.use(require('./routes/plan-tools'));
 
         // Auth
         await require('./partners/store').migrate();

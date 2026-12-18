@@ -640,8 +640,10 @@ async function initDatabase() {
         await require('./services/branding-migration')(db);
         await require('./services/homepage-copy-migration')(db);
         await require('./services/claims-copy-migration')(db);
+        await require('./services/plan-copy-migration')(db);
         await require('./services/remove-phone-migration')(db);
         await require('./services/ecosystem-schema')(db);
+        await require('./services/plan-features-schema')(db);
         await require('./services/opportunity-import').migrate(db);
         await require('./services/evoalliance-feed').migrate(db);
         await require('./services/mysql-session-store').migrate(db);

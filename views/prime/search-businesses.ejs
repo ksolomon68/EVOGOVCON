@@ -68,10 +68,11 @@
         <div class="results-meta">
           <span><%= locals.results?.length || 0 %> businesses found</span>
           <% if (prime.tier === 'basic') { %>
-            <span class="badge badge-amber"><%= locals.connectionsUsed || 0 %> / 10 connections used this month</span>
+            <span class="badge badge-amber"><%= locals.connectionsUsed || 0 %> / 5 connection requests used this month</span>
           <% } %>
         </div>
 
+        <% if (!locals.limitReached) { %><%- include('search-tools', { kind: 'businesses', filters: locals.filters || {} }) %><% } %>
         <% if (locals.results && results.length > 0) { %>
           <%- include('../shared/directory-cards', { profiles: results, profileType: 'business' }) %>
 

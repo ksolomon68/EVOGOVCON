@@ -244,8 +244,27 @@ async function sendPasswordReset({ to, resetUrl }) {
     });
 }
 
+// A list email (new-match alerts, saved-search digests). All text is escaped.
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function sendDigest({ to, subject, greeting, intro, sections, cta, footnote }) {
+    const html = wrap(`
+          <p>${esc(greeting)}</p>
+          <p>${esc(intro)}</p>
+          ${sections.map(section => `
+            <p style="margin:20px 0 6px"><strong>${esc(section.title)}</strong></p>
+            <ul style="padding-left:18px;margin:0 0 12px">
+              ${section.items.map(item => `<li style="margin-bottom:6px"><a href="${esc(item.url)}" style="color:#0369A1">${esc(item.name)}</a>${item.detail ? ` — <span style="color:#64748B">${esc(item.detail)}</span>` : ''}</li>`).join('')}
+            </ul>`).join('')}
+          ${cta ? `<p><a href="${esc(cta.href)}" class="btn">${esc(cta.label)}</a></p>` : ''}
+          ${footnote ? `<p style="font-size:.85rem;color:#64748B">${esc(footnote)}</p>` : ''}
+        `);
+    const text = [greeting, intro, ...sections.flatMap(section => [section.title, ...section.items.map(item => `- ${item.name}${item.detail ? ` (${item.detail})` : ''}: ${item.url}`)]), cta ? `${cta.label}: ${cta.href}` : '', footnote || ''].filter(Boolean).join('\n');
+    return sendEmail({ to, subject, html, text });
+}
+
 module.exports = {
     sendEmail,
+    sendDigest,
     sendWorkerWelcome,
     sendBusinessWelcome,
     sendPrimeWelcomePending,

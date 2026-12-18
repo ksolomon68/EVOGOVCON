@@ -18,6 +18,28 @@
         <p style="margin:0;color:#64748B;font-size:0.88rem;line-height:1.6;">Matches update automatically from registered NAICS codes. The coverage score shows how many of the opportunity’s required codes match the partner. Review past performance, certifications, and availability before inviting.</p>
     </div>
 
+    <%- include('../partials/flash') %>
+    <% if(locals.bulk && matches.length) { %>
+        <% const pending = matches.filter(m => !(locals.invited || new Set()).has(m.type + ':' + m.id)).length; %>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;margin-bottom:1.5rem;">
+            <% if(locals.paid) { %>
+                <% if(locals.open && pending) { %>
+                    <form method="post" action="<%= basePath %>/opportunities/<%= encodeURIComponent(opp.id) %>/invite-all" style="margin:0;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button class="btn btn-primary btn-sm">Invite all <%= pending %> <%= pending === 1 ? 'match' : 'matches' %></button>
+                    </form>
+                <% } else if(locals.open) { %>
+                    <span class="status-badge badge-cyan">Every match has been invited or has applied</span>
+                <% } %>
+                <a class="btn btn-secondary btn-sm" href="<%= basePath %>/opportunities/<%= encodeURIComponent(opp.id) %>/matches.csv" download>Download CSV</a>
+                <a class="btn btn-secondary btn-sm" href="<%= basePath %>/opportunities/<%= encodeURIComponent(opp.id) %>/insights">Posting insights</a>
+            <% } else { %>
+                <a class="btn btn-secondary btn-sm" href="/prime/billing">Invite all matches (Pro)</a>
+                <a class="btn btn-secondary btn-sm" href="/prime/billing">Download CSV (Pro)</a>
+            <% } %>
+        </div>
+    <% } %>
+
     <% if(!matches.length) { %>
         <div class="empty-state-inline" style="padding:2.5rem;text-align:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:14px;margin-bottom:1.5rem;">
             <p style="margin:0;color:#64748B;">No matching active businesses or workers found for this code combination yet.</p>
@@ -46,11 +68,15 @@
                     Matching NAICS: <strong><%= partner.matched.join(', ') %></strong>
                 </div>
                 <div>
+                    <% if((locals.invited || new Set()).has(partner.type + ':' + partner.id)) { %>
+                    <span class="status-badge badge-cyan">Invited or applied</span>
+                    <% } else { %>
                     <form method="post" action="<%= basePath %>/opportunities/<%= encodeURIComponent(opp.id) %>/invite" style="display:inline-block;margin:0;">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <input type="hidden" name="target_key" value="<%= partner.type %>:<%= partner.id %>">
                         <button class="btn btn-primary btn-sm">Invite to Apply &rarr;</button>
                     </form>
+                    <% } %>
                 </div>
             </article>
         <% } %>
