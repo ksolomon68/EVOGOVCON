@@ -24,7 +24,7 @@
     <h2><%= document ? (isWorker ? 'Replace Resume' : 'Replace Statement') : (isWorker ? 'Upload Resume' : 'Upload Statement') %></h2>
 </div>
 <p style="color:var(--color-text-secondary);font-size:0.92rem;line-height:1.6;margin-bottom:1.25rem;">
-    PDF format only, up to <%= locals.uploadLimitMB || 10 %> MB. Verified members can review and download your <%= isWorker ? 'resume for trade jobs and subcontracting dispatch' : 'capability statement for contracting opportunities' %>. <%= document ? 'Uploading a new file safely replaces your previous document.' : '' %>
+    PDF format only, up to <%= locals.uploadLimitMB || 10 %> MB. Signed-in members can view and download your <%= isWorker ? 'resume for trade jobs and subcontracting dispatch' : 'capability statement for contracting opportunities' %>. <%= document ? 'Uploading a new file safely replaces your previous document.' : '' %>
 </p>
 <form method="post" action="<%= basePath %>/documents" enctype="multipart/form-data" style="max-width:540px;">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -787,3 +787,26 @@ test('linked and project-matched members can message and share private documents
         await db.execute('DELETE FROM primes WHERE id=?',[p.insertId]);
     }
 });
+
+test('free members see NAICS matches beside their statement and posters see matches on each posting',async()=>{
+    const id='flagship-match-panel';
+    await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,naics_codes,posted_by,posted_by_type,listing_type) VALUES (?,'Flagship panel match','Scope','Construction','Construction','published','2099-01-01','[\"541620\"]',?,'prime','opportunity')",[id,clients.primeId]);
+    const [[before]]=await db.execute('SELECT naics_codes FROM businesses WHERE id=?',[clients.businessId]);
+    try{
+        const docs=await clients.business.page('/business/documents');
+        assert.equal(docs.res.status,200);assert.match(docs.text,/Your NAICS codes and automatic matches/);assert.doesNotMatch(docs.text,/Encrypted/);
+        const saved=await clients.business.post('/business/matches/codes',{naics_codes:'541620, 237130',redirect_to:'documents'});
+        assert.equal(saved.status,302);assert.equal(saved.headers.get('location'),'/business/documents#naics-matches');
+        const [[row]]=await db.execute('SELECT naics_codes FROM businesses WHERE id=?',[clients.businessId]);assert.deepEqual(typeof row.naics_codes==='string'?JSON.parse(row.naics_codes):row.naics_codes,['237130','541620']);
+        const after=await clients.business.page('/business/documents');assert.match(after.text,/Flagship panel match/);
+        assert.equal((await clients.business.post('/business/matches/codes',{naics_codes:'999999'})).status,400);
+        const listings=await clients.prime.page('/prime/opportunities');assert.equal(listings.res.status,200);
+        assert.match(listings.text,/matching small business/);assert.match(listings.text,/Flagship fixture business/);
+        const dashboard=await clients.prime.page('/prime/dashboard');assert.match(dashboard.text,/Automatic matches/);
+        const workerDocs=await clients.worker.page('/labor/documents');assert.match(workerDocs.text,/Your NAICS codes and automatic matches/);
+    }finally{
+        await db.execute('UPDATE businesses SET naics_codes=? WHERE id=?',[typeof before.naics_codes==='string'?before.naics_codes:JSON.stringify(before.naics_codes),clients.businessId]);
+        await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+    }
+});

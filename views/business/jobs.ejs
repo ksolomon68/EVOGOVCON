@@ -50,6 +50,7 @@
                 <%= job.scope_summary %>
             </p>
 
+            <%- include('../shared/posting-matches', { summary: (locals.partnerMatches || {})[job.id], href: '/business/opportunities/' + encodeURIComponent(job.id) + '/matches', kind: 'job' }) %>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
                 <a class="btn btn-secondary btn-sm" href="/business/jobs/<%= job.id %>/edit">Edit Job</a>
                 <a class="btn btn-secondary btn-sm" href="/business/opportunities/<%= job.id %>/matches">Find Matching Labor</a>

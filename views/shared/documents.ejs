@@ -7,14 +7,15 @@
             <span><%= isWorker ? 'Career & Trade Credentials' : 'Contractor Qualifications' %></span>
         </div>
         <h1><%= isWorker ? 'Professional' : 'Capability' %> <span><%= isWorker ? 'Resume' : 'Statement' %></span></h1>
-        <p><%= isWorker ? 'Upload and manage your verified PDF resume so prime contractors and hiring businesses can review your trade experience, certifications, and availability.' : 'Share your capabilities, past performance, and core competencies with potential contracting partners across Texas.' %></p>
+        <p><%= isWorker ? 'Upload and manage your PDF resume so prime contractors and hiring businesses can review your trade experience, certifications, and availability.' : 'Share your capabilities, past performance, and core competencies with potential contracting partners, and see the open opportunities that match your NAICS codes.' %></p>
         <div class="hero-telemetry-chips">
-            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> <%= isWorker ? 'Resume Sync: Live' : 'Capability Engine: Active' %></span>
-            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> PDF Secure Storage: Encrypted</span>
-            <span class="telemetry-chip"><span class="chip-dot chip-info"></span> Directory Integration: Public</span>
+            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> PDF only · up to 10 MB</span>
+            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Viewable by signed-in members</span>
+            <% if (locals.matchResult) { %><span class="telemetry-chip"><span class="chip-dot chip-info"></span> NAICS matches: <%= matchResult.matches.length %></span><% } %>
         </div>
     </div>
 </section>
 <section class="dash-card recommendations-list" style="padding:var(--space-xl)">
 <%- include('capability-upload') %>
 </section>
+<% if (locals.matchResult) { %><%- include('naics-match-panel') %><% } %>

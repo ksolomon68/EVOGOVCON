@@ -2,13 +2,13 @@
     <div class="hero-content hero-welcome">
         <div class="wfc-eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>Algorithmic Procurement Engine</span>
+            <span>NAICS Matching</span>
         </div>
         <h1>Automatic <span>NAICS Matches</span></h1>
-        <p><%= user.type === 'worker' ? 'Verified trade jobs and prevailing wage contracts matched automatically to your active NAICS codes and skills.' : 'Prime contractor RFQs and subcontracting solicitations matched to your registered NAICS codes.' %></p>
+        <p><%= user.type === 'worker' ? 'Open trade jobs on EVOGOVCON that share at least one of your NAICS codes.' : 'Open opportunities on EVOGOVCON that share at least one of your NAICS codes.' %></p>
         <div class="hero-telemetry-chips">
-            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> NAICS Engine: Active</span>
-            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Auto-Sync: Realtime</span>
+            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> Included with free membership</span>
+            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Updated each time you open this page</span>
             <span class="telemetry-chip"><span class="chip-dot chip-info"></span> Matched Records: <%= result.matches ? result.matches.length : 0 %></span>
         </div>
     </div>
@@ -17,13 +17,13 @@
 <section class="dash-card recommendations-list" style="padding:var(--space-xl)">
     <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1.75rem;">
         <p style="margin:0 0 0.5rem 0;color:#334155;font-weight:600;font-size:0.95rem;">💡 How Automatic Matching Works</p>
-        <p style="margin:0;color:#64748B;font-size:0.88rem;line-height:1.6;">Matches update live from your profile's NAICS classifications against active procurement postings. The coverage percentage indicates code overlap. Always verify specific scope, certifications, and bonding requirements before applying.</p>
+        <p style="margin:0;color:#64748B;font-size:0.88rem;line-height:1.6;">Each time you open this page, your NAICS codes are compared with every open posting on EVOGOVCON. The coverage percentage indicates code overlap. Always verify specific scope, certifications, and bonding requirements before applying.</p>
     </div>
 
-    <% if(user.type === 'worker') { %>
+    <% if(['worker','business'].includes(user.type)) { %>
         <details style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
             <summary style="font-weight:700;color:#0F172A;cursor:pointer;">⚙️ Customize My NAICS Matching Codes</summary>
-            <form method="post" action="/labor/matches/codes" style="margin-top:1rem;">
+            <form method="post" action="<%= basePath %>/matches/codes" style="margin-top:1rem;">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <div class="form-group" style="margin-bottom:1rem;">
                     <label for="match-codes" style="font-weight:600;display:block;margin-bottom:0.4rem;font-size:0.88rem;">Active NAICS Codes (comma-separated):</label>
@@ -51,11 +51,11 @@
 
     <% if(!result.codes.length) { %>
         <div class="empty-state-inline" style="padding:2rem;text-align:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:14px;">
-            <p style="margin:0;color:#64748B;"><%= user.type === 'worker' ? 'Update your NAICS matching codes above to begin seeing automated job matches.' : 'Add your registered NAICS codes to your business profile to activate the auto-match engine.' %></p>
+            <p style="margin:0;color:#64748B;"><%= user.type === 'worker' ? 'Update your NAICS matching codes above to begin seeing automated job matches.' : 'Add your NAICS codes above to start seeing automatic matches.' %></p>
         </div>
     <% } else if(!result.matches.length) { %>
         <div class="empty-state-inline" style="padding:2rem;text-align:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:14px;">
-            <p style="margin:0;color:#64748B;">No open opportunities match your current codes today. New contracts that match your trade codes will appear here automatically.</p>
+            <p style="margin:0;color:#64748B;">No open postings match your current codes today. New postings that share your codes will appear here.</p>
         </div>
     <% } %>
 

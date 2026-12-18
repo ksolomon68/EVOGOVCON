@@ -1,0 +1,31 @@
+<%# Shown beside a free member's uploaded statement or resume: the NAICS codes used for matching, and what they match today. %>
+<% const plural = user.type === 'worker' ? 'jobs' : 'opportunities'; %>
+<section class="dash-card recommendations-list" id="naics-matches" style="padding:var(--space-xl);margin-top:1.5rem" aria-labelledby="naics-match-heading">
+    <div class="dash-card-header" style="margin-top:0;">
+        <h2 id="naics-match-heading">Your NAICS codes and automatic matches</h2>
+    </div>
+    <p style="color:var(--color-text-secondary);font-size:0.92rem;line-height:1.6;">
+        We compare these codes with every open <%= user.type === 'worker' ? 'job' : 'opportunity' %> on EVOGOVCON and list the ones that share at least one code. Matching is included with your free membership.
+    </p>
+    <form method="post" action="<%= basePath %>/matches/codes" style="margin:1rem 0 1.5rem;max-width:600px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="redirect_to" value="documents">
+        <label for="doc-match-codes" style="font-weight:600;display:block;margin-bottom:0.4rem;font-size:0.88rem;">NAICS codes (comma-separated)</label>
+        <input class="form-control" id="doc-match-codes" name="naics_codes" list="naics-code-options" value="<%= matchResult.codes.join(', ') %>" placeholder="e.g. 237130, 238210" style="width:100%;">
+        <datalist id="naics-code-options"><% for (const row of naicsDirectory) { %><option value="<%= row.code %>"><%= row.description %></option><% } %></datalist>
+        <button class="btn btn-primary btn-sm" style="margin-top:0.75rem;">Save codes and update matches</button>
+    </form>
+    <% if (!matchResult.codes.length) { %>
+        <p style="color:#64748B;">Add at least one NAICS code above to start receiving matches.</p>
+    <% } else if (!matchResult.matches.length) { %>
+        <p style="color:#64748B;">No open <%= plural %> match <%= matchResult.codes.join(', ') %> right now. New postings with these codes will appear here and on your matches page.</p>
+    <% } else { %>
+        <p><strong><%= matchResult.matches.length %></strong> open <%= matchResult.matches.length === 1 ? (user.type === 'worker' ? 'job' : 'opportunity') : plural %> match your codes.</p>
+        <ul style="padding-left:1.25rem;line-height:1.7;">
+            <% for (const match of matchResult.matches.slice(0, 5)) { %>
+                <li><a href="/opportunities/<%= encodeURIComponent(match.id) %>"><%= match.title %></a> · matches <%= match.matched.join(', ') %><% if (match.due_date) { %> · due <%= (match.due_date instanceof Date ? match.due_date.toISOString() : String(match.due_date)).slice(0, 10) %><% } %></li>
+            <% } %>
+        </ul>
+    <% } %>
+    <a class="btn btn-secondary btn-sm" href="<%= basePath %>/matches">See all automatic matches</a>
+</section>

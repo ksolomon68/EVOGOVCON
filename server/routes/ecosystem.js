@@ -121,7 +121,7 @@ async function saveJob(req,res){
 }
 router.post('/business/post-job',...jobAuth,csrf,wrap(saveJob));
 router.post('/business/jobs/:id/edit',...jobAuth,csrf,wrap(saveJob));
-router.get('/business/jobs',...jobAuth,wrap(async(req,res)=>{const [jobs]=await getDb().execute("SELECT o.*,(SELECT COUNT(*) FROM applications a WHERE a.opportunity_id=o.id) AS applications_count FROM opportunities o WHERE posted_by_type='business' AND posted_by=? AND listing_type='job' ORDER BY posted_date DESC",[req.user.id]);res.render('business/jobs',{title:'Manage jobs',jobs,flash:req.session.flash||null});delete req.session.flash;}));
+router.get('/business/jobs',...jobAuth,wrap(async(req,res)=>{const [jobs]=await getDb().execute("SELECT o.*,(SELECT COUNT(*) FROM applications a WHERE a.opportunity_id=o.id) AS applications_count FROM opportunities o WHERE posted_by_type='business' AND posted_by=? AND listing_type='job' ORDER BY posted_date DESC",[req.user.id]);const partnerMatches=await require('../services/naics-matching').partnerSummaries(getDb(),jobs);res.render('business/jobs',{title:'Manage jobs',jobs,partnerMatches,flash:req.session.flash||null});delete req.session.flash;}));
 router.post('/business/jobs/:id/:action(status|delete)',...jobAuth,csrf,wrap(async(req,res)=>{
     const job=await ownJob(req);if(!job)return res.status(404).send('Job unavailable.');const status=req.params.action==='delete'?'archived':req.body.status;
     if(!['draft','published','closed','awarded','archived'].includes(status))return res.status(400).send('Invalid job status.');

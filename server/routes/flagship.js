@@ -46,11 +46,11 @@ function publisher(req, res, next) { return ['prime','business','admin'].include
 // Matches are recomputed from current codes and publication state on every request.
 router.get('/:portal(labor|business)/matches', ...portalAuth, wrap(async(req,res)=>{
     const result = await matching.opportunities(getDb(),req.user.type,req.user.id);
-    const [directory]=req.user.type==='worker' ? await getDb().execute('SELECT code,description FROM naics_codes ORDER BY code') : [[]];
+    const [directory]=await getDb().execute('SELECT code,description FROM naics_codes ORDER BY code');
     res.render('shared/auto-matches',{directory,title:'Automatic NAICS Matches',basePath:`/${req.params.portal}`,result});
 }));
 
-router.post('/:portal(labor)/matches/codes', ...portalAuth, csrf, wrap(async(req,res)=>{
+router.post('/:portal(labor|business)/matches/codes', ...portalAuth, csrf, wrap(async(req,res)=>{
     const raw = typeof req.body.naics_codes === 'string' ? req.body.naics_codes.trim() : '';
     const parts = raw ? raw.split(/[\s,]+/).filter(Boolean) : [];
     if(parts.length > 100 || parts.some(code=>!/^\d{2,6}$/.test(code)))return res.status(400).send('Enter up to 100 valid NAICS codes, separated by commas.');
@@ -58,6 +58,11 @@ router.post('/:portal(labor)/matches/codes', ...portalAuth, csrf, wrap(async(req
     if(codes.length) {
         const [known]=await getDb().execute(`SELECT code FROM naics_codes WHERE code IN (${codes.map(()=>'?').join(',')})`,codes);
         if(known.length !== codes.length)return res.status(400).send('Choose codes from the EVOGOVCON NAICS directory.');
+    }
+    const back=req.body.redirect_to==='documents' ? `/${req.params.portal}/documents#naics-matches` : `/${req.params.portal}/matches`;
+    if(req.user.type==='business'){
+        await getDb().execute('UPDATE businesses SET naics_codes=? WHERE id=?',[JSON.stringify(codes),req.user.id]);
+        return res.redirect(back);
     }
     const connection=await getDb().getConnection();
     try {
@@ -68,14 +73,18 @@ router.post('/:portal(labor)/matches/codes', ...portalAuth, csrf, wrap(async(req
         for(const code of codes)await connection.execute('INSERT INTO worker_matches (worker_id,naics_code) VALUES (?,?)',[req.user.id,code]);
         await connection.commit();
     } catch(err){await connection.rollback();throw err;}finally{connection.release();}
-    res.redirect('/labor/matches');
+    res.redirect(back);
 }));
 
 // Private PDF storage: filenames and owners never come from a submitted user ID.
 router.get('/:portal(labor|business|prime|admin)/documents', ...portalAuth, wrap(async (req,res) => {
     const [docs] = await getDb().execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', [req.user.type, req.user.id]);
     const isWorker = req.params.portal === 'labor' || req.user.type === 'worker';
-    res.render('shared/documents', { title: isWorker ? 'Upload Resume | EVOGOVCON' : 'Capability Statement | EVOGOVCON', basePath: `/${req.params.portal}`, document: docs[0], flash: req.session.flash || null });
+    // Free members see their NAICS matches next to the statement they upload.
+    const matchable = ['worker','business'].includes(req.user.type);
+    const matchResult = matchable ? await matching.opportunities(getDb(),req.user.type,req.user.id) : null;
+    const [naicsDirectory] = matchable ? await getDb().execute('SELECT code,description FROM naics_codes ORDER BY code') : [[]];
+    res.render('shared/documents', { title: isWorker ? 'Upload Resume | EVOGOVCON' : 'Capability Statement | EVOGOVCON', basePath: `/${req.params.portal}`, document: docs[0], matchResult, naicsDirectory, flash: req.session.flash || null });
     delete req.session.flash;
 }));
 router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (req,res,next) => {
@@ -97,7 +106,15 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
     } catch (err) { await fileStorage.remove('capabilities',storage); throw err; }
     for(const doc of old) await fileStorage.remove('capabilities',doc.storage_name).catch(err => { if(err.code !== 'ENOENT') console.error('Old capability cleanup failed:', err.code); });
     const isWorker = req.params.portal === 'labor' || req.user.type === 'worker';
-    flash(req, isWorker ? 'Resume uploaded. Your profile now links to this PDF.' : 'Capability statement uploaded. Your profile now links to this PDF.');
+    let matchNote = '';
+    if (['worker','business'].includes(req.user.type)) {
+        const result = await matching.opportunities(getDb(),req.user.type,req.user.id);
+        const noun = isWorker ? 'job' : 'opportunity';
+        const plural = isWorker ? 'jobs' : 'opportunities';
+        matchNote = !result.codes.length ? ' Add your NAICS codes to get automatic matches.'
+            : ` Your NAICS codes match ${result.matches.length} open ${result.matches.length === 1 ? noun : plural}.`;
+    }
+    flash(req, (isWorker ? 'Resume uploaded. Your profile now links to this PDF.' : 'Capability statement uploaded. Your profile now links to this PDF.') + matchNote);
     res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
 }));
 router.post('/:portal(labor|business|prime|admin)/documents/delete', ...portalAuth, csrf, wrap(async (req,res) => {

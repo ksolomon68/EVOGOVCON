@@ -1,0 +1,13 @@
+<%# Automatic NAICS matches for one of the member's own postings. Expects: summary, href, kind ('job'|'opportunity'). %>
+<% const s = summary || { count: 0, top: [], codes: [] }; const who = kind === 'job' ? 'labor member' : 'small business'; %>
+<div class="posting-matches" style="margin:0.75rem 0;padding:0.75rem 1rem;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:10px;font-size:0.88rem;color:#0F172A;">
+    <% if (!s.codes.length) { %>
+        <strong>Automatic matches:</strong> add NAICS codes to this posting to see matching <%= kind === 'job' ? 'labor members' : 'small businesses' %>.
+    <% } else if (!s.count) { %>
+        <strong>Automatic matches:</strong> no active <%= who %> profiles share <%= s.codes.join(', ') %> yet.
+    <% } else { %>
+        <strong><%= s.count %> matching <%= s.count === 1 ? who : (kind === 'job' ? 'labor members' : 'small businesses') %></strong>
+        by NAICS code<% if (s.top.length) { %>, including <%= s.top.map(m => m.name).join(', ') %><% } %>.
+        <a href="<%= href %>" style="font-weight:600;">Review and invite &rarr;</a>
+    <% } %>
+</div>

@@ -50,6 +50,7 @@
             </div>
 
             <p style="color:var(--color-text-secondary);margin:0.5rem 0 0;"><%= opp.scope_summary %></p>
+            <%- include('../shared/posting-matches', { summary: (locals.partnerMatches || {})[opp.id], href: '/prime/opportunities/' + encodeURIComponent(opp.id) + '/matches', kind: opp.listing_type === 'job' ? 'job' : 'opportunity' }) %>
 
             <!-- Invite Form -->
             <div id="invite-box-<%= opp.id %>" style="display:none;margin-top:1rem;padding:1rem;background:var(--color-bg-secondary);border-radius:var(--border-radius-md);">

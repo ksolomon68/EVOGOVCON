@@ -338,7 +338,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
 
         // RFQs by this prime
         const [rfqs] = await db.execute(
-            `SELECT id,title,category AS trade_service,district_name AS location,duration AS timeline,status FROM opportunities WHERE posted_by_type='prime' AND posted_by=? ORDER BY posted_date DESC`,
+            `SELECT id,title,category AS trade_service,district_name AS location,duration AS timeline,status,naics_codes,listing_type FROM opportunities WHERE posted_by_type='prime' AND posted_by=? ORDER BY posted_date DESC`,
             [userId]
         );
 
@@ -353,6 +353,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
             pendingApproval: false,
             connections,
             rfqs,
+            partnerMatches: await require('../services/naics-matching').partnerSummaries(db, rfqs),
             myOppsCount,
             pendingAppsCount,
             totalDirectoryCount: Number(bCnt)
@@ -773,10 +774,12 @@ router.get('/opportunities', requireType('prime'), async (req, res) => {
             ...businesses.map(b => ({ type: 'business', id: b.id, name: b.company_name, label: `🏢 ${b.company_name} (Business)` })),
 
         ];
+        const partnerMatches = await require('../services/naics-matching').partnerSummaries(db, opportunities);
         res.render('prime/opportunities', {
             title: 'Manage RFQs | EVOGOVCON Prime',
             flash: getFlash(req),
             opportunities,
+            partnerMatches,
             candidates
         });
     } catch (err) {

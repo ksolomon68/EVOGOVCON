@@ -43,10 +43,11 @@ async function opportunities(db, type, id) {
             (a.due_date || '9999').localeCompare(b.due_date || '9999') || a.title.localeCompare(b.title) || String(a.id).localeCompare(String(b.id)));
     return { codes: naics, matches };
 }
-async function partners(db, required,kind='opportunity') {
-    if (!codes(required).length) return [];
+async function activeBusinesses(db) {
     const [businesses] = await db.execute("SELECT id,company_name AS name,naics_codes,city,state FROM businesses WHERE status='active'");
-    if(kind!=='job')return ranked(businesses.map(row=>({...row,type:'business'})),required);
+    return businesses.map(row=>({...row,type:'business'}));
+}
+async function activeWorkers(db) {
     const [workers] = await db.execute(`SELECT w.id,w.full_name AS name,w.city,w.state,wm.naics_code
         FROM workers w JOIN worker_matches wm ON wm.worker_id=w.id WHERE w.status='active'`);
     const byWorker = new Map();
@@ -54,6 +55,27 @@ async function partners(db, required,kind='opportunity') {
         if (!byWorker.has(worker.id)) byWorker.set(worker.id,{id:worker.id,name:worker.name,city:worker.city,state:worker.state,type:'worker',naics_codes:[]});
         byWorker.get(worker.id).naics_codes.push(worker.naics_code);
     }
-    return ranked([...byWorker.values()],required);
+    return [...byWorker.values()];
 }
-module.exports = { codes, score, opportunities, partners };
+async function partners(db, required,kind='opportunity') {
+    if (!codes(required).length) return [];
+    return ranked(kind==='job' ? await activeWorkers(db) : await activeBusinesses(db), required);
+}
+// Automatic matches for each of a poster's listings: { [id]: { count, top } }.
+// Businesses are matched to opportunities and labor members to jobs.
+async function partnerSummaries(db, postings, limit = 3) {
+    const summaries = {};
+    const withCodes = postings.filter(p => codes(p.naics_codes).length);
+    for (const p of postings) summaries[p.id] = { count: 0, top: [], codes: codes(p.naics_codes) };
+    if (!withCodes.length) return summaries;
+    const needJobs = withCodes.some(p => p.listing_type === 'job');
+    const needOpps = withCodes.some(p => p.listing_type !== 'job');
+    const workers = needJobs ? await activeWorkers(db) : [];
+    const businesses = needOpps ? await activeBusinesses(db) : [];
+    for (const p of withCodes) {
+        const matches = ranked(p.listing_type === 'job' ? workers : businesses, p.naics_codes);
+        summaries[p.id] = { count: matches.length, top: matches.slice(0, limit), codes: codes(p.naics_codes) };
+    }
+    return summaries;
+}
+module.exports = { codes, score, opportunities, partners, partnerSummaries };

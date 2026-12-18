@@ -234,6 +234,7 @@ const acceptedConns = connList.filter(c => c.status === 'accepted').length;
                         <th>Location</th>
                         <th>Timeline</th>
                         <th>Status</th>
+                        <th>Automatic matches</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -244,6 +245,8 @@ const acceptedConns = connList.filter(c => c.status === 'accepted').length;
                         <td data-label="Location"><%= rfq.location || '—' %></td>
                         <td data-label="Timeline"><%= rfq.timeline || '—' %></td>
                         <td data-label="Status"><span class="badge badge-success"><%= rfq.status %></span></td>
+                        <% const pm = (locals.partnerMatches || {})[rfq.id]; %>
+                        <td data-label="Automatic matches"><% if (pm && pm.count) { %><a href="/prime/opportunities/<%= encodeURIComponent(rfq.id) %>/matches"><%= pm.count %> <%= rfq.listing_type === 'job' ? (pm.count === 1 ? 'labor member' : 'labor members') : (pm.count === 1 ? 'business' : 'businesses') %></a><% } else if (pm && pm.codes.length) { %>None yet<% } else { %>Add NAICS codes<% } %></td>
                     </tr>
                     <% }) %>
                 </tbody>
