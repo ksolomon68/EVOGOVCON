@@ -31,7 +31,7 @@ const TYPE_BY_TABLE = {
 
 // Normalize the singular type label back to a table name
 function tableFor(type) {
-    const map = { worker: 'workers', business: 'businesses', businesse: 'businesses', prime: 'primes', admin: 'admins' };
+    const map = { worker: 'workers', business: 'businesses', businesse: 'businesses', prime: 'primes', admin: 'admins', prime_seat: 'prime_seats' };
     return map[type] || 'workers';
 }
 
@@ -50,6 +50,11 @@ async function findUserByEmail(db, email, userType, password) {
             }
             return { row: rows[0], userType: TYPE_BY_TABLE[table] || 'worker' };
         }
+    }
+    // Enterprise teammates (active seats only) sign in on the same form.
+    if (!userType || userType === 'prime') {
+        const [seats] = await db.execute("SELECT * FROM prime_seats WHERE email = ? AND status = 'active' AND password_hash IS NOT NULL", [email]);
+        if (seats.length && (password === undefined || await bcrypt.compare(password, seats[0].password_hash))) return { row: seats[0], userType: 'prime_seat' };
     }
     return null;
 }
@@ -89,6 +94,17 @@ router.post(['/login','/admin/login'], authLimiter, async (req, res, next) => {
         if (!match) {
             flash(req, 'error', 'Invalid email or password.');
             return redirectAfterFlash(req, res, next, loginPath);
+        }
+
+        if (foundType === 'prime_seat') {
+            const seats = require('../services/seats');
+            const [[company]] = await db.execute('SELECT * FROM primes WHERE id = ?', [row.prime_id]);
+            if (!seats.companyAllowsSeats(company)) {
+                flash(req, 'error', 'Team access for this company is paused. Ask the account owner to check their Enterprise plan.');
+                return redirectAfterFlash(req, res, next, loginPath);
+            }
+            setAuthCookie(res, signToken({ id: company.id, type: 'prime', seat: row.id, email: row.email, name: row.name || row.email, company: company.company_name }));
+            return res.redirect('/prime/dashboard');
         }
 
         const name = row.company_name || row.full_name || row.contact_name || row.name || row.email;

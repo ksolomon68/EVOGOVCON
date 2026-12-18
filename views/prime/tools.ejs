@@ -35,7 +35,9 @@
         <li><strong>Posting insights</strong>: views, saves, applications, invitations and how many invited members applied.</li>
         <li><strong>New-match email alerts</strong> when members who match your open postings join or update their NAICS codes.</li>
       </ul>
-      <% if (paid) { %>
+      <% if (paid && !isOwner) { %>
+        <p style="margin:0;">New-match email alerts are <strong><%= prime.match_alerts ? 'on' : 'off' %></strong> and go to the account owner.</p>
+      <% } else if (paid) { %>
         <form method="post" action="/prime/tools/alerts" style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin:0;">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="match_alerts" value="<%= prime.match_alerts ? '0' : '1' %>">
@@ -55,6 +57,7 @@
       <ul style="margin:0.5rem 0 1rem;padding-left:1.2rem;line-height:1.8;">
         <li><strong>Outreach report</strong>: every invitation and connection request you sent, the outcome, and the certifications of the members you reached, with CSV download.</li>
         <li><strong>Saved searches</strong> with a weekly email of new members that fit them (up to 20).</li>
+        <li><strong>Team seats</strong>: the owner plus up to <%= seatLimit %> teammates, each with their own sign-in.</li>
       </ul>
       <% if (!enterprise) { %>
         <a href="/prime/billing" class="btn btn-sm btn-primary">Upgrade to Enterprise</a>
@@ -69,7 +72,7 @@
               <div style="border:1px solid #E2E8F0;border-radius:10px;padding:0.85rem 1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
                 <div>
                   <a href="/prime/saved-searches/<%= s.id %>" style="font-weight:600;"><%= s.name %></a>
-                  <div style="color:#64748B;font-size:0.85rem;"><%= s.summary %> · Weekly email <%= s.weekly_email ? 'on' : 'off' %></div>
+                  <div style="color:#64748B;font-size:0.85rem;"><%= s.summary %> · Weekly email <%= s.weekly_email ? 'on' : 'off' %> · Saved by <%= s.seat_id ? (s.seat_name || s.seat_email || 'a former teammate') : 'the account owner' %></div>
                 </div>
                 <div style="display:flex;gap:0.4rem;">
                   <form method="post" action="/prime/saved-searches/<%= s.id %>/email" style="margin:0;">
@@ -87,5 +90,51 @@
         <% } %>
       <% } %>
     </div>
+
+    <% if (enterprise) { %>
+    <div class="dash-card" id="team" style="margin-bottom:var(--space-lg);">
+      <div class="dash-card-header">
+        <h2>Team</h2>
+        <span class="telemetry-chip"><span class="chip-dot chip-success"></span> <%= team.length %> of <%= seatLimit %> teammates</span>
+      </div>
+      <p style="margin:0.5rem 0 1rem;color:#64748B;">Teammates sign in with their own email and password and see this company's postings, matches, applications, messages and reports. Only the account owner can manage billing, the team and the company profile.</p>
+      <% if (team.length) { %>
+        <div style="display:grid;gap:0.6rem;margin-bottom:1rem;">
+          <% for (const m of team) { %>
+            <div style="border:1px solid #E2E8F0;border-radius:10px;padding:0.75rem 1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
+              <div>
+                <strong><%= m.name || m.email %></strong>
+                <div style="color:#64748B;font-size:0.85rem;"><%= m.email %> · <%= m.status === 'active' ? 'Active' : (new Date(m.invite_expires_at) > new Date() ? 'Invitation sent' : 'Invitation expired') %></div>
+              </div>
+              <% if (isOwner) { %>
+                <div style="display:flex;gap:0.4rem;">
+                  <% if (m.status === 'invited') { %>
+                    <form method="post" action="/prime/team/invite" style="margin:0;">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="email" value="<%= m.email %>">
+                      <button class="btn btn-sm btn-secondary">Send again</button>
+                    </form>
+                  <% } %>
+                  <form method="post" action="/prime/team/<%= m.id %>/remove" style="margin:0;" onsubmit="return confirm('Remove this teammate? They lose access right away.');">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-sm btn-secondary">Remove</button>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+      <% if (isOwner && team.length < seatLimit) { %>
+        <form method="post" action="/prime/team/invite" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin:0;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="email" name="email" class="form-control" required maxlength="255" placeholder="teammate@company.com" aria-label="Teammate email" style="max-width:20rem;">
+          <button class="btn btn-sm btn-primary">Invite teammate</button>
+        </form>
+      <% } else if (isOwner) { %>
+        <p style="margin:0;color:#64748B;">Your team is full. Remove a teammate to invite someone else.</p>
+      <% } %>
+    </div>
+    <% } %>
   </div>
 </section>

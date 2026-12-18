@@ -178,6 +178,7 @@ const acceptedConns = connList.filter(c => c.status === 'accepted').length;
             <h3>Prime Settings</h3>
             <p>Update SAM UEI verification, subscription tier, and corporate dispatch preferences.</p>
         </a>
+        <% if (!(locals.user && user.seat)) { %>
         <a href="/prime/billing" class="action-card spotlight-card">
             <div class="action-card-header">
                 <div class="icon-box">💳</div>
@@ -186,6 +187,7 @@ const acceptedConns = connList.filter(c => c.status === 'accepted').length;
             <h3>Billing &amp; Subscription</h3>
             <p>View your current plan, upgrade to Pro or Enterprise, and manage your payment method.</p>
         </a>
+        <% } %>
     </div>
 </section>
 

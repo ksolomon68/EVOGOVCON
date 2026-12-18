@@ -10,8 +10,8 @@ let server;
 let serverLog = '';
 let db;
 const clients = {};
-function client(type,id) {
-    let cookie=`evo_token=${signToken({type,id,email:`test-${type}@example.invalid`,name:`Test ${type}`})}`;
+function client(type,id,extra={}) {
+    let cookie=`evo_token=${signToken({type,id,email:`test-${type}@example.invalid`,name:`Test ${type}`,...extra})}`;
     let csrf;
     return {
         async request(url,options={}) {
@@ -869,7 +869,7 @@ test('Enterprise outreach report, saved searches and the match alert and weekly 
         const report=await clients.prime.page('/prime/outreach?days=all');
         assert.equal(report.res.status,200);assert.match(report.text,/Flagship fixture business/);assert.match(report.text,/Invitation to apply/);assert.match(report.text,/DBE: /);
         const reportCsv=await clients.prime.request('/prime/outreach.csv?days=30');assert.equal(reportCsv.status,200);
-        const csvText=await reportCsv.text();assert.match(csvText,/Invitation to apply,Flagship fixture business/);assert.doesNotMatch(csvText,/@example\.invalid/);
+        const csvText=await reportCsv.text();assert.match(csvText,/Invitation to apply,Account owner,Flagship fixture business/);assert.doesNotMatch(csvText,/@example\.invalid/);
 
         const search=await clients.prime.page('/prime/search/businesses?state=TX');assert.match(search.text,/Save search \+ weekly email/);
         const saved=await clients.prime.post('/prime/saved-searches',{kind:'businesses',name:'Texas DBE',query:'state=TX&cert=dbe&bogus=1&page=2'});
@@ -916,6 +916,86 @@ test('Enterprise outreach report, saved searches and the match alert and weekly 
         await db.execute('DELETE FROM match_alerts_sent WHERE opportunity_id=?',[alertId]);
         await db.execute('DELETE FROM match_alert_postings WHERE opportunity_id=?',[alertId]);
         await db.execute('UPDATE primes SET match_alerts=1 WHERE id=?',[clients.primeId]);
+        await setPlan('basic','none');
+    }
+});
+
+test('Enterprise team seats: invite, join, sign in, owner-only pages, attribution, limits and removal',async()=>{
+    const crypto=require('node:crypto');
+    const seatEmail='flagship-seat@example.invalid';
+    const id='flagship-seat-posting';
+    const token='a'.repeat(64);
+    const seatRow=async()=>(await db.execute('SELECT * FROM prime_seats WHERE email=?',[seatEmail]))[0][0];
+    await db.execute('DELETE FROM prime_seats WHERE prime_id=?',[clients.primeId]);
+    await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+    await db.execute("INSERT INTO opportunities (id,title,scope_summary,category,category_name,status,due_date,naics_codes,posted_by,posted_by_type,listing_type) VALUES (?,'Flagship seat posting','Scope','Construction','Construction','published','2099-01-01','[\"237130\"]',?,'prime','opportunity')",[id,clients.primeId]);
+    try{
+        await setPlan('pro','active');
+        await clients.prime.page('/prime/tools');
+        assert.equal((await clients.prime.post('/prime/team/invite',{email:seatEmail})).headers.get('location'),'/prime/billing','team seats are Enterprise only');
+
+        await setPlan('enterprise','active');
+        const tools=await clients.prime.page('/prime/tools');assert.match(tools.text,/Invite teammate/);assert.match(tools.text,/0 of 4 teammates/);
+        await clients.prime.post('/prime/team/invite',{email:'flagship-business@example.invalid'});
+        const [taken]=await db.execute("SELECT 1 FROM prime_seats WHERE email='flagship-business@example.invalid'");assert.equal(taken.length,0,'an email registered elsewhere cannot be a seat');
+        assert.equal((await clients.prime.post('/prime/team/invite',{email:seatEmail})).status,302);
+        const invited=await seatRow();assert.equal(invited.status,'invited');assert.equal(invited.password_hash,null);
+        await db.execute('UPDATE prime_seats SET invite_token_hash=? WHERE id=?',[crypto.createHash('sha256').update(token).digest('hex'),invited.id]);
+
+        const joinPage=await fetch(base+`/team/join/${token}`);assert.equal(joinPage.status,200);assert.match(await joinPage.text(),/Join Flagship fixture prime/);
+        assert.equal((await fetch(base+'/team/join/'+'b'.repeat(64))).status,404);
+        const mismatch=await fetch(base+`/team/join/${token}`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:'Sam Seat',password:'Seat-password-1',confirm_password:'nope'}),redirect:'manual'});
+        assert.equal(mismatch.status,400);
+        const joined=await fetch(base+`/team/join/${token}`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:'Sam Seat',password:'Seat-password-1',confirm_password:'Seat-password-1'}),redirect:'manual'});
+        assert.equal(joined.status,302);assert.equal(joined.headers.get('location'),'/prime/dashboard');
+        assert.ok(joined.headers.getSetCookie().some(c=>c.startsWith('evo_token=')));
+        assert.equal((await fetch(base+`/team/join/${token}`)).status,404,'invitation links work once');
+        const seat=await seatRow();assert.equal(seat.status,'active');
+
+        const login=await fetch(base+'/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:seatEmail,password:'Seat-password-1'}),redirect:'manual'});
+        assert.equal(login.headers.get('location'),'/prime/dashboard');
+        const loginCookie=login.headers.getSetCookie().find(c=>c.startsWith('evo_token=')).split(';')[0];
+        const viaLogin=await fetch(base+'/prime/opportunities',{headers:{cookie:loginCookie},redirect:'manual'});assert.equal(viaLogin.status,200);assert.match(await viaLogin.text(),/Flagship seat posting/);
+
+        const teammate=client('prime',clients.primeId,{seat:seat.id,email:seatEmail,name:'Sam Seat'});
+        const dash=await teammate.page('/prime/dashboard');assert.equal(dash.res.status,200);assert.doesNotMatch(dash.text,/Billing &amp; Subscription/);
+        for(const url of ['/prime/billing','/prime/profile/edit']){const r=await teammate.request(url);assert.equal(r.status,302,url);assert.equal(r.headers.get('location'),'/prime/dashboard',url);}
+        const teamView=await teammate.page('/prime/tools');assert.match(teamView.text,/Sam Seat/);assert.doesNotMatch(teamView.text,/Invite teammate/);
+        assert.equal((await teammate.post('/prime/team/invite',{email:'flagship-seat2@example.invalid'})).headers.get('location'),'/prime/dashboard');
+
+        await teammate.page(`/prime/opportunities/${id}/matches`);
+        await teammate.post(`/prime/opportunities/${id}/invite-all`);
+        const [[msg]]=await db.execute("SELECT sender_seat_id FROM messages WHERE opportunity_id=? AND message_type='invite'",[id]);assert.equal(msg.sender_seat_id,seat.id);
+        const report=await clients.prime.page('/prime/outreach?days=all');assert.match(report.text,/Sam Seat/);
+        const reportCsv=await (await clients.prime.request('/prime/outreach.csv?days=all')).text();assert.match(reportCsv,/Invitation to apply,Sam Seat,Flagship fixture business/);
+
+        await teammate.page('/prime/settings');
+        assert.equal((await teammate.post('/prime/settings/password',{current_password:'Seat-password-1',new_password:'Seat-password-2',confirm_password:'Seat-password-2'})).status,302);
+        assert.ok(await require('bcryptjs').compare('Seat-password-2',(await seatRow()).password_hash),'a teammate changes their own password');
+        const [[owner]]=await db.execute('SELECT password_hash FROM primes WHERE id=?',[clients.primeId]);assert.equal(owner.password_hash,'unused');
+
+        for(let i=2;i<=4;i++)await clients.prime.post('/prime/team/invite',{email:`flagship-seat${i}@example.invalid`});
+        await clients.prime.post('/prime/team/invite',{email:'flagship-seat5@example.invalid'});
+        const [[count]]=await db.execute("SELECT COUNT(*) AS n FROM prime_seats WHERE prime_id=? AND status<>'removed'",[clients.primeId]);assert.equal(count.n,4,'owner plus 4 teammates');
+
+        await setPlan('enterprise','past_due');
+        const paused=await teammate.request('/prime/dashboard');assert.equal(paused.status,302);assert.equal(paused.headers.get('location'),'/login');
+        const pausedLogin=await fetch(base+'/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:seatEmail,password:'Seat-password-2'}),redirect:'manual'});
+        assert.equal(pausedLogin.headers.get('location'),'/login');
+        await setPlan('enterprise','active');
+        const back=client('prime',clients.primeId,{seat:seat.id,email:seatEmail,name:'Sam Seat'});
+        assert.equal((await back.request('/prime/dashboard')).status,200);
+
+        await clients.prime.page('/prime/tools');
+        assert.equal((await clients.prime.post(`/prime/team/${seat.id}/remove`)).status,302);
+        const removed=await back.request('/prime/dashboard');assert.equal(removed.status,302);assert.equal(removed.headers.get('location'),'/login');
+        assert.equal((await fetch(base+'/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:seatEmail,password:'Seat-password-2'}),redirect:'manual'})).headers.get('location'),'/login');
+        assert.equal((await clients.other.post(`/prime/team/${seat.id}/remove`)).status!==200,true);
+    }finally{
+        await db.execute("DELETE n FROM notifications n JOIN messages m ON m.id=n.message_id WHERE m.opportunity_id=?",[id]);
+        await db.execute('DELETE FROM messages WHERE opportunity_id=?',[id]);
+        await db.execute('DELETE FROM opportunities WHERE id=?',[id]);
+        await db.execute('DELETE FROM prime_seats WHERE prime_id=?',[clients.primeId]);
         await setPlan('basic','none');
     }
 });

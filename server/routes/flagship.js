@@ -185,7 +185,7 @@ async function saveOpportunity(req,res) {
     const db=getDb();
     const id=existing?.id || crypto.randomUUID();
     if(existing) await db.execute(`UPDATE opportunities SET ${keys.map(k=>`${k} = ?`).join(',')}, category_name = ?, description = ? WHERE id = ?`,[...Object.values(data),data.category,data.scope_summary,existing.id]);
-    else await db.execute(`INSERT INTO opportunities (id, ${keys.join(',')}, category_name, description, posted_by, posted_by_type, posted_by_name) VALUES (${Array(keys.length+6).fill('?').join(',')})`,[id,...Object.values(data),data.category,data.scope_summary,req.user.id,req.user.type,req.account.company_name || req.account.name || 'EVOGOVCON Admin']);
+    else await db.execute(`INSERT INTO opportunities (id, ${keys.join(',')}, category_name, description, posted_by, posted_by_type, posted_by_name, created_by_seat_id) VALUES (${Array(keys.length+7).fill('?').join(',')})`,[id,...Object.values(data),data.category,data.scope_summary,req.user.id,req.user.type,req.account.company_name || req.account.name || 'EVOGOVCON Admin',req.user.seat || null]);
     if(existing) await lifecycle.statusChanged(db,existing,data.status,req.user);
     if(data.status === 'pending' && existing?.status !== 'pending')await lifecycle.submittedForReview(db,{id,title:data.title},req.user);
     flash(req, req.user.type==='prime' ? (existing?'RFQ updated.':'RFQ created.') : (existing?'Opportunity updated.':'Opportunity created.'));res.redirect(`/${req.params.portal}/opportunities`);
@@ -358,7 +358,7 @@ async function alreadyInvited(opp,sender,matches){
     return done;
 }
 async function sendInvite(db,sender,opp,type,id){
-    const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,'invite',?,?)",[sender.type,sender.id,type,id,opp.id,`Invitation: ${opp.title}`,`You are invited to apply for ${opp.title}. View the opportunity at /opportunities/${opp.id}.`]);
+    const [message]=await db.execute("INSERT INTO messages (sender_type,sender_id,sender_seat_id,receiver_type,receiver_id,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,?,'invite',?,?)",[sender.type,sender.id,sender.seat || null,type,id,opp.id,`Invitation: ${opp.title}`,`You are invited to apply for ${opp.title}. View the opportunity at /opportunities/${opp.id}.`]);
     await db.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)',[type,id,message.insertId]);
 }
 router.post('/:portal(prime|admin)/opportunities/:id/invite-all', ...portalAuth, publisher, csrf, wrap(async(req,res)=>{

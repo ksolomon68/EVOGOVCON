@@ -83,7 +83,7 @@
           {
             "id": "tier-enterprise",
             "title": "Enterprise — $99/month",
-            "body": "Everything in Pro, plus unlimited connection requests, an outreach report with CSV download, and saved searches with a weekly email.",
+            "body": "Everything in Pro, plus unlimited connection requests, an outreach report with CSV download, saved searches with a weekly email, and team seats for you plus 4 teammates.",
             "buttonLabel": "Select Enterprise Plan",
             "buttonHref": "/prime/register?tier=enterprise"
           }

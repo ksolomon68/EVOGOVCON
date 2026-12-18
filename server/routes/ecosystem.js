@@ -39,8 +39,8 @@ router.post('/:portal(labor|business|prime)/connect',...auth,csrf,wrap(async(req
             if(prime.monthly_contacts_used>=limit){await connection.rollback();return res.status(429).json({success:false,error:'Your connection request allowance has been reached.'});}
             await connection.execute('UPDATE primes SET monthly_contacts_used=monthly_contacts_used+1 WHERE id=?',[req.user.id]);
         }
-        if(existing)await connection.execute("UPDATE role_connections SET requester_type=?,requester_id=?,status='pending',message=? WHERE id=?",[req.user.type,req.user.id,message,existing.id]);
-        else{const [left,right]=connections.pair(req.actor,target);await connection.execute("INSERT INTO role_connections (left_type,left_id,right_type,right_id,requester_type,requester_id,message) VALUES (?,?,?,?,?,?,?)",[left.type,left.id,right.type,right.id,req.user.type,req.user.id,message]);}
+        if(existing)await connection.execute("UPDATE role_connections SET requester_type=?,requester_id=?,requester_seat_id=?,status='pending',message=? WHERE id=?",[req.user.type,req.user.id,req.user.seat||null,message,existing.id]);
+        else{const [left,right]=connections.pair(req.actor,target);await connection.execute("INSERT INTO role_connections (left_type,left_id,right_type,right_id,requester_type,requester_id,requester_seat_id,message) VALUES (?,?,?,?,?,?,?,?)",[left.type,left.id,right.type,right.id,req.user.type,req.user.id,req.user.seat||null,message]);}
         await connections.notify(connection,req.actor,target,'New connection request',`${req.actor.name} would like to connect with you.${message?' '+message:''} Review the request in Connections.`);
         await connection.commit();res.json({success:true,status:'pending'});
     }catch(err){await connection.rollback();throw err;}finally{connection.release();}

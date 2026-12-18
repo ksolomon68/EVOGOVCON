@@ -262,9 +262,24 @@ async function sendDigest({ to, subject, greeting, intro, sections, cta, footnot
     return sendEmail({ to, subject, html, text });
 }
 
+async function sendTeamInvite({ to, companyName, inviterName, joinUrl, days }) {
+    return sendEmail({
+        to, subject: `${companyName} invited you to their EVOGOVCON team`,
+        html: wrap(`
+          <p>Hi,</p>
+          <p>${esc(inviterName)} invited you to join <strong>${esc(companyName)}</strong> on EVOGOVCON, where prime contractors find and invite small businesses and skilled labor for their bids.</p>
+          <p>You'll sign in with this email address and your own password, and work in the company's Prime dashboard.</p>
+          <p><a href="${esc(joinUrl)}" class="btn">Accept invitation</a></p>
+          <p style="font-size:.85rem;color:#64748B">This link expires in ${days} days. If you weren't expecting it, you can ignore this email.</p>
+        `),
+        text: `${inviterName} invited you to join ${companyName} on EVOGOVCON. Accept within ${days} days: ${joinUrl}`,
+    });
+}
+
 module.exports = {
     sendEmail,
     sendDigest,
+    sendTeamInvite,
     sendWorkerWelcome,
     sendBusinessWelcome,
     sendPrimeWelcomePending,

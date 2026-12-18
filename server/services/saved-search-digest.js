@@ -6,8 +6,13 @@ const { paidSql } = require('./plans');
 function parse(value) { try { return JSON.parse(value) || {}; } catch { return {}; } }
 
 async function run(db, { send = require('../config/email').sendDigest, baseUrl = require('../agency.config').baseUrl } = {}) {
-    const [rows] = await db.execute(`SELECT s.*, p.email, p.company_name, p.contact_name
+    // A teammate's saved search is emailed to that teammate while they are
+    // still on the team; otherwise to the account owner.
+    const [rows] = await db.execute(`SELECT s.*, p.company_name,
+            CASE WHEN t.status = 'active' THEN t.email ELSE p.email END AS email,
+            CASE WHEN t.status = 'active' THEN COALESCE(t.name, t.email) ELSE p.contact_name END AS contact_name
         FROM saved_searches s JOIN primes p ON p.id = s.prime_id
+        LEFT JOIN prime_seats t ON t.id = s.seat_id AND t.prime_id = s.prime_id
         WHERE s.weekly_email = 1 AND ${paidSql('p', ['enterprise'])}
           AND (s.last_sent_at IS NULL OR s.last_sent_at <= NOW() - INTERVAL 7 DAY)`);
     const byPrime = new Map();
@@ -18,8 +23,8 @@ async function run(db, { send = require('../config/email').sendDigest, baseUrl =
         await db.execute('UPDATE saved_searches SET last_sent_at = NOW() WHERE id = ?', [saved.id]);
         if (!found.length) continue;
         const type = saved.kind === 'workers' ? 'worker' : 'business';
-        if (!byPrime.has(saved.prime_id)) byPrime.set(saved.prime_id, { prime: saved, sections: [] });
-        byPrime.get(saved.prime_id).sections.push({
+        if (!byPrime.has(saved.email)) byPrime.set(saved.email, { prime: saved, sections: [] });
+        byPrime.get(saved.email).sections.push({
             title: `${saved.name} (${found.length} new)`,
             items: found.slice(0, 25).map(m => ({ name: m.company_name || m.full_name, url: `${baseUrl}/directory/${type}/${m.id}`,
                 detail: [m.city, m.state].filter(Boolean).join(', ') + (m.certifications?.length ? ` · ${m.certifications.join(', ')}` : '') })),

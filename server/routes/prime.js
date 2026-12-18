@@ -3,7 +3,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
-const { requireType, signToken, setAuthCookie } = require('../middleware/auth');
+const { requireType, requireOwner, signToken, setAuthCookie } = require('../middleware/auth');
 const { sendEmail } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
 const stripeService = require('../services/stripe');
@@ -49,7 +49,8 @@ const SUBSCRIPTION_TIERS = [
             'Everything in Pro',
             'Unlimited connection requests',
             'Outreach report with CSV download',
-            'Saved searches with a weekly email'
+            'Saved searches with a weekly email',
+            'Team seats: you plus 4 teammates'
         ]
     }
 ];
@@ -60,7 +61,8 @@ function flash(req, type, message) {
 }
 
 function getFlash(req) {
-    const f = req.session.flash || null;
+    // The app-wide middleware may already have moved the message to res.locals.
+    const f = req.session.flash || req.res?.locals?.flash || null;
     delete req.session.flash;
     return f;
 }
@@ -366,7 +368,7 @@ router.get('/dashboard', requireType('prime'), async (req, res) => {
 });
 
 // ── GET /prime/billing ──────────────────────────────────────────────────────────
-router.get('/billing', requireType('prime'), async (req, res) => {
+router.get('/billing', requireType('prime'), requireOwner, async (req, res) => {
     try {
         const db = getDb();
         const [pRows] = await db.execute('SELECT * FROM primes WHERE id = ?', [req.user.id]);
@@ -389,7 +391,7 @@ router.get('/billing', requireType('prime'), async (req, res) => {
 });
 
 // ── POST /prime/billing/checkout ────────────────────────────────────────────────
-router.post('/billing/checkout', requireType('prime'), async (req, res) => {
+router.post('/billing/checkout', requireType('prime'), requireOwner, async (req, res) => {
     try {
         const tier = req.body.tier;
         if (!['pro', 'enterprise'].includes(tier)) {
@@ -421,7 +423,7 @@ router.post('/billing/checkout', requireType('prime'), async (req, res) => {
 });
 
 // ── GET /prime/billing/success ──────────────────────────────────────────────────
-router.get('/billing/success', requireType('prime'), async (req, res) => {
+router.get('/billing/success', requireType('prime'), requireOwner, async (req, res) => {
     try {
         // The webhook is the source of truth for activation; this is a
         // best-effort defensive sync in case it hasn't landed yet.
@@ -446,13 +448,13 @@ router.get('/billing/success', requireType('prime'), async (req, res) => {
 });
 
 // ── GET /prime/billing/cancel ────────────────────────────────────────────────────
-router.get('/billing/cancel', requireType('prime'), (req, res) => {
+router.get('/billing/cancel', requireType('prime'), requireOwner, (req, res) => {
     flash(req, 'info', 'Checkout was canceled — no changes were made to your plan.');
     res.redirect('/prime/billing');
 });
 
 // ── POST /prime/billing/portal ──────────────────────────────────────────────────
-router.post('/billing/portal', requireType('prime'), async (req, res) => {
+router.post('/billing/portal', requireType('prime'), requireOwner, async (req, res) => {
     try {
         if (!stripeService.isConfigured()) {
             flash(req, 'error', 'Billing is not available right now. Please try again later.');
@@ -664,7 +666,7 @@ router.get('/search/business', requireType('prime'), (req, res) => res.redirect(
 
 
 // ── GET /prime/profile/edit ────────────────────────────────────────────────────
-router.get('/profile/edit', requireType('prime'), async (req, res) => {
+router.get('/profile/edit', requireType('prime'), requireOwner, async (req, res) => {
     try {
         const db = getDb();
         const [pRows] = await db.execute('SELECT * FROM primes WHERE id = ?', [req.user.id]);
@@ -690,7 +692,7 @@ router.get('/profile/edit', requireType('prime'), async (req, res) => {
 });
 
 // ── POST /prime/profile/update ─────────────────────────────────────────────────
-router.post('/profile/update', requireType('prime'), async (req, res) => {
+router.post('/profile/update', requireType('prime'), requireOwner, async (req, res) => {
     try {
         const db = getDb();
         const v = req.body;
@@ -798,7 +800,24 @@ router.get('/applications', requireType('prime'), async (req, res) => {
 router.get('/messages', requireType('prime'), (req, res) => pf.renderMessages(req, res, 'prime', '/prime'));
 router.post('/messages/send', requireType('prime'), (req, res) => pf.sendMessage(req, res, 'prime', '/prime'));
 router.get('/settings', requireType('prime'), (req, res) => pf.renderSettings(req, res, '/prime'));
-router.post('/settings/password', requireType('prime'), (req, res) => pf.updatePassword(req, res, 'primes', '/prime'));
+router.post('/settings/password', requireType('prime'), async (req, res) => {
+    if (!req.user.seat) return pf.updatePassword(req, res, 'primes', '/prime');
+    // An Enterprise teammate changes their own sign-in password, not the owner's.
+    try {
+        const { current_password, new_password, confirm_password } = req.body;
+        if (!current_password || !new_password || new_password.length < 8) { flash(req, 'error', 'New password must be at least 8 characters.'); return res.redirect('/prime/settings'); }
+        if (new_password !== confirm_password) { flash(req, 'error', 'New passwords do not match.'); return res.redirect('/prime/settings'); }
+        const [rows] = await getDb().execute("SELECT password_hash FROM prime_seats WHERE id = ? AND prime_id = ? AND status = 'active'", [req.user.seat, req.user.id]);
+        if (!rows.length || !(await bcrypt.compare(current_password, rows[0].password_hash))) { flash(req, 'error', 'Current password is incorrect.'); return res.redirect('/prime/settings'); }
+        await getDb().execute('UPDATE prime_seats SET password_hash = ? WHERE id = ?', [await bcrypt.hash(new_password, 12), req.user.seat]);
+        flash(req, 'success', 'Password updated.');
+        res.redirect('/prime/settings');
+    } catch (err) {
+        console.error('EVOGOVCON [prime/settings/password seat]:', err);
+        flash(req, 'error', 'Could not update your password. Please try again.');
+        res.redirect('/prime/settings');
+    }
+});
 
 
 // Resources Library for Primes

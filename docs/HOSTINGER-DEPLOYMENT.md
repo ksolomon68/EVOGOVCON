@@ -53,3 +53,12 @@ through the configured email transport (Resend or SMTP):
   members that fit it. Set `SAVED_SEARCH_EMAILS=off` to stop the job.
 
 Both only run for primes whose Stripe subscription is `active`.
+
+## Enterprise team seats
+
+An Enterprise owner can invite up to 4 teammates from `/prime/tools#team`.
+Invitations are emailed with a link to `/team/join/<token>` that works once
+and expires after 7 days. Teammates sign in on the normal login page and work
+in the company's Prime dashboard; billing, the team and the company profile
+stay owner-only. A removed teammate, or every teammate when the Enterprise
+subscription is no longer `active`, is signed out on their next request.

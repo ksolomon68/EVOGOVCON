@@ -11,7 +11,7 @@ const BOT_UA_PATTERN = /bot|crawler|spider|crawl|slurp|facebookexternalhit|previ
 function publicPagePath(path) {
     const page = path.replace(/\.html$/i, '').replace(/\/+$/, '') || '/';
     if (page.length > 255) return null;
-    if (/^\/(?:admin|admin-cms|cms-tutorial|admin-tutorial|api|auth|uploads|images|assets|css|js|login|logout|forgot-password|reset-password)(?:\/|$)/i.test(page)) return null;
+    if (/^\/(?:admin|admin-cms|cms-tutorial|admin-tutorial|api|auth|uploads|images|assets|css|js|login|logout|forgot-password|reset-password|team)(?:\/|$)/i.test(page)) return null;
     if (/^\/(?:labor|business|prime)\//.test(page) && !/^\/(?:labor|business|prime)\/register$/.test(page)) return null;
     if (/^\/(?:opportunities|jobs)\/[^/]+$/.test(page)) return page.replace(/\/[^/]+$/, '/:id');
     if (/^\/directory\/(?:worker|business|prime)\/[^/]+$/.test(page)) return page.replace(/\/[^/]+$/, '/:id');

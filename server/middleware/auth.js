@@ -75,6 +75,18 @@ async function requireAuth(req, res, next) {
             clearAuthCookie(res);
             return res.status(403).send('Your account is inactive or awaiting approval.');
         }
+        // A teammate loses access as soon as they are removed or the company's
+        // Enterprise plan stops being active.
+        if (decoded.seat) {
+            const seats = require('../services/seats');
+            const seat = decoded.type === 'prime' && await seats.activeSeat(require('../database').getDb(), decoded.seat, decoded.id);
+            if (!seat || !seats.companyAllowsSeats(accounts[0])) {
+                clearAuthCookie(res);
+                req.session.flash = { type: 'error', message: 'Your team access has ended. Contact your company\'s account owner.' };
+                return res.redirect('/login');
+            }
+            decoded.name = seat.name || seat.email;
+        }
         req.user = decoded;
         res.locals.user = decoded;
         next();
@@ -83,6 +95,13 @@ async function requireAuth(req, res, next) {
         req.session.flash = { type: 'error', message: 'Your session expired. Please log in again.' };
         res.redirect('/login');
     }
+}
+
+// Middleware: only the prime account owner, not an Enterprise teammate.
+function requireOwner(req, res, next) {
+    if (!req.user?.seat) return next();
+    req.session.flash = { type: 'warning', message: 'Only the account owner can manage billing, the team and the company profile.' };
+    return res.redirect('/prime/dashboard');
 }
 
 // Middleware: require specific user type
@@ -157,6 +176,7 @@ module.exports = {
     clearAuthCookie,
     requireAuth,
     requireType,
+    requireOwner,
     requireAdmin,
     attachUser,
     normalizeUserType,

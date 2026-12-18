@@ -143,7 +143,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
             <div class="sidebar-nav-section-title">
                 <%= navCfg.title %>
             </div>
-            <% navCfg.items.forEach(function(item) { %>
+            <% navCfg.items.filter(function(item) { return !(locals.user && user.seat && item.href === '/prime/profile/edit'); }).forEach(function(item) { %>
                 <a href="<%= item.href %>" class="nav-item">
                     <span aria-hidden="true" class="nav-item-icon"><%= item.icon %></span>
                     <span><%= item.label %></span>
