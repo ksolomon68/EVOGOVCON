@@ -6,7 +6,6 @@
 // flash message or multi-step registration progress.
 
 const session = require('express-session');
-const demoContext = require('./demo-context');
 
 const TABLE = 'http_sessions';
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -32,10 +31,8 @@ class MySQLSessionStore extends session.Store {
         this.getDb = getDb;
     }
 
-    // Sessions belong to the real site, never the demo sandbox: run outside demo
-    // context so demo-context does not rewrite or reject the table name.
     query(sql, params) {
-        return demoContext.live(() => this.getDb().execute(sql, params));
+        return this.getDb().execute(sql, params);
     }
 
     get(sid, cb) {

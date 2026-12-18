@@ -2,7 +2,6 @@ const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 const path = require('path');
 const root = require('./services/app-root');
-const demoContext = require('./services/demo-context');
 
 dotenv.config({ path: path.join(root, '.env') });
 // Always load .env.production if present — dotenv silently ignores missing files
@@ -39,35 +38,35 @@ function getDb() {
     return {
         async execute(sql, values) {
             try {
-                return await pool.execute(demoContext.sql(sql), values);
+                return await pool.execute(sql, values);
             } catch (err) {
                 if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
                     console.warn(`EVOGOVCON DB: Connection lost during execute, retrying... (${err.message})`);
                     pool = createPool();
-                    return await pool.execute(demoContext.sql(sql), values);
+                    return await pool.execute(sql, values);
                 }
                 throw err;
             }
         },
         async query(sql, values) {
             try {
-                return await pool.query(demoContext.sql(sql), values);
+                return await pool.query(sql, values);
             } catch (err) {
                 if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
                     console.warn(`EVOGOVCON DB: Connection lost during query, retrying... (${err.message})`);
                     pool = createPool();
-                    return await pool.query(demoContext.sql(sql), values);
+                    return await pool.query(sql, values);
                 }
                 throw err;
             }
         },
         async getConnection() {
             try {
-                return demoContext.connection(await pool.getConnection());
+                return await pool.getConnection();
             } catch (err) {
                 if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
                     pool = createPool();
-                    return demoContext.connection(await pool.getConnection());
+                    return await pool.getConnection();
                 }
                 throw err;
             }
@@ -633,122 +632,6 @@ async function initDatabase() {
         // Correct the old owner display label without altering credentials or custom names.
         await db.execute("UPDATE admins SET name='EVOBRAND' WHERE LOWER(TRIM(name))='demo admin' AND LOWER(email)<>'demo-admin@evoconnect.io'");
 
-        if (process.env.NODE_ENV !== 'production') {
-        // ── Auto-Seed Demo Accounts for the 3 Public Roles (Password: DemoPass1!) ──
-        const bcryptDemo = require('bcryptjs');
-        const demoHash = await bcryptDemo.hash('DemoPass1!', 10);
-
-        await db.execute(
-            `INSERT IGNORE INTO primes
-                (company_name, contact_name, email, password_hash, phone,
-                 sam_uei, contract_vehicles, naics_codes, city, state, zip,
-                 subscription_tier, active, approved_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), active = 1, subscription_tier = 'enterprise'`,
-            [
-                'Apex Construction Group',
-                'Marcus Thompson',
-                'demo-prime@evoconnect.io',
-                demoHash,
-                '512-555-0201',
-                'APX123456789',
-                'GSA MAS, IDIQ, BPA',
-                '["237310","238110","238210","238990"]',
-                'Austin', 'TX', '78701',
-                'enterprise',
-                1
-            ]
-        );
-
-        await db.execute(
-            `INSERT INTO businesses
-                (company_name, contact_name, email, password_hash, phone,
-                 business_type, certifications, sam_uei, sam_registered,
-                 naics_codes, service_description, city, state, zip,
-                 service_radius, profile_pct, status)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), status = 'active'`,
-            [
-                'GreenPath Environmental Services',
-                'Tanya Williams',
-                'demo-business@evoconnect.io',
-                demoHash,
-                '210-555-0301',
-                'LLC',
-                '["DBE","SBE","WBE"]',
-                'GPT987654321',
-                'yes',
-                '["541620","562910","238910"]',
-                'Environmental consulting, site assessment, NEPA compliance, and hazardous materials management for transportation and infrastructure projects.',
-                'San Antonio', 'TX', '78205',
-                'statewide',
-                85,
-                'active'
-            ]
-        );
-
-        await db.execute(
-            `INSERT INTO workers
-                (full_name, email, password_hash, phone, trade_category,
-                 skills, certifications, years_experience,
-                 sam_registered, business_entity,
-                 city, state, zip, travel_willingness, experience_summary,
-                 profile_pct, status)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), status = 'active'`,
-            [
-                'James Okafor',
-                'demo-labor@evoconnect.io',
-                demoHash,
-                '713-555-0302',
-                'electrical',
-                '["Traffic Signal Installation","Highway Lighting","Conduit & Pull Box","Fiber Conduit","Certified Payroll"]',
-                '["OSHA 30","IMSA Signal Level I","C-10 License"]',
-                12,
-                'yes',
-                'sole_proprietor',
-                'Houston', 'TX', '77002',
-                'regional',
-                'Licensed electrical contractor with 12 years specializing in highway lighting, traffic signal upgrades, and electrical infrastructure for TxDOT and local public works projects.',
-                72,
-                'active'
-            ]
-        );
-
-        // Ensure demo worker has NAICS matches
-        const [demoW] = await db.execute(`SELECT id FROM workers WHERE email = 'demo-labor@evoconnect.io'`);
-        if (demoW.length) {
-            await db.execute(`INSERT IGNORE INTO worker_matches (worker_id, naics_code) VALUES (?, '238210')`, [demoW[0].id]);
-            await db.execute(`INSERT IGNORE INTO worker_matches (worker_id, naics_code) VALUES (?, '237130')`, [demoW[0].id]);
-        }
-
-        // ── Seed Authentic Federal & State Solicitations & Trade Jobs ─────────────
-        const [[{ oppCount }]] = await db.execute('SELECT COUNT(*) AS oppCount FROM opportunities');
-        if (oppCount === 0) {
-            const [demoP] = await db.execute(`SELECT id FROM primes WHERE email = 'demo-prime@evoconnect.io'`);
-            const primeId = demoP.length ? demoP[0].id : 1;
-            const [demoB] = await db.execute(`SELECT id FROM businesses WHERE email = 'demo-business@evoconnect.io'`);
-            const businessId = demoB.length ? demoB[0].id : 1;
-            const { federalAndStateOpportunities } = require('../scripts/seed-federal-state');
-
-            for (const opp of federalAndStateOpportunities) {
-                const actualPostedBy = opp.listing_type === 'job' ? businessId : primeId;
-                await db.execute(`
-                    INSERT IGNORE INTO opportunities (
-                        id, title, scope_summary, description, district, district_name,
-                        category, category_name, subcategory, estimated_value,
-                        due_date, due_time, submission_method, status, posted_by, posted_by_name,
-                        duration, requirements, certifications, naics_codes, posted_by_type, listing_type
-                    ) VALUES (?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?, ?,?)
-                `, [
-                    opp.id, opp.title, opp.scope_summary, opp.description, opp.district, opp.district_name,
-                    opp.category, opp.category_name, opp.subcategory, opp.estimated_value,
-                    opp.due_date, opp.due_time, opp.submission_method, opp.status, actualPostedBy, opp.posted_by_name,
-                    opp.duration, opp.requirements, opp.certifications, opp.naics_codes,
-                    opp.posted_by_type, opp.listing_type
-                ]);
-            }
-            console.log(`EVOGOVCON DB: Seeded ${federalAndStateOpportunities.length} authentic Federal & State contracting opportunities and labor jobs.`);
-        }
-
-        } // Development-only demo accounts and sample opportunities.
         console.log('EVOGOVCON DB: All tables initialized successfully.');
 
         await require('./services/runtime-schema')(db);
@@ -761,7 +644,7 @@ async function initDatabase() {
         await require('./services/opportunity-import').migrate(db);
         await require('./services/evoalliance-feed').migrate(db);
         await require('./services/mysql-session-store').migrate(db);
-        await require('./services/seed-migration')(db);
+        await require('./services/demo-purge')(db);
         await require('./services/opportunity-lifecycle').archiveExpired(db);
         setInterval(() => require('./services/opportunity-lifecycle').archiveExpired(db).catch(err => console.error('Opportunity expiry:', err)), 60 * 1000).unref();
 

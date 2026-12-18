@@ -6,7 +6,7 @@ This compares the current New-Caltrans repository with EVOGOVCON's server-render
 
 | Workflow in New-Caltrans | EVOGOVCON implementation | Validation |
 | --- | --- | --- |
-| Registration, login, password reset, account settings | Existing role-aware authentication and settings; corrected password-reset template includes | Public/account pages render; production demo and regular logins tested. Live email delivery is unverified. |
+| Registration, login, password reset, account settings | Existing role-aware authentication and settings; corrected password-reset template includes | Public/account pages render; regular logins tested. Live email delivery is unverified. |
 | Business profiles, qualifications, certifications, NAICS | Existing profile editors plus safe directory profiles for workers, businesses and primes | All role profile pages render; real profile-view tracking verified |
 | Capability statement PDF uploads and downloads | All roles: `/{portal}/documents`; replacement/removal; signed-in viewing through `/capabilities/:id` | PDF size/type/signature validation, private storage, download bytes, replacement revocation, removal and authorization tested |
 | Business capability statement generation | Existing business generator retained with links to uploads and analytics | Generator renders |
@@ -37,7 +37,7 @@ The startup sweep archives already expired published postings and notifies their
 
 Set `CAPABILITY_STORAGE_DIR` to a private, persistent directory outside any static serving roots and include it in backups. The default is a sibling `evoconnect-private/capabilities` directory outside the checkout. Files are written with private permissions; database records hold generated storage names. These PDFs are not stored in public uploads. A file signature check is not a malware scan; no antivirus integration was introduced.
 
-Production requires a unique `JWT_SECRET`; a separate `SESSION_SECRET` is optional because sessions otherwise use a distinct key derived from the JWT secret, and `ADMIN_DEFAULT_PASSWORD` to provision the first admin in an empty database. Development demo accounts and sample postings are not seeded in production; demo logins use isolated sample tables and read-only sessions in every environment. Existing production deployments should review previously seeded accounts and rotate any historical default credentials: this change does not delete existing accounts or silently replace their passwords. Configure SMTP for welcome/reset emails and test delivery in the deployment environment.
+Production requires a unique `JWT_SECRET`; a separate `SESSION_SECRET` is optional because sessions otherwise use a distinct key derived from the JWT secret, and `ADMIN_DEFAULT_PASSWORD` to provision the first admin in an empty database. No demo accounts or sample postings are seeded in any environment. Existing production deployments should review previously seeded accounts and rotate any historical default credentials: this change does not delete existing accounts or silently replace their passwords. Configure SMTP for welcome/reset emails and test delivery in the deployment environment.
 
 ## Integration tests
 
@@ -62,14 +62,9 @@ For opportunity owners, **Suggested partners** now ranks active businesses and w
 A scoped `/css/faq.css` stylesheet supplies explicit dark question/answer colors on light cards in both layouts, visible keyboard focus, and stacked responsive headings. Chromium checks at desktop and mobile widths verified computed text/background colors, expanded answers, keyboard toggling, and absence of horizontal page overflow in both the public and labor-dashboard layouts. HTTP tests cover public access and all role FAQ routes.
 
 
-## Demo sign-in
+## Demo content removed
 
-The three public login-page demo buttons (Labor, Business, and Prime) work in production as well as development. Both one-click access and the existing demo email/password form issue signed tokens marked as demo sessions. The three public sample emails use `DemoPass1!`; normal accounts still authenticate against their stored password hashes.
-
-Demo requests use separate `demo_` tables in the configured database, created lazily with the same schema as the app tables. Only public NAICS reference data is copied. Sample members and sample opportunities are fictional fixtures; live user records, applications and messages are never copied. The database account needs CREATE and INSERT privileges, which the app's schema initialization also uses. These tables are shared read-only preview data, not a separate writable account per visitor.
-
-A visible preview banner identifies demo sessions. Changes and live CMS access are blocked for those sessions; signing out returns to normal login. The SQL adapter scopes demo queries (including transactions) without changing live queries. Production HTTP tests exercise every demo role, preview pages, both sign-in methods, denied writes, no administrator demo entry point, and a normal account sign-in.
-
+The public demo sandbox has been retired. There are no one-click demo logins, demo accounts, `demo_` tables, or seeded sample listings. On startup, `server/services/demo-purge.js` deletes leftovers from earlier releases: the demo member and administrator accounts and their activity, the illustrative opportunity and job listings the old seeders inserted, and every `demo_` table. Any previously issued demo session token is rejected and its cookie cleared.
 
 ## Creating a real administrator and CMS administrator
 
@@ -101,7 +96,7 @@ CMS Admin Accounts now uses a working JSON API at `/api/admin/users` for listing
 
 Business and labor directory routes and templates now share the same `results` list, fixing the prior empty lists despite matching database records. Responsive cards show identity initials, location, specialism, experience/description, certifications, NAICS codes, profile completeness, full-profile links, and uploaded capability statement links when present. Private email addresses and phone numbers are not shown in the cards. Worker codes and document availability are loaded in batches.
 
-Connection request forms use the existing `/prime/connect` endpoint with in-place success/error feedback. Read-only demos show preview status instead. Existing query names in the visible directory filters are supported, including case-insensitive certification matching and exact NAICS code filtering.
+Connection request forms use the existing `/prime/connect` endpoint with in-place success/error feedback. Existing query names in the visible directory filters are supported, including case-insensitive certification matching and exact NAICS code filtering.
 
 Browser checks verified the CMS FAQ/Admin Accounts lists load successfully and business/labor profile cards render without horizontal overflow at desktop and mobile widths. Integration tests cover FAQ publication/update/removal/order/sanitization and one-time seeding, admin account management/revocation, and directory card content/filtering/statement links.
 
@@ -118,7 +113,6 @@ New directories let labor find small businesses and let small businesses find bo
 
 Startup adds `opportunities.listing_type` and the typed `role_connections` table. Existing postings default to opportunities; when the type column is first added, business-owned postings are classified as jobs. Existing prime–business connections are copied idempotently. Historical prime–labor connections remain in the legacy table but do not grant new member messaging or application permissions. No existing connections or applications are deleted.
 
-Demo tables receive the new listing column and role-connection schema, fictional accepted labor/business and business/prime connections, and a sample business job. Demos remain read-only and isolated from live data. Notifications in these workflows are in-app messages/notifications; no production SMTP delivery was exercised during validation.
 
 Validation includes the full role-pair permission matrix, request/accept/decline/withdraw ownership, messaging before and after acceptance, recipient identity checks, both posting/application paths, duplicate prevention, wrong-role rejections and same-role cross-owner rejections. Browser checks also exercised job posting → labor application → business review and labor connection request → business acceptance → message delivery.
 
@@ -130,6 +124,5 @@ Prime posting is presented as Request for Qualifications (RFQ), using the existi
 
 Old `subcontractor_requests` records are copied once into the shared listings using stable `legacy-rfq-<id>` identifiers. Closed records remain closed; others start as drafts for owner review and the normal publication approval process. The original records remain intact, and subsequent startups preserve edits to the migrated copies.
 
-Administrator dashboards and CMS access are private to authenticated real administrators. The retired admin demo URL and password login no longer create admin sessions. Previously issued demo admin tokens and the historical demo-admin email are rejected, including CMS bearer tokens. Existing real administrator accounts, passwords, and shared dashboard/CMS sign-in are retained. Historical demo records are not deleted.
+Administrator dashboards and CMS access are private to authenticated real administrators. The retired admin demo URL and password login no longer create admin sessions. Previously issued demo admin tokens and the historical demo-admin email are rejected, including CMS bearer tokens. Existing real administrator accounts, passwords, and shared dashboard/CMS sign-in are retained. Historical demo records are deleted on startup.
 
-Demo navigation keeps the three public portal choices above the scrolling navigation list, with sign-out pinned in the sidebar footer. Only the navigation list scrolls; controls remain visible at narrow viewport heights. Returning to a public page (including the home/logo link or login page) clears the demo authentication cookie. Back to Public Site explicitly logs a demo visitor out before returning home. Shared dashboard details and portal subpages retain the preview session. Demo cookies are browser-session cookies, while real accounts retain their existing sign-in policy. Browser session restoration behavior is controlled by the browser; no unreliable tab-close beacon is used.

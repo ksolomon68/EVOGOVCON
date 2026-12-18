@@ -13,7 +13,7 @@ test('public analytics normalize aliases and group detail routes without exposin
     assert.equal(publicPagePath('/pages/custom-service'), '/pages/custom-service');
     assert.equal(publicPagePath('/opportunities/private-looking-id'), '/opportunities/:id');
     assert.equal(publicPagePath('/directory/business/123'), '/directory/business/:id');
-    for (const path of ['/admin/analytics', '/admin-cms.html', '/api/health', '/auth/demo/business', '/login', '/reset-password/secret-token', '/labor/dashboard', '/business/profile', '/prime/applications', '/images/logo.png', '/agency.config.js']) {
+    for (const path of ['/admin/analytics', '/admin-cms.html', '/api/health', '/login', '/reset-password/secret-token', '/labor/dashboard', '/business/profile', '/prime/applications', '/images/logo.png', '/agency.config.js']) {
         assert.equal(publicPagePath(path), null, path);
     }
 });

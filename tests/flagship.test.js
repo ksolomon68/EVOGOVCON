@@ -43,11 +43,15 @@ before(async()=>{
     for(const table of ['shared_documents','performance_events','opportunity_attachments','capability_documents','applications','saved_opportunities','notifications','messages'])await db.execute(`DELETE FROM ${table}`);
     await db.execute("DELETE FROM opportunities WHERE id LIKE 'flagship-%' OR title LIKE 'Flagship %'");
     const [[admin]]=await db.execute('SELECT id FROM admins LIMIT 1');
-    const [[prime]]=await db.execute('SELECT id FROM primes WHERE active = 1 LIMIT 1');
+    // The app no longer seeds demo members, so the suite provisions its own.
+    await db.execute("INSERT INTO primes (company_name,contact_name,email,password_hash,phone,sam_uei,active,approved_at) VALUES ('Flagship fixture prime','Prime owner','flagship-prime@example.invalid','unused','0','TEST',1,NOW()) ON DUPLICATE KEY UPDATE active=1");
+    await db.execute("INSERT INTO businesses (company_name,contact_name,email,password_hash,phone,business_type,certifications,sam_uei,sam_registered,naics_codes,service_description,city,state,zip,service_radius,profile_pct,status) VALUES ('Flagship fixture business','Business owner','flagship-business@example.invalid','unused','0','LLC','[\"DBE\",\"SBE\"]','FIXTURE12345','yes','[\"237130\"]','Fixture environmental and site services.','Austin','TX','78701','statewide',85,'active') ON DUPLICATE KEY UPDATE status='active'");
+    await db.execute("INSERT INTO workers (full_name,email,password_hash,phone,trade_category,skills,certifications,years_experience,city,state,zip,travel_willingness,experience_summary,profile_pct,status) VALUES ('Flagship fixture worker','flagship-worker@example.invalid','unused','0','electrical','[\"Highway Lighting\"]','[\"OSHA 30\"]',10,'Houston','TX','77002','regional','Fixture electrical worker.',72,'active') ON DUPLICATE KEY UPDATE status='active'");
+    const [[prime]]=await db.execute("SELECT id FROM primes WHERE email='flagship-prime@example.invalid'");
     // Reused test accounts must start each run with fresh monthly usage.
     await db.execute('UPDATE primes SET monthly_views_used=0,monthly_contacts_used=0 WHERE id=?',[prime.id]);
-    const [[business]]=await db.execute('SELECT id FROM businesses LIMIT 1');
-    const [[worker]]=await db.execute('SELECT id FROM workers LIMIT 1');
+    const [[business]]=await db.execute("SELECT id FROM businesses WHERE email='flagship-business@example.invalid'");
+    const [[worker]]=await db.execute("SELECT id FROM workers WHERE email='flagship-worker@example.invalid'");
     clients.admin=client('admin',admin.id);clients.prime=client('prime',prime.id);clients.business=client('business',business.id);clients.worker=client('worker',worker.id);
     await db.execute("UPDATE businesses SET naics_codes='[\"237130\"]' WHERE id=?",[business.id]);
     clients.primeId=prime.id;clients.businessId=business.id;clients.workerId=worker.id;clients.adminId=admin.id;
@@ -319,44 +323,34 @@ test('expired postings archive automatically with application history intact',as
     assert.equal((await clients.business.post('/business/applications/apply',{opportunity_id:id,notes:'Too late'})).status,404);
     assert.equal((await clients.business.request(`/opportunities/${id}`)).status,404);
 });
-test('production starts with JWT_SECRET and all demo roles use isolated read-only sample data',async()=>{
+test('production starts with JWT_SECRET and offers no demo sign-in',async()=>{
     const crypto=require('node:crypto');
     const production=spawn(process.execPath,['server/index.js'],{cwd:require('node:path').join(__dirname,'..'),env:{...process.env,NODE_ENV:'production',PORT:String(port+1),DB_HOST:process.env.DB_HOST || '127.0.0.1',DB_USER:process.env.DB_USER || 'dev',DB_NAME:process.env.TEST_DB_NAME || 'evoconnect_test',JWT_SECRET:crypto.randomBytes(48).toString('hex'),SESSION_SECRET:'',EMAIL_USER:'',EMAIL_PASSWORD:''},stdio:'ignore'});
     const url=`http://127.0.0.1:${port+1}`;
+    const noSession=response=>!response.headers.getSetCookie().some(c=>c.startsWith('evo_token=') && !c.startsWith('evo_token=;'));
     try {
         let ready=false;for(let i=0;i<100;i++){try{const r=await fetch(url+'/api/health');if((await r.json()).status==='ok'){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready);
-        for(const [role,portal] of [['worker','labor'],['business','business'],['prime','prime']]) {
-            const login=await fetch(url+`/auth/demo/${role}`,{redirect:'manual'});assert.equal(login.status,302,await login.clone().text());
-            assert.equal(login.headers.get('location'),`/${portal}/dashboard`);
-            const tokenCookie=login.headers.getSetCookie().find(c=>c.startsWith('evo_token='));assert.ok(tokenCookie);assert.match(tokenCookie,/Secure/);
-            const cookie=tokenCookie.split(';')[0];
-            const page=await fetch(url+`/${portal}/dashboard`,{headers:{cookie},redirect:'manual'});assert.equal(page.status,200,await page.clone().text());
-            assert.match(await page.text(),/Demo preview/);
-            const own=await fetch(url+`/${portal}/analytics`,{headers:{cookie},redirect:'manual'});assert.equal(own.status,200);
-            const denied=await fetch(url+`/${portal}/documents/delete`,{method:'POST',headers:{cookie}});assert.equal(denied.status,403);
-            const pages=role==='admin'?['users','opportunities','applications','messages','resources']:role==='prime'?['opportunities','applications','search/businesses','messages','post-rfq','settings']:['profile','matches','applications','messages','settings','resources','faq'];
-            for(const path of pages){const response=await fetch(url+`/${portal}/${path}`,{headers:{cookie},redirect:'manual'});assert.equal(response.status,200,`${role} ${path}: ${await response.clone().text()}`);}
-            if(role==='admin') {
-                const users=await fetch(url+'/admin/users',{headers:{cookie}});assert.equal(users.status,200);
-                assert.doesNotMatch(await users.text(),/flagship-other@example.invalid|managed-\d+@example.invalid/);
-                assert.equal((await fetch(url+'/api/cms/stats',{headers:{cookie}})).status,403);
-            }
-            const passwordLogin=await fetch(url+'/login',{method:'POST',redirect:'manual',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:`demo-${role==='worker'?'labor':role}@evoconnect.io`,password:'DemoPass1!'})});
-            assert.equal(passwordLogin.status,302);assert.equal(passwordLogin.headers.get('location'),`/${portal}/dashboard`);
+        for(const role of ['worker','labor','business','prime','admin']){
+            const login=await fetch(url+`/auth/demo/${role}`,{redirect:'manual'});
+            assert.equal(login.status,404,role);assert.ok(noSession(login));
         }
-        let demoLimit;
-        for(let i=0;i<31;i++)demoLimit=await fetch(url+'/auth/demo/unknown-role',{redirect:'manual'});
-        assert.equal(demoLimit.status,429);
+        const loginPage=await (await fetch(url+'/login')).text();
+        assert.doesNotMatch(loginPage,/auth\/demo|demo-login-grid|Sandbox Demos/);
+        for(const email of ['demo-labor@evoconnect.io','demo-business@evoconnect.io','demo-prime@evoconnect.io','demo-admin@evoconnect.io']){
+            const passwordLogin=await fetch(url+'/login',{method:'POST',redirect:'manual',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email,password:'DemoPass1!'})});
+            assert.equal(passwordLogin.status,302);assert.equal(passwordLogin.headers.get('location'),'/login');assert.ok(noSession(passwordLogin),email);
+        }
+        const [demoAccounts]=await db.execute("SELECT email FROM workers WHERE email LIKE 'demo-%@evoconnect.io' UNION SELECT email FROM businesses WHERE email LIKE 'demo-%@evoconnect.io' UNION SELECT email FROM primes WHERE email LIKE 'demo-%@evoconnect.io'");
+        assert.deepEqual(demoAccounts,[]);
+        const [sandbox]=await db.execute("SHOW TABLES LIKE 'demo\\_%'");assert.deepEqual(sandbox,[]);
         const regularPassword='Regular-sign-in-test-only';
         const regularHash=await require('bcryptjs').hash(regularPassword,10);
         await db.execute("INSERT INTO businesses (company_name,contact_name,email,password_hash,phone,status) VALUES ('Live login fixture','Real member','live-login-probe@example.invalid',?,'123','active') ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash)",[regularHash]);
         const regularLogin=await fetch(url+'/login',{method:'POST',redirect:'manual',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:'live-login-probe@example.invalid',password:regularPassword})});
         assert.equal(regularLogin.headers.get('location'),'/business/dashboard');
-        const regularCookie=regularLogin.headers.getSetCookie().find(c=>c.startsWith('evo_token=')).split(';')[0];
-        const regularDashboard=await fetch(url+'/business/dashboard',{headers:{cookie:regularCookie}});
-        const regularHtml=await regularDashboard.text();assert.match(regularHtml,/Live login fixture/);assert.doesNotMatch(regularHtml,/Demo preview/);
-        const badPassword=await fetch(url+'/login',{method:'POST',redirect:'manual',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:'demo-admin@evoconnect.io',password:'wrong'})});
-        assert.equal(badPassword.status,403);assert.ok(!badPassword.headers.getSetCookie().some(c=>c.startsWith('evo_token=') && !c.startsWith('evo_token=;')));
+        const regularHeader=regularLogin.headers.getSetCookie().find(c=>c.startsWith('evo_token='));assert.match(regularHeader,/Secure/);
+        const regularDashboard=await fetch(url+'/business/dashboard',{headers:{cookie:regularHeader.split(';')[0]}});
+        const regularHtml=await regularDashboard.text();assert.match(regularHtml,/Live login fixture/);assert.doesNotMatch(regularHtml,/Demo preview|Switch Demo Portal/);
         assert.equal((await fetch(url+'/api/cms/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'arbitrary-admin@example.invalid',password:'DemoPass1!'})})).status,401);
     } finally {production.kill();await new Promise(r=>production.once('exit',r));}
 });
@@ -674,16 +668,18 @@ test('malformed multipart uploads do not replace existing documents or stop the 
 });
 
 
-test('admin access is private: public demo entry points and old demo tokens are rejected',async()=>{
-    const loginPage=await clients.worker.page('/login');assert.doesNotMatch(loginPage.text,/href="\/auth\/demo\/admin"/);
-    const disabled=await fetch(base+'/auth/demo/admin',{redirect:'manual'});assert.equal(disabled.headers.get('location'),'/login');assert.ok(!disabled.headers.getSetCookie().some(c=>c.startsWith('evo_token=')));
+test('admin access is private and previously issued demo tokens are rejected',async()=>{
+    const loginPage=await clients.worker.page('/login');assert.doesNotMatch(loginPage.text,/auth\/demo/);
+    const disabled=await fetch(base+'/auth/demo/admin',{redirect:'manual'});assert.equal(disabled.status,404);assert.ok(!disabled.headers.getSetCookie().some(c=>c.startsWith('evo_token=')));
     for(const password of ['DemoPass1!','wrong']){
         const result=await fetch(base+'/login',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:'demo-admin@evoconnect.io',password}),redirect:'manual'});
-        assert.equal(result.status,403);assert.ok(!result.headers.getSetCookie().some(c=>c.startsWith('evo_token=') && !c.startsWith('evo_token=;')));
+        assert.equal(result.headers.get('location'),'/login');assert.ok(!result.headers.getSetCookie().some(c=>c.startsWith('evo_token=') && !c.startsWith('evo_token=;')));
     }
     const hash=await require('bcryptjs').hash('DemoPass1!',10);
     await db.execute("INSERT INTO admins (email,password_hash,name) VALUES ('demo-admin@evoconnect.io',?,'Historical demo admin') ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash)",[hash]);
-    const cms=await fetch(base+'/api/cms/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'demo-admin@evoconnect.io',password:'DemoPass1!'})});assert.equal(cms.status,401);
+    try{
+        const cms=await fetch(base+'/api/cms/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'demo-admin@evoconnect.io',password:'DemoPass1!'})});assert.equal(cms.status,401);
+    }finally{await db.execute("DELETE FROM admins WHERE email='demo-admin@evoconnect.io'");}
     for(const claims of [
         {id:clients.adminId,type:'admin',email:'real-admin@example.invalid',demo:true},
         {id:clients.adminId,type:'admin',email:'demo-admin@evoconnect.io'},
@@ -691,39 +687,23 @@ test('admin access is private: public demo entry points and old demo tokens are 
     ]){
         const token=signToken(claims);
         for(const headers of [{cookie:'evo_token='+token},{authorization:'Bearer '+token}]){
-            for(const path of ['/admin/dashboard','/admin/users','/api/admin/users','/api/cms/pages','/api/cms/faqs','/admin-cms']){
-                assert.equal((await fetch(base+path,{headers,redirect:'manual'})).status,403,path);
+            for(const path of ['/admin/dashboard','/admin/users','/api/admin/users','/api/cms/stats','/api/cms/faqs']){
+                assert.ok([401,403].includes((await fetch(base+path,{headers,redirect:'manual'})).status),path);
             }
         }
     }
+    for(const [type,id,portal] of [['worker',clients.workerId,'labor'],['business',clients.businessId,'business'],['prime',clients.primeId,'prime']]){
+        const cookie='evo_token='+signToken({id,type,email:'demo@example.invalid',demo:true});
+        const dashboard=await fetch(base+'/'+portal+'/dashboard',{headers:{cookie},redirect:'manual'});
+        assert.equal(dashboard.status,403,portal);assert.ok(dashboard.headers.getSetCookie().some(c=>c.startsWith('evo_token=;')));
+        const home=await fetch(base+'/?public=1',{headers:{cookie},redirect:'manual'});assert.equal(home.status,200);
+        assert.ok(home.headers.getSetCookie().some(c=>c.startsWith('evo_token=;')));
+    }
     const privateDashboard=await clients.admin.page('/admin/dashboard');assert.equal(privateDashboard.res.status,200);assert.doesNotMatch(privateDashboard.text,/Switch Demo Portal/);
     assert.equal((await clients.admin.page('/api/cms/pages')).res.status,200);
-    for(const role of ['worker','business','prime']){
-        const demo=await fetch(base+'/auth/demo/'+role,{redirect:'manual'});assert.equal(demo.status,302);
-        const cookie=demo.headers.getSetCookie().find(c=>c.startsWith('evo_token=')).split(';')[0];
-        const page=await fetch(base+demo.headers.get('location'),{headers:{cookie}});assert.equal(page.status,200);assert.doesNotMatch(await page.text(),/href="\/auth\/demo\/admin"/);
-    }
 });
 
-test('demo sessions end on public navigation while real sign-in stays persistent',async()=>{
-    const fresh=async(role)=>{
-        const response=await fetch(base+'/auth/demo/'+role,{redirect:'manual'});
-        const header=response.headers.getSetCookie().find(c=>c.startsWith('evo_token='));
-        assert.ok(header);assert.doesNotMatch(header,/Max-Age=|Expires=/i);
-        return header.split(';')[0];
-    };
-    for(const [role,portal] of [['worker','labor'],['business','business'],['prime','prime']]){
-        for(const publicPage of ['/?public=1','/contact','/login']){
-            const cookie=await fresh(role);
-            const dashboard=await fetch(base+'/'+portal+'/dashboard',{headers:{cookie},redirect:'manual'});assert.equal(dashboard.status,200);
-            const inside=await fetch(base+'/'+portal+'/messages',{headers:{cookie},redirect:'manual'});assert.equal(inside.status,200);assert.ok(!inside.headers.getSetCookie().some(c=>c.startsWith('evo_token=;')));
-            const outside=await fetch(base+publicPage,{headers:{cookie},redirect:'manual'});assert.equal(outside.status,200);
-            assert.ok(outside.headers.getSetCookie().some(c=>c.startsWith('evo_token=;')));
-            assert.doesNotMatch(await outside.text(),/Demo preview|Switch Demo Portal/);
-        }
-        const exit=await fetch(base+'/logout?redirect=home',{headers:{cookie:await fresh(role)},redirect:'manual'});assert.equal(exit.headers.get('location'),'/?public=1');assert.ok(exit.headers.getSetCookie().some(c=>c.startsWith('evo_token=;')));
-        assert.equal((await fetch(base+'/'+portal+'/dashboard',{redirect:'manual'})).headers.get('location'),'/login');
-    }
+test('real sign-in stays persistent across public navigation',async()=>{
     const password='Real-persistent-login-fixture-only';
     const hash=await require('bcryptjs').hash(password,10);
     const [account]=await db.execute("INSERT INTO businesses (company_name,contact_name,email,password_hash,phone,status) VALUES ('Persistent real business','Owner','real-demo-exit-fixture@example.invalid',?,'0','active')",[hash]);
@@ -736,11 +716,11 @@ test('demo sessions end on public navigation while real sign-in stays persistent
 });
 
 
-test('real admin sign-in works after demo sessions and displays rejected credentials',async()=>{
+test('real admin sign-in replaces an old demo session and displays rejected credentials',async()=>{
     const email=`private-admin-${Date.now()}@example.invalid`,password='Private-admin-login-fixture-only';
     const account=await require('../server/services/provision-admin')(db,{email,password});
     try{
-        const demo=await fetch(base+'/auth/demo/business',{redirect:'manual'});const demoCookie=demo.headers.getSetCookie().find(c=>c.startsWith('evo_token=')).split(';')[0];
+        const demoCookie='evo_token='+signToken({id:clients.businessId,type:'business',email:'demo-business@evoconnect.io',demo:true});
         const form=await fetch(base+'/admin/login',{headers:{cookie:demoCookie},redirect:'manual'});assert.equal(form.status,200);const html=await form.text();assert.match(html,/Administrator Sign In/);assert.match(html,/action="\/admin\/login"/);assert.doesNotMatch(html,/class="demo-login-grid"|class="demo-switch-grid"/);
         const startingSessions=[demoCookie,'evo_token='+signToken({id:account.id,email,type:'admin',demo:true})];
         for(const cookie of startingSessions){

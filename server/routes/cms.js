@@ -137,7 +137,7 @@ async function requireAdmin(req, res, next) {
     }
     try {
         const decoded = jwt.verify(token, CMS_JWT_SECRET);
-        if(require('../services/admin-access').isDemoAdmin(decoded))return res.status(403).json({error:'Administrator demos are unavailable.'});
+        if(require('../services/admin-access').isDemoSession(decoded))return res.status(403).json({error:'Demo previews are no longer available.'});
         if (decoded.type !== 'wfc_admin' && decoded.type !== 'admin') {
             return res.status(403).json({ error: 'Admin access required' });
         }

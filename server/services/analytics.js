@@ -29,7 +29,6 @@ function trackRequest(req, res, next) {
     const eligible =
         req.method === 'GET' &&
         pagePath !== null &&
-        !require('./demo-context').active() &&
         !BOT_UA_PATTERN.test(req.headers['user-agent'] || '');
 
     const isNewSession = !req.cookies || !req.cookies[VISIT_COOKIE];

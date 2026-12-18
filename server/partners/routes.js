@@ -60,7 +60,6 @@ const timeline = async (id, shared = false) =>
   );
 router.use(['/partner', '/partners', admin], (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
-  if (req.user?.demo) return res.sendStatus(403);
   next();
 });
 router.use(admin, requireAdmin);

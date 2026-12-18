@@ -550,41 +550,6 @@ textarea {
     text-align: center;
 }
 
-.demo-switch-label {
-    padding: var(--space-sm) var(--space-lg) var(--space-xs);
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: 0.04em;
-    border-top: var(--border-width) solid var(--color-bg-tertiary);
-    margin-top: var(--space-sm);
-}
-
-.demo-switch-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-lg);
-}
-
-.demo-switch-link {
-    font-size: var(--font-size-xs);
-    padding: 0.28rem 0.4rem;
-    border: var(--border-width) solid var(--color-border-light);
-    border-radius: var(--border-radius-sm);
-    text-decoration: none;
-    color: var(--color-text-secondary);
-    background: var(--color-bg-secondary);
-    font-weight: var(--font-weight-semibold);
-    text-align: center;
-}
-
-.demo-switch-link.active {
-    color: var(--color-primary);
-    background: var(--color-bg-tertiary);
-}
-
 .sidebar-signout-btn {
     color: var(--color-error);
 }
@@ -1172,51 +1137,6 @@ body.dashboard-v2 h4 {
     width: 24px !important;
     height: 24px !important;
     font-size: 1.05rem !important;
-}
-
-/* Demo Switcher Pill Grid */
-.demo-switch-label {
-    font-size: 0.7rem !important;
-    font-weight: 700 !important;
-    color: #475569 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    padding: 1.25rem 0.75rem 0.5rem !important;
-}
-
-.demo-switch-grid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.45rem !important;
-    padding: 0 0.5rem !important;
-}
-
-.demo-switch-link {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 0.35rem !important;
-    padding: 0.45rem 0.5rem !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(148, 163, 184, 0.12) !important;
-    color: #94A3B8 !important;
-    text-decoration: none !important;
-    transition: all 0.2s ease !important;
-}
-
-.demo-switch-link:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: #FFFFFF !important;
-    border-color: rgba(6, 182, 212, 0.3) !important;
-}
-
-.demo-switch-link.active {
-    background: rgba(6, 182, 212, 0.18) !important;
-    color: #38BDF8 !important;
-    border-color: #06B6D4 !important;
 }
 
 /* Sidebar Footer */

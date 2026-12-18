@@ -144,7 +144,7 @@ async function attribute(req, type, id, email) {
   }
 }
 async function engagement(user) {
-  if (!user || user.demo || !['worker', 'business', 'prime'].includes(user.type)) return;
+  if (!user || !['worker', 'business', 'prime'].includes(user.type)) return;
   const member = user.type + ':' + user.id;
   await query(
     "INSERT IGNORE INTO sp_events(org,kind,campaign,member) SELECT org,'Return',campaign,CONCAT(member,':',UTC_DATE()) FROM sp_events WHERE kind='Registration' AND member=? AND created<UTC_DATE()",

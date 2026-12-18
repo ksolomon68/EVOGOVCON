@@ -2,7 +2,7 @@
 const fs=require('fs/promises');
 const path=require('path');
 const {getDb}=require('../database');
-const execute=(sql,args)=>require('./demo-context').live(()=>getDb().execute(sql,args));
+const execute=(sql,args)=>getDb().execute(sql,args);
 const root=path.join(require('./app-root'),'content');
 function key(file){
     const relative=path.relative(root,file).split(path.sep).join('/');

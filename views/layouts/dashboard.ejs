@@ -126,8 +126,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
   <link rel="stylesheet" href="/css/dashboard-lists.css?v=2">
     <link rel="stylesheet" href="/css/partners.css?v=4">
 </head>
-<body class="dashboard-v2<%= locals.user?.demo ? ' demo-mode' : '' %>">
-    <% if(locals.user?.demo) { %><div role="status" style="position:fixed;bottom:0;left:0;right:0;z-index:2000;padding:.5rem;text-align:center;background:#0f172a;color:#fff">Demo preview · sample data · read only · <a href="/logout" style="color:#67e8f9">Exit demo</a></div><% } %>
+<body class="dashboard-v2">
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <!-- Server-Rendered Caltrans Sidebar -->
@@ -138,19 +137,6 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
             </a>
             <button class="sidebar-close-btn" aria-label="Close menu" onclick="Navigation.closeSidebar()">&times;</button>
         </div>
-
-            <% if (locals.user?.demo) { %>
-            <section class="sidebar-demo-controls" aria-label="Demo portals">
-            <div class="demo-switch-label">
-                Switch Demo Portal
-            </div>
-            <div class="demo-switch-grid">
-                <a href="/auth/demo/worker" class="demo-switch-link<%= currentRole === 'worker' ? ' active' : '' %>">👷 Labor</a>
-                <a href="/auth/demo/business" class="demo-switch-link<%= currentRole === 'business' ? ' active' : '' %>">🏢 Business</a>
-                <a href="/auth/demo/prime" class="demo-switch-link<%= currentRole === 'prime' ? ' active' : '' %>">🏗️ Prime</a>
-            </div>
-            </section>
-            <% } %>
 
         <nav class="sidebar-nav">
             <div class="sidebar-nav-section-title">
@@ -171,7 +157,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
                 <span class="sidebar-footer-link-icon">✉️</span> Contact Us
             </a>
             <% } %>
-            <a href="<%= locals.user?.demo ? '/logout?redirect=home' : '/?public=1' %>" class="sidebar-footer-link">
+            <a href="/?public=1" class="sidebar-footer-link">
                 <span class="sidebar-footer-link-icon">🌐</span> Back to Public Site
             </a>
             <a href="/logout" onclick="localStorage.removeItem('wfc_user');" class="sidebar-footer-link sidebar-signout-btn">

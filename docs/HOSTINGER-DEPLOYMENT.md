@@ -30,7 +30,7 @@ Set `STRIPE_SECRET_KEY` in the Hostinger environment with your Stripe secret key
 
 ## EVOGOVCON name and planned domain
 
-The public name is **EVOGOVCON**. The intended custom domain is **evogovcon.com**; this does not imply it is registered, owned, or connected. Keep the current Hostinger hostname active. The branding change does not rename the GitHub repository, MySQL databases, auth cookies, session signing namespace, application IDs, browser storage keys, demo login addresses, upload paths, or existing support mailboxes.
+The public name is **EVOGOVCON**. The intended custom domain is **evogovcon.com**; this does not imply it is registered, owned, or connected. Keep the current Hostinger hostname active. The branding change does not rename the GitHub repository, MySQL databases, auth cookies, session signing namespace, application IDs, browser storage keys, upload paths, or existing support mailboxes.
 
 Once the domain is acquired, add it to the Hostinger application, configure DNS using Hostinger's supplied records, and issue/verify HTTPS. Then set `DOMAIN=evogovcon.com` and `APP_URL=https://evogovcon.com`, restart the app, and test login, password-reset emails, CMS access, and downloads on the new hostname. Configure and verify any new email addresses separately before changing `EMAIL_FROM` or `SUPPORT_EMAIL`. Existing sessions stay valid on the current hostname; browsers require a new login when visiting a different hostname. Add redirects from the old address only after the new domain works.
 
@@ -38,4 +38,4 @@ Branding saved in CMS pages and FAQs is updated by an additive, idempotent displ
 
 ## Private administrator sign-in
 
-Use `/admin/login` with the real administrator email and existing account password. This page checks only administrator accounts, clears an old demo preview when opened, and establishes a real session shared with the CMS. `/login` continues to support real administrators as well as member accounts. Public demo requests have a separate rate limit so preview browsing does not consume the account sign-in budget. Login and password-recovery feedback remains visible after redirects. No password is reset by this change, and the retired public administrator demo stays disabled.
+Use `/admin/login` with the real administrator email and existing account password. This page checks only administrator accounts and establishes a real session shared with the CMS. `/login` continues to support real administrators as well as member accounts. Login and password-recovery feedback remains visible after redirects. No password is reset by this change.

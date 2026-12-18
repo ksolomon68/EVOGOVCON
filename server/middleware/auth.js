@@ -35,7 +35,7 @@ function setAuthCookie(res, token, { sessionOnly = false } = {}) {
         secure: !!(process.env.PHUSION_PASSENGER || process.env.PASSENGER_NODE_CONTROL_REPO || process.env.NODE_ENV === 'production'),
         sameSite: 'lax',
         path: '/',
-        ...(sessionOnly ? {} : { maxAge: 24 * 60 * 60 * 1000 }) // Keep public demos in the browser session only.
+        ...(sessionOnly ? {} : { maxAge: 24 * 60 * 60 * 1000 })
     });
 }
 
@@ -67,7 +67,7 @@ async function requireAuth(req, res, next) {
         const decoded = jwt.verify(token, JWT_SECRET);
         decoded.type = normalizeUserType(decoded.type);
         decoded.name = require('../services/admin-access').displayName(decoded);
-        if(require('../services/admin-access').isDemoAdmin(decoded)){clearAuthCookie(res);return res.status(403).send('Administrator demos are unavailable. Please sign in with your real account.');}
+        if(require('../services/admin-access').isDemoSession(decoded)){clearAuthCookie(res);return res.status(403).send('Demo previews are no longer available. Please sign in with your own account.');}
         const tables = { worker: 'workers', business: 'businesses', prime: 'primes', admin: 'admins' };
         if (!tables[decoded.type]) return res.status(403).send('Access denied.');
         const [accounts] = await require('../database').getDb().execute(`SELECT * FROM ${tables[decoded.type]} WHERE id = ?`, [decoded.id]);
@@ -110,7 +110,7 @@ async function requireAdmin(req, res, next) {
         const decoded = jwt.verify(token, JWT_SECRET);
         decoded.type = normalizeUserType(decoded.type);
         decoded.name = require('../services/admin-access').displayName(decoded);
-        if(require('../services/admin-access').isDemoAdmin(decoded)){clearAuthCookie(res);return res.status(403).send('Administrator demos are unavailable. Please sign in with your real account.');}
+        if(require('../services/admin-access').isDemoSession(decoded)){clearAuthCookie(res);return res.status(403).send('Demo previews are no longer available. Please sign in with your own account.');}
         if (decoded.type !== 'admin') {
             const dest = {
                 worker: '/labor/dashboard',
@@ -138,8 +138,12 @@ function attachUser(req, res, next) {
             const decoded = jwt.verify(token, JWT_SECRET);
             decoded.type = normalizeUserType(decoded.type);
             decoded.name = require('../services/admin-access').displayName(decoded);
-            req.user = decoded;
-            res.locals.user = decoded;
+            if (require('../services/admin-access').isDemoSession(decoded)) {
+                clearAuthCookie(res);
+            } else {
+                req.user = decoded;
+                res.locals.user = decoded;
+            }
         } catch {
             clearAuthCookie(res);
         }

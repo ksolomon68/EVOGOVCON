@@ -58,7 +58,6 @@ Antig2/
 └── data/
     ├── districts.json          # Caltrans district data
     ├── work-categories.json    # Work category taxonomy
-    └── sample-opportunities.json # Sample opportunity data
 ```
 
 ## Design Standards

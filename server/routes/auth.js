@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { getDb } = require('../database');
 const { signToken, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
 const { sendEmail } = require('../config/email');
-const { authLimiter, demoLimiter } = require('../middleware/rateLimit');
+const { authLimiter } = require('../middleware/rateLimit');
 const router = express.Router();
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -54,9 +54,6 @@ async function findUserByEmail(db, email, userType, password) {
     return null;
 }
 
-const ensureDemoAccount = require('../services/demo-accounts');
-const demo = require('../services/demo-sandbox');
-
 // Real administrator sign-in shares the same account password and CMS session.
 router.get(['/login','/admin/login'], (req,res)=>{
     const adminOnly=req.path==='/admin/login';
@@ -68,45 +65,8 @@ router.get(['/login','/admin/login'], (req,res)=>{
     });
 });
 
-// ── GET /auth/demo/:role (1-click Demo Login) ──────────────────────────────────
-router.get('/auth/demo/:role', demoLimiter, demo.loginContext, async (req, res) => {
-    const roleMap = {
-        worker:   'demo-labor@evoconnect.io',
-        labor:    'demo-labor@evoconnect.io',
-        business: 'demo-business@evoconnect.io',
-        prime:    'demo-prime@evoconnect.io'
-    };
-    const email = roleMap[req.params.role];
-    if (!email) return res.redirect('/login');
-
-    try {
-        const db = getDb();
-        const found = await ensureDemoAccount(db, email);
-        if (!found || !found.row) {
-            flash(req, 'error', 'Could not initialize demo account.');
-            return res.redirect('/login');
-        }
-        const { row, userType } = found;
-        const name = row.company_name || row.full_name || row.contact_name || row.name || row.email;
-        const token = signToken({ id: row.id, email: row.email, type: userType, name, demo: true });
-        setAuthCookie(res, token, { sessionOnly: demo.context.active() });
-
-        const redirectMap = {
-            worker:   '/labor/dashboard',
-            business: '/business/dashboard',
-            prime:    '/prime/dashboard',
-            admin:    '/admin/dashboard'
-        };
-        return res.redirect(redirectMap[userType] || '/');
-    } catch (err) {
-        console.error('EVOGOVCON [auth/demo]:', err);
-        flash(req, 'error', 'Demo login failed. Please try again.');
-        return res.redirect('/login');
-    }
-});
-
 // ── POST /login ────────────────────────────────────────────────────────────────
-router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async (req, res, next) => {
+router.post(['/login','/admin/login'], authLimiter, async (req, res, next) => {
     const adminOnly=req.path==='/admin/login';
     const loginPath=adminOnly?'/admin/login':'/login';
     const email = (req.body.email || '').trim().toLowerCase();
@@ -116,23 +76,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
     try {
         const db = getDb();
 
-        // If logging in with one of the 3 public demo emails and DemoPass1!, auto-ensure it exists
-        let found = null;
-        const isDemoEmail = !adminOnly && [
-            'demo-labor@evoconnect.io',
-            'demo-business@evoconnect.io',
-            'demo-prime@evoconnect.io'
-        ].includes(email);
-
-        if (isDemoEmail && password !== 'DemoPass1!') {
-            flash(req, 'error', 'Invalid demo email or password.');
-            return redirectAfterFlash(req, res, next, loginPath);
-        }
-        if (isDemoEmail && password === 'DemoPass1!') {
-            found = await ensureDemoAccount(db, email);
-        } else {
-            found = await findUserByEmail(db, email, userType, password);
-        }
+        const found = await findUserByEmail(db, email, userType, password);
 
         if (!found || !found.row) {
             flash(req, 'error', 'Invalid email or password.');
@@ -140,9 +84,7 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
         }
 
         const { row, userType: foundType } = found;
-        const match = (isDemoEmail && password === 'DemoPass1!')
-            ? true
-            : foundType==='admin' ? await require('../services/admin-authentication').matches(row,password) : await bcrypt.compare(password, row.password_hash);
+        const match = foundType==='admin' ? await require('../services/admin-authentication').matches(row,password) : await bcrypt.compare(password, row.password_hash);
 
         if (!match) {
             flash(req, 'error', 'Invalid email or password.');
@@ -150,9 +92,8 @@ router.post(['/login','/admin/login'], authLimiter, demo.passwordContext, async 
         }
 
         const name = row.company_name || row.full_name || row.contact_name || row.name || row.email;
-        const demoLogin=isDemoEmail && password==='DemoPass1!' && foundType!=='admin';
-        const token = signToken({ id: row.id, email: row.email, type: foundType, name, ...(demoLogin ? { demo: true } : {}) });
-        setAuthCookie(res, token, { sessionOnly: demoLogin });
+        const token = signToken({ id: row.id, email: row.email, type: foundType, name });
+        setAuthCookie(res, token);
 
         const redirectMap = {
             worker:   '/labor/dashboard',

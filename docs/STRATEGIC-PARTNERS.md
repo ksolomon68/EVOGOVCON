@@ -2,7 +2,7 @@
 
 ## Architecture and implementation plan
 
-EVOGOVCON runs Express, EJS, MySQL, signed member tokens and MySQL sessions on Node 22+. The existing role guards and demo SQL mapping assume the four existing account types. Issuing a partner a member token would risk access to member routes. The partner role therefore lives in a regenerated server-side session, separate from the member cookie. Each portal request checks the representative and organization again. Admin routes reuse requireAdmin, member programs use requireType, and forms reuse the session CSRF token. Use separate browser profiles for different roles. Partner logout ends only partner access.
+EVOGOVCON runs Express, EJS, MySQL, signed member tokens and MySQL sessions on Node 22+. The existing role guards assume the four existing account types. Issuing a partner a member token would risk access to member routes. The partner role therefore lives in a regenerated server-side session, separate from the member cookie. Each portal request checks the representative and organization again. Admin routes reuse requireAdmin, member programs use requireType, and forms reuse the session CSRF token. Use separate browser profiles for different roles. Partner logout ends only partner access.
 
 1. Establish the application pipeline, isolated portal, editorial controls and registration attribution. Exercise the lifecycle against MySQL before extending it.
 2. Add limited programs, events, feedback and versioned resources. Enrollment grants program content only.
