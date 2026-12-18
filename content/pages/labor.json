@@ -18,7 +18,7 @@
       "fields": {
         "eyebrow": "DIVISION 01 // SKILLED LABOR & FIELD OPERATIONS",
         "title": "Your Trade Credentials Belong on Government Contracts.",
-        "subtitle": "Federal, state, and municipal infrastructure programs require thousands of verified tradesmen, heavy equipment operators, broadband technicians, and CDL drivers. EVOGOVCON maps your skills directly to 6-digit federal NAICS codes and connects you with subcontractors and prime contractors—at zero cost.",
+        "subtitle": "Federal, state, and municipal infrastructure programs need skilled tradespeople, heavy equipment operators, broadband technicians, and CDL drivers. EVOGOVCON maps your skills to 6-digit federal NAICS codes, matches you to open jobs, and connects you with subcontractors and prime contractors—free.",
         "primaryButton": {
           "label": "Register as a Worker — Free",
           "href": "/labor/register"
@@ -42,7 +42,7 @@
           },
           {
             "label": "Get NAICS-Matched",
-            "detail": "Our taxonomy engine maps your trade to official 6-digit federal NAICS codes used on SAM.gov, DOT, BEAD, and DoD contracts."
+            "detail": "We map your trade to the official 6-digit NAICS codes used on federal and state contracts, then match you to open jobs that share them."
           },
           {
             "label": "Complete Readiness Track",
@@ -50,7 +50,7 @@
           },
           {
             "label": "Connect & Deploy",
-            "detail": "Certified subcontractors and prime contractors search by NAICS and certification to recruit you directly for active awards."
+            "detail": "Small businesses and prime contractors search by NAICS code and certification to find workers."
           }
         ]
       }
@@ -60,7 +60,7 @@
       "type": "card-grid",
       "fields": {
         "heading": "Supported Infrastructure & Trade Categories",
-        "intro": "Every trade category below is pre-mapped to official 2022/2026 U.S. Census & SBA 6-digit NAICS codes. Click any trade to initialize your worker profile with those NAICS codes pre-selected.",
+        "intro": "Every trade category below is mapped to 2022 U.S. Census 6-digit NAICS codes. Click any trade to initialize your worker profile with those NAICS codes pre-selected.",
         "cards": [
           {
             "id": "fiber-broadband",
@@ -155,7 +155,7 @@
           {
             "id": "worker-direct",
             "title": "Direct Subcontractor & Prime Outreach",
-            "body": "Skip staffing markups—get contacted directly by certified subcontractors and prime contractors staffing active awards."
+            "body": "Skip staffing markups—get contacted directly by small businesses and prime contractors."
           },
           {
             "id": "worker-readiness",

@@ -20,10 +20,11 @@ const SUBSCRIPTION_TIERS = [
         name: 'Basic',
         price: 'Free',
         features: [
+            'Post opportunities and RFQs',
+            'Automatic NAICS matches for every posting',
             'Search worker and business profiles',
             'Up to 5 profile views per month',
-            'Send up to 5 connection requests per month',
-            'Standard search filters'
+            'Send up to 5 connection requests per month'
         ]
     },
     {
@@ -31,11 +32,9 @@ const SUBSCRIPTION_TIERS = [
         name: 'Pro',
         price: '$49/month',
         features: [
+            'Everything in Basic',
             'Unlimited profile views',
-            'Send up to 20 connection requests per month',
-            'Advanced search filters (certifications, travel willingness)',
-            'Priority listing in search results',
-            'Download worker/business contact cards'
+            'Send up to 20 connection requests per month'
         ]
     },
     {
@@ -44,11 +43,7 @@ const SUBSCRIPTION_TIERS = [
         price: '$99/month',
         features: [
             'Everything in Pro',
-            'Unlimited connection requests',
-            'Post RFQs directly to qualified subcontractors',
-            'Dedicated account manager',
-            'Custom NAICS matching',
-            'Bulk export of search results'
+            'Unlimited connection requests'
         ]
     }
 ];

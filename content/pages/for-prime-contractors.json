@@ -4,7 +4,7 @@
   "updatedAt": "2026-10-29T01:30:00.000Z",
   "meta": {
     "title": "Prime Contractor & Enterprise Sourcing Console | EVOGOVCON",
-    "description": "EVOGOVCON gives prime contractors, estimators, and compliance executives instant access to a searchable directory of pre-profiled, SAM-aligned, and socioeconomic-certified subcontractors built for government contract execution."
+    "description": "EVOGOVCON gives prime contractors a searchable directory of small businesses and skilled workers, with their self-reported NAICS codes, SAM.gov status and certifications, plus automatic matches for every opportunity you post."
   },
   "header": {
     "backgroundImage": "",
@@ -17,8 +17,8 @@
       "type": "hero-inner",
       "fields": {
         "eyebrow": "DIVISION 03 // PRIME CONTRACTORS & GENERAL CONTRACTORS",
-        "title": "Audit-Ready Subcontractor & Diversity Compliance Pipeline.",
-        "subtitle": "EVOGOVCON gives prime contractors, estimators, and compliance executives instant access to a searchable directory of pre-profiled, SAM-aligned, and socioeconomic-certified subcontractors built for government contract execution.",
+        "title": "Subcontractor Sourcing & Automatic Matching.",
+        "subtitle": "EVOGOVCON gives prime contractors a searchable directory of small businesses and skilled workers, with their self-reported NAICS codes, SAM.gov status and certifications, plus automatic matches for every opportunity you post.",
         "primaryButton": {
           "label": "Initialize Prime Console",
           "href": "/prime/register"
@@ -34,12 +34,12 @@
       "type": "card-grid",
       "fields": {
         "heading": "Engineered for Primes Operating on Compressed Bid Timelines",
-        "intro": "Federal and state solicitations mandate strict DBE/HUB/8(a) participation goals and verified trade capacity. EVOGOVCON delivers an actionable subcontractor pipeline searchable in seconds.",
+        "intro": "Many federal and state solicitations set DBE/HUB/8(a) participation goals. EVOGOVCON helps you find subcontractors by NAICS code and certification, and shows you who matches each posting.",
         "cards": [
           {
             "id": "prime-search",
             "title": "Multi-Parameter Vendor Search",
-            "body": "Filter small businesses by six-digit NAICS code, trade specialization, SAM.gov registration status, bonding capacity, and mobilization radius."
+            "body": "Filter small businesses by six-digit NAICS code, certification, state, SAM.gov registration status, and service radius."
           },
           {
             "id": "prime-compliance",
@@ -53,8 +53,8 @@
           },
           {
             "id": "prime-engagement",
-            "title": "Verified Capability & Contact Access",
-            "body": "Inspect standardized capability statements, initiate direct connection requests, and export vetted subcontractor rosters for bid packages."
+            "title": "Capability Statement & Contact Access",
+            "body": "View capability statements, send connection requests, and see which members match each opportunity you post."
           }
         ]
       }
@@ -64,26 +64,26 @@
       "type": "card-grid",
       "fields": {
         "heading": "Transparent Prime Licensing",
-        "intro": "Flexible monthly access scaled to your estimating volume and compliance requirements.",
+        "intro": "Every plan includes posting and automatic matching. Paid plans raise the monthly profile-view and connection limits.",
         "cards": [
           {
             "id": "tier-basic",
-            "title": "Basic — $49/month",
-            "body": "For regional primes initiating structured subcontractor outreach. Includes Business & Labor Directory access, up to 10 connection requests/month, and SAM.gov UEI filtering.",
+            "title": "Basic — Free",
+            "body": "Post opportunities and RFQs, see automatic NAICS matches for every posting, search the directory, 5 profile views and 5 connection requests per month.",
             "buttonLabel": "Select Basic Plan",
             "buttonHref": "/prime/register?tier=basic"
           },
           {
             "id": "tier-pro",
-            "title": "Pro — $149/month (Most Popular)",
-            "body": "For active primes assembling certified sub pipelines across multiple bids. Includes unlimited vendor connections, full DBE/MBE/HUB/8(a)/SDVOSB filtering, 6-digit NAICS search, and CSV export.",
+            "title": "Pro — $49/month (Most Popular)",
+            "body": "Everything in Basic, plus unlimited profile views and 20 connection requests per month.",
             "buttonLabel": "Select Pro Plan",
             "buttonHref": "/prime/register?tier=pro"
           },
           {
             "id": "tier-enterprise",
-            "title": "Enterprise — $399/month",
-            "body": "For national primes and GCs managing major government infrastructure portfolios. Includes unlimited RFQ broadcasting, multi-seat team access, dedicated account executive, and good-faith reporting.",
+            "title": "Enterprise — $99/month",
+            "body": "Everything in Pro, plus unlimited connection requests.",
             "buttonLabel": "Select Enterprise Plan",
             "buttonHref": "/prime/register?tier=enterprise"
           }
@@ -94,8 +94,8 @@
       "id": "cta",
       "type": "cta-banner",
       "fields": {
-        "heading": "Ready to Mobilize Your Certified Subcontractor Pipeline?",
-        "text": "Join EVOGOVCON and start sourcing qualified, SAM-aligned, and diversity-certified subcontractors today.",
+        "heading": "Ready to Build Your Subcontractor Pipeline?",
+        "text": "Join EVOGOVCON and start finding subcontractors today.",
         "columns": [
           {
             "buttonLabel": "Register as Prime Contractor",

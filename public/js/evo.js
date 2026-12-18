@@ -92,41 +92,41 @@
         {
           sector: 'Energy & Infrastructure',
           rows: [
-            { code: 'NAICS 237130', tag: 'BEAD PRIORITY', tagClass: 'tag-cyan', title: 'Power & Communication Line Construction', sub: 'Fiber Optic Splicing • Aerial & Underground Conduit', match: '99.4%' },
-            { code: 'NAICS 238210', tag: 'SAM VERIFIED', tagClass: 'tag-emerald', title: 'Electrical & Low-Voltage Systems', sub: 'Commercial Grid • Cell Tower & Substation Techs', match: '98.1%' },
-            { code: 'NAICS 238110', tag: 'HUB / DBE', tagClass: 'tag-amber', title: 'Structural Concrete & Civil Foundations', sub: 'DOT Highway Infrastructure • Municipal Public Works', match: '96.8%' }
+            { code: 'NAICS 237130', tag: 'BEAD PRIORITY', tagClass: 'tag-cyan', title: 'Power & Communication Line Construction', sub: 'Fiber Optic Splicing • Aerial & Underground Conduit', match: '100%' },
+            { code: 'NAICS 238210', tag: 'SMALL BUSINESS', tagClass: 'tag-emerald', title: 'Electrical & Low-Voltage Systems', sub: 'Commercial Grid • Cell Tower & Substation Techs', match: '100%' },
+            { code: 'NAICS 238110', tag: 'HUB / DBE', tagClass: 'tag-amber', title: 'Structural Concrete & Civil Foundations', sub: 'DOT Highway Infrastructure • Municipal Public Works', match: '50%' }
           ]
         },
         {
           sector: 'IT & Cybersecurity',
           rows: [
-            { code: 'NAICS 541512', tag: 'SDVOSB', tagClass: 'tag-cyan', title: 'Computer Systems Design Services', sub: 'Cloud Migration • Network Architecture & DevSecOps', match: '97.9%' },
-            { code: 'NAICS 561621', tag: 'SAM VERIFIED', tagClass: 'tag-emerald', title: 'Security Systems Services', sub: 'Access Control • CCTV & Perimeter Monitoring', match: '96.3%' },
-            { code: 'NAICS 541519', tag: '8(a)', tagClass: 'tag-amber', title: 'Other Computer Related Services', sub: 'Help Desk • Systems Integration & IT Support', match: '95.5%' }
+            { code: 'NAICS 541512', tag: 'SDVOSB', tagClass: 'tag-cyan', title: 'Computer Systems Design Services', sub: 'Cloud Migration • Network Architecture & DevSecOps', match: '100%' },
+            { code: 'NAICS 561621', tag: 'SMALL BUSINESS', tagClass: 'tag-emerald', title: 'Security Systems Services', sub: 'Access Control • CCTV & Perimeter Monitoring', match: '100%' },
+            { code: 'NAICS 541519', tag: '8(a)', tagClass: 'tag-amber', title: 'Other Computer Related Services', sub: 'Help Desk • Systems Integration & IT Support', match: '50%' }
           ]
         },
         {
           sector: 'Logistics & Transportation',
           rows: [
-            { code: 'NAICS 484121', tag: 'SMALL BUSINESS', tagClass: 'tag-cyan', title: 'General Freight Trucking, Long-Distance', sub: 'Dry Van • Flatbed & Reefer Line-Haul', match: '98.6%' },
-            { code: 'NAICS 493110', tag: 'SAM VERIFIED', tagClass: 'tag-emerald', title: 'General Warehousing & Storage', sub: 'Cross-Dock • Inventory & Fulfillment Ops', match: '97.2%' },
-            { code: 'NAICS 488510', tag: 'WOSB', tagClass: 'tag-amber', title: 'Freight Transportation Arrangement', sub: 'Load Brokering • Carrier Compliance Management', match: '95.9%' }
+            { code: 'NAICS 484121', tag: 'SMALL BUSINESS', tagClass: 'tag-cyan', title: 'General Freight Trucking, Long-Distance', sub: 'Dry Van • Flatbed & Reefer Line-Haul', match: '100%' },
+            { code: 'NAICS 493110', tag: 'SMALL BUSINESS', tagClass: 'tag-emerald', title: 'General Warehousing & Storage', sub: 'Cross-Dock • Inventory & Fulfillment Ops', match: '100%' },
+            { code: 'NAICS 488510', tag: 'WOSB', tagClass: 'tag-amber', title: 'Freight Transportation Arrangement', sub: 'Load Brokering • Carrier Compliance Management', match: '50%' }
           ]
         },
         {
           sector: 'Facilities & Grounds',
           rows: [
-            { code: 'NAICS 561720', tag: 'HUB / DBE', tagClass: 'tag-cyan', title: 'Janitorial Services', sub: 'Federal Bldg Custodial • Sanitation Compliance', match: '98.9%' },
-            { code: 'NAICS 561730', tag: 'SAM VERIFIED', tagClass: 'tag-emerald', title: 'Landscaping Services', sub: 'Grounds Maintenance • Snow & Debris Removal', match: '97.4%' },
-            { code: 'NAICS 238220', tag: 'SDVOSB', tagClass: 'tag-amber', title: 'Plumbing, Heating & HVAC Contractors', sub: 'Mechanical Systems • Preventive Maintenance', match: '96.1%' }
+            { code: 'NAICS 561720', tag: 'HUB / DBE', tagClass: 'tag-cyan', title: 'Janitorial Services', sub: 'Federal Bldg Custodial • Sanitation Compliance', match: '100%' },
+            { code: 'NAICS 561730', tag: 'SMALL BUSINESS', tagClass: 'tag-emerald', title: 'Landscaping Services', sub: 'Grounds Maintenance • Snow & Debris Removal', match: '100%' },
+            { code: 'NAICS 238220', tag: 'SDVOSB', tagClass: 'tag-amber', title: 'Plumbing, Heating & HVAC Contractors', sub: 'Mechanical Systems • Preventive Maintenance', match: '50%' }
           ]
         },
         {
           sector: 'Professional & Admin Services',
           rows: [
-            { code: 'NAICS 541611', tag: '8(a)', tagClass: 'tag-cyan', title: 'Admin & General Management Consulting', sub: 'Process Improvement • Program Management Support', match: '97.7%' },
-            { code: 'NAICS 541330', tag: 'SAM VERIFIED', tagClass: 'tag-emerald', title: 'Engineering Services', sub: 'Civil • Structural & Environmental Design', match: '96.9%' },
-            { code: 'NAICS 561110', tag: 'WOSB', tagClass: 'tag-amber', title: 'Office Administrative Services', sub: 'Records Mgmt • Admin & Clerical Staffing', match: '95.3%' }
+            { code: 'NAICS 541611', tag: '8(a)', tagClass: 'tag-cyan', title: 'Admin & General Management Consulting', sub: 'Process Improvement • Program Management Support', match: '100%' },
+            { code: 'NAICS 541330', tag: 'SMALL BUSINESS', tagClass: 'tag-emerald', title: 'Engineering Services', sub: 'Civil • Structural & Environmental Design', match: '100%' },
+            { code: 'NAICS 561110', tag: 'WOSB', tagClass: 'tag-amber', title: 'Office Administrative Services', sub: 'Records Mgmt • Admin & Clerical Staffing', match: '50%' }
           ]
         }
       ];

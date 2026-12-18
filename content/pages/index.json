@@ -4,7 +4,7 @@
   "updatedAt": "2026-10-29T01:30:00.000Z",
   "meta": {
     "title": "Government Contract Workforce Ecosystem | EVOGOVCON",
-    "description": "EVOGOVCON bridges the gap between federal appropriations and field execution—algorithmically mapping skilled trade labor to six-digit NAICS codes, certifying small business readiness, and delivering audit-ready diversity pipelines for prime contractors."
+    "description": "EVOGOVCON connects skilled trade workers, small businesses and prime contractors through six-digit NAICS codes. Labor and business members join free, upload a resume or capability statement, and are matched automatically to open opportunities that share their codes."
   },
   "header": {
     "backgroundImage": "",
@@ -18,7 +18,7 @@
       "fields": {
         "eyebrow": "FEDERAL & STATE CONTRACTING INFRASTRUCTURE • FREE FOR LABOR & BUSINESSES",
         "title": "Institutional Workforce & Subcontractor Intelligence.",
-        "subtitle": "EVOGOVCON bridges the gap between federal appropriations and field execution—algorithmically mapping skilled trade labor to six-digit NAICS codes, certifying small business readiness, and delivering audit-ready diversity pipelines for prime contractors.",
+        "subtitle": "EVOGOVCON connects skilled trade workers, small businesses and prime contractors through six-digit NAICS codes. Labor and business members join free, upload a resume or capability statement, and are matched automatically to open opportunities that share their codes.",
         "primaryButton": {
           "label": "Initialize Free Profile",
           "href": "/register"
@@ -36,12 +36,12 @@
       "type": "card-grid",
       "fields": {
         "heading": "Three Portals. One Unified Supply Chain.",
-        "intro": "Purpose-built workflows for skilled trade operators, certified small businesses, and prime contracting executives.",
+        "intro": "Purpose-built workflows for skilled trade workers, small businesses, and prime contractors.",
         "cards": [
           {
             "id": "pathway-labor",
             "title": "Skilled Trade Workforce",
-            "body": "Map your trade credentials to federal NAICS codes automatically, complete your vendor readiness track, and get recruited directly for prevailing-wage government contracts.",
+            "body": "Map your trade to federal NAICS codes automatically, complete your vendor readiness track, and get matched to open trade jobs at no cost.",
             "image": "https://images.unsplash.com/photo-1748442001865-5583ec02ae22?w=640&q=80&fm=jpg&fit=crop&crop=faces",
             "imageAlt": "Skilled trade professional",
             "buttonLabel": "Enter Labor Portal →",
@@ -50,8 +50,8 @@
           },
           {
             "id": "pathway-business",
-            "title": "Certified Subcontractors",
-            "body": "Position your firm in front of prime contractors searching by socioeconomic set-aside and NAICS code, generate capability statements, and post jobs to hire verified field labor.",
+            "title": "Small Business Subcontractors",
+            "body": "Get found by prime contractors searching by set-aside and NAICS code, upload your capability statement, see matched opportunities free, and post jobs to hire field labor.",
             "image": "https://images.unsplash.com/photo-1742119803195-aaf41d6b2e61?w=640&q=80&fm=jpg&fit=crop&crop=faces",
             "imageAlt": "Small business owner",
             "buttonLabel": "Enter Business Portal →",
@@ -61,7 +61,7 @@
           {
             "id": "pathway-prime",
             "title": "Prime Contractors & GCs",
-            "body": "Filter pre-vetted subcontractors by certification (DBE, MBE, WBE, HUB, SDVOSB), dispatch targeted RFQs, and document good-faith diversity compliance in seconds.",
+            "body": "Search subcontractors by self-reported certification (DBE, MBE, WBE, HUB, SDVOSB) and NAICS code, post RFQs, and see which members match each posting automatically.",
             "image": "https://images.unsplash.com/photo-1643308012242-704341800ef3?w=640&q=80&fm=jpg&fit=crop&crop=entropy",
             "imageAlt": "Prime contractor executive team",
             "buttonLabel": "Enter Prime Console →",
@@ -76,15 +76,15 @@
       "type": "steps",
       "fields": {
         "heading": "Four Stages from Registration to Contract Award",
-        "intro": "A structured, compliance-first onboarding pipeline engineered to eliminate federal procurement friction.",
+        "intro": "A guided path from registration to responding to opportunities.",
         "steps": [
           {
-            "label": "Establish Verified Credentials",
+            "label": "Build Your Profile",
             "detail": "Register your primary trade, equipment capabilities, service radius, and active licenses in under five minutes."
           },
           {
             "label": "Automated NAICS Classification",
-            "detail": "Our engine translates your field capabilities into exact 6-digit federal NAICS codes used by contracting officers and prime estimators."
+            "detail": "Your trade, or the NAICS codes you choose, are compared automatically with every open posting on EVOGOVCON."
           },
           {
             "label": "Execute Readiness Protocol",
@@ -92,7 +92,7 @@
           },
           {
             "label": "Receive Direct Solicitations",
-            "detail": "Respond to targeted RFQs from prime contractors and apply directly to subcontracting and labor opportunities in your corridor."
+            "detail": "Respond to RFQs from prime contractors and apply directly to the subcontracting and labor opportunities matched to your codes."
           }
         ]
       }
@@ -101,8 +101,8 @@
       "id": "mandate-banner",
       "type": "cta-banner",
       "fields": {
-        "heading": "$65 Billion Broadband & Civil Infrastructure Deployment",
-        "text": "Federal appropriations require immediate mobilization of fiber optic technicians, cell tower crews, civil earthwork operators, and CDL logistics fleets. Position your profile in the active procurement directory today.",
+        "heading": "$65 Billion in Federal Broadband Funding",
+        "text": "The Infrastructure Investment and Jobs Act set aside $65 billion for broadband, creating demand for fiber optic technicians, cell tower crews, civil earthwork operators, and CDL drivers. Add your profile to the EVOGOVCON directory today.",
         "columns": [
           {
             "heading": "237130 / 517111",
@@ -126,17 +126,17 @@
       "type": "card-grid",
       "fields": {
         "heading": "Engineered for Public Sector Compliance.",
-        "intro": "Every tool required to transition from independent contractor to verified government vendor—consolidated into a single architecture.",
+        "intro": "Tools to help you move from independent contractor to registered government vendor, in one place.",
         "cards": [
           {
             "id": "benefit-naics",
-            "title": "Algorithmic NAICS Code Matching",
-            "body": "Select your trade specialization and equipment inventory—EVOGOVCON automatically maps your profile to the exact 6-digit North American Industry Classification System (NAICS) codes used by federal and state procurement officers."
+            "title": "Automatic NAICS Code Matching",
+            "body": "Labor members pick a trade and we assign the matching six-digit NAICS codes; businesses choose their own. Open postings that share a code appear on your matches page automatically, free."
           },
           {
             "id": "benefit-dispatch",
             "title": "Prime-to-Sub Dispatch",
-            "body": "Verified prime contractors filter our directory by NAICS and certification to issue direct connection requests and RFQs without middlemen."
+            "body": "Prime contractors filter our directory by NAICS code and certification to send connection requests and post RFQs."
           },
           {
             "id": "benefit-readiness",
@@ -146,12 +146,12 @@
           {
             "id": "benefit-certifications",
             "title": "Socioeconomic & Diversity Certification Matrix",
-            "body": "Full support and tracking for DBE, MBE, WBE, Texas HUB, SDVOSB, WOSB, HUBZone, and SBA 8(a) designations—enabling prime contractors to fulfill mandated federal participation goals with verified documentation."
+            "body": "List your DBE, MBE, WBE, Texas HUB, SDVOSB, WOSB, HUBZone, and SBA 8(a) designations so prime contractors can find you. Certifications are self-reported; EVOGOVCON does not verify them."
           },
           {
             "id": "benefit-geospatial",
-            "title": "Corridor & Radius Matching",
-            "body": "Opportunities are filtered by your home ZIP code and mobilization range—whether local municipal work, statewide DOT corridors, or national deployment."
+            "title": "Service Area Filters",
+            "body": "Record your state and how far you will travel or serve—local, regional, statewide or national—so contractors can filter the directory by service area."
           },
           {
             "id": "benefit-security",
@@ -165,9 +165,9 @@
       "id": "checklist-preview",
       "type": "alert",
       "fields": {
-        "heading": "Audit-Ready Compliance in 7 Milestones",
+        "heading": "Vendor Readiness in 7 Milestones",
         "alertType": "info",
-        "alertLabel": "Our interactive readiness engine structures federal and state onboarding into verifiable milestones so you never miss a mandatory filing:",
+        "alertLabel": "Our interactive checklist breaks federal and state onboarding into milestones you can track:",
         "items": [
           "Obtain your free SAM.gov Unique Entity ID (UEI)",
           "Activate federal vendor registration on SAM.gov",
@@ -184,7 +184,7 @@
       "type": "cta-banner",
       "fields": {
         "heading": "Position Your Trade or Firm for Government Contracts.",
-        "text": "Join skilled trade operators, certified small businesses, and prime contractors building the next generation of public infrastructure.",
+        "text": "Join skilled trade workers, small businesses, and prime contractors working on public infrastructure.",
         "columns": [
           {
             "heading": "New to EVOGOVCON?",

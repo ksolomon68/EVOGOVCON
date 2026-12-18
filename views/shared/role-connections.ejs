@@ -8,7 +8,7 @@
         <h1>Connection <span>Requests</span></h1>
         <p><%= user.type === 'worker' ? 'Connect directly with hiring subcontractors and prime general contractors across Texas.' : user.type === 'prime' ? 'Connect with certified small business subcontractors and specialty trade contractors.' : 'Connect with trade workers, subcontractors, and prime contractors.' %></p>
         <div class="hero-telemetry-chips">
-            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> Privacy Protected: Encrypted</span>
+            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> Contact details shared only after you accept</span>
             <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Total Connections: <%= connections.length %></span>
             <span class="telemetry-chip"><span class="chip-dot chip-info"></span> Direct Messaging: Enabled</span>
         </div>
@@ -33,7 +33,7 @@
     <% if(!connections.length) { %>
         <div class="empty-state-inline" style="padding:2.5rem;text-align:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:14px;">
             <p style="margin:0 0 0.75rem 0;font-size:1.05rem;font-weight:600;color:#334155;">No connections requested yet</p>
-            <p style="margin:0;color:#64748B;font-size:0.88rem;">Search member profiles in the directory to initiate a verified connection request.</p>
+            <p style="margin:0;color:#64748B;font-size:0.88rem;">Search member profiles in the directory to send a connection request.</p>
         </div>
     <% } %>
 

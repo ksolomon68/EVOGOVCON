@@ -68,7 +68,7 @@
   "announcement": {
     "enabled": false,
     "version": "v2",
-    "message": "EVOGOVCON is actively onboarding verified skilled trade workers, certified small businesses, and prime contractors for FY2026 federal and state infrastructure programs.",
+    "message": "EVOGOVCON is onboarding skilled trade workers, small businesses, and prime contractors for federal and state infrastructure work.",
     "linkText": "Initialize Free Profile",
     "linkUrl": "/register"
   },

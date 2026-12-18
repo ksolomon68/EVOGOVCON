@@ -4,7 +4,7 @@
   "updatedAt": "2026-10-29T01:30:00.000Z",
   "meta": {
     "title": "Certified Small Business & Subcontractor Portal | EVOGOVCON",
-    "description": "Small, disadvantaged, and certified firms get discovered by prime contractors fulfilling mandated diversity participation goals. Showcase your NAICS capabilities, respond to targeted RFQs, and post jobs to hire verified field labor."
+    "description": "Small, disadvantaged, and certified firms get discovered by prime contractors looking for subcontractors. Showcase your NAICS capabilities, see matched opportunities free, respond to RFQs, and post jobs to hire field labor."
   },
   "header": {
     "backgroundImage": "",
@@ -18,7 +18,7 @@
       "fields": {
         "eyebrow": "DIVISION 02 // CERTIFIED SMALL BUSINESS & SUBCONTRACTORS",
         "title": "Your Socioeconomic Certification Unlocks Prime Contract Flow.",
-        "subtitle": "Small, disadvantaged, and certified firms get discovered by prime contractors fulfilling mandated diversity participation goals. Showcase your NAICS capabilities, respond to targeted RFQs, and post jobs to hire verified field labor.",
+        "subtitle": "Small, disadvantaged, and certified firms get discovered by prime contractors looking for subcontractors. Showcase your NAICS capabilities, see matched opportunities free, respond to RFQs, and post jobs to hire field labor.",
         "primaryButton": {
           "label": "Register Your Business — Free",
           "href": "/business/register"
@@ -96,11 +96,11 @@
           },
           {
             "label": "Generate Capability Statement",
-            "detail": "Instantly compile an executive, print-ready One-Page Capability Statement formatted to federal contracting officer standards."
+            "detail": "Build a print-ready one-page capability statement from your profile, then upload it as a PDF for members to view."
           },
           {
             "label": "Respond to Primes & Hire Labor",
-            "detail": "Submit bids on prime contractor RFQs and post trade jobs to recruit verified workers directly from the EVOGOVCON Labor Directory."
+            "detail": "Respond to prime contractor RFQs and post trade jobs to recruit workers from the EVOGOVCON Labor Directory."
           }
         ]
       }
@@ -114,22 +114,22 @@
           {
             "id": "biz-visibility",
             "title": "High-Intent Prime Discovery",
-            "body": "Prime estimators and diversity compliance officers search our verified business directory when assembling bid teams for government awards."
+            "body": "Prime contractors can search our business directory by NAICS code and certification when assembling bid teams."
           },
           {
             "id": "biz-cap-statement",
             "title": "Capability Statement Engine",
-            "body": "Generate a polished, procurement-standard capability statement directly from your profile data—ready for PDF export or prime review."
+            "body": "Build a one-page capability statement from your profile data, print it to PDF, and upload it for prime contractors to review."
           },
           {
             "id": "biz-naics-alerts",
             "title": "NAICS Solicitation Matching",
-            "body": "Your six-digit NAICS codes automatically match your firm to active prime RFQs and public sector subcontracting opportunities."
+            "body": "Your six-digit NAICS codes are matched automatically, free, to open opportunities posted on EVOGOVCON."
           },
           {
             "id": "biz-labor-dispatch",
             "title": "Integrated Labor Dispatch",
-            "body": "When you win a subcontract, post trade jobs directly to our skilled labor directory to staff OSHA- and CDL-verified field crews."
+            "body": "When you win a subcontract, post trade jobs and see the labor members whose trade codes match automatically."
           }
         ]
       }

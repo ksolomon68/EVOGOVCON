@@ -29,7 +29,7 @@
           {
             "id": "worker-readiness-checklist",
             "title": "Worker & Independent Subcontractor Checklist",
-            "body": "Step-by-step protocol for OSHA/CDL credential verification, LLC formation, EIN issuance, and SAM.gov UEI registration.",
+            "body": "Step-by-step guidance for OSHA/CDL credentials, LLC formation, EIN issuance, and SAM.gov UEI registration.",
             "buttonLabel": "Open Checklist",
             "buttonHref": "/labor/checklist"
           },
@@ -73,7 +73,7 @@
           {
             "id": "business-faq",
             "title": "Subcontractor Compliance FAQ",
-            "body": "Detailed guidance on socioeconomic set-asides, prime RFQ responses, and hiring verified labor crews.",
+            "body": "Detailed guidance on socioeconomic set-asides, prime RFQ responses, and hiring labor crews.",
             "buttonLabel": "Read Business FAQ",
             "buttonHref": "/business/faq"
           }
@@ -96,7 +96,7 @@
           {
             "id": "prime-faq",
             "title": "Prime Diversity Spend FAQ",
-            "body": "Learn how EVOGOVCON streamlines DBE, HUB, SDVOSB, and 8(a) subcontractor discovery and compliance reporting.",
+            "body": "Learn how EVOGOVCON helps primes find DBE, HUB, SDVOSB, and 8(a) subcontractors by NAICS code.",
             "buttonLabel": "Read Prime FAQ",
             "buttonHref": "/prime/faq"
           }

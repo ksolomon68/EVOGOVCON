@@ -11,7 +11,7 @@
 <section class="hero-section" style="padding: 2.5rem 0 1.75rem 0;">
     <div class="hero-content hero-welcome">
         <h1 style="font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif); font-size: clamp(1.85rem, 3.5vw, 2.5rem); font-weight: 800; color: #F8FAFC !important; margin: 0 0 0.5rem 0; letter-spacing: -0.02em;">
-            🔍 <%= locals.user?.type === 'worker' ? 'Verified Trade Jobs & Dispatch' : 'Active Federal & State Solicitations' %>
+            🔍 <%= locals.user?.type === 'worker' ? 'Trade Jobs' : 'Active Federal & State Solicitations' %>
         </h1>
         <p style="font-size: 1.05rem; color: #CBD5E1 !important; max-width: 760px; line-height: 1.6; margin: 0;">
             <%= locals.user?.type === 'worker' 

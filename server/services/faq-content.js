@@ -27,19 +27,19 @@ const LABOR_FAQS = [
     },
     {
         q: 'How does the Vendor Readiness Checklist work?',
-        a: 'The checklist is organized into three tracks: Federal Contracting, State & Local Contracting, and Subcontracting Readiness. Each track contains 8–12 action items. As you complete items, your readiness score updates in real time. When you hit 25%, 50%, and 100%, you\'ll receive milestone emails with next steps. Prime contractors can see your readiness score, so a higher score improves your chances of being contacted.'
+        a: 'The checklist breaks federal, state and subcontracting readiness into action items you can tick off as you go. Your readiness score updates as you complete items, and you receive an email with next steps when you pass 25%, 50% and 100%.'
     },
     {
         q: 'Is my profile information kept private?',
-        a: 'Your profile is visible only to verified, approved prime contractors on the platform. Your full contact information (phone and email) is not shown to primes until you accept a connection request. You can deactivate your profile at any time from your profile settings page.'
+        a: 'Your profile can be seen only by signed-in EVOGOVCON members, such as prime contractors and small businesses searching the directory. Your phone number and email are not shown until you accept a connection request. You can deactivate your profile at any time from your profile settings page.'
     },
     {
         q: 'Can I upload a resume or portfolio?',
-        a: 'Yes. During registration and from your profile page, you can upload a resume in PDF or Word format (up to 5 MB). This document is visible to prime contractors who have connected with you. We recommend keeping your resume focused on relevant experience and including any certifications or licenses prominently on the first page.'
+        a: 'Yes. From the Resume page in your dashboard you can upload one PDF, up to 10 MB. Signed-in members who find you in the directory can view and download it. We recommend keeping your resume focused on relevant experience and listing certifications or licenses prominently on the first page.'
     },
     {
         q: 'What happens after I register?',
-        a: 'After registering, you\'ll receive a confirmation email with a summary of next steps. Your profile is immediately searchable by prime contractors. We recommend completing the Vendor Readiness Checklist as your first task — it walks you through SAM registration, business entity setup, and certification pathways, and increases your visibility in search results.'
+        a: 'After registering, your profile is immediately searchable by signed-in prime contractors and small businesses, and you start seeing automatic matches: open jobs that share a NAICS code with your trade. We recommend completing the Vendor Readiness Checklist next; it walks you through SAM registration, business entity setup, and certification pathways.'
     }
 ];
 
@@ -50,7 +50,7 @@ const BUSINESS_FAQS = [
     },
     {
         q: 'What is a capability statement and why do I need one?',
-        a: 'A capability statement is a one-page business summary required by most federal and state prime contractors before they will engage you as a subcontractor. It includes your company overview, core competencies, differentiators, past performance highlights, NAICS codes, and contact information. EVOGOVCON generates a formatted capability statement automatically from your profile data, which you can download and customize.'
+        a: 'A capability statement is a one-page business summary that many prime contractors ask for before engaging a subcontractor. It includes your company overview, core competencies, differentiators, past performance, NAICS codes, and contact information. EVOGOVCON builds a one-page statement from your profile that you can print to PDF, and you can upload your own PDF statement for members to view. Your NAICS codes are also matched automatically to open opportunities, free.'
     },
     {
         q: 'What certifications matter most for small businesses seeking government subcontracts?',
@@ -62,34 +62,34 @@ const BUSINESS_FAQS = [
     },
     {
         q: 'How does the NAICS code system work?',
-        a: 'NAICS (North American Industry Classification System) codes identify what industry your business operates in. Every government contract is tagged with one or more NAICS codes, and prime contractors look for subcontractors with matching codes. EVOGOVCON automatically suggests NAICS codes based on your registered services, and prime contractors can search for businesses by specific NAICS code. Having the right codes significantly improves your match rate.'
+        a: 'NAICS (North American Industry Classification System) codes identify what industry your business operates in. Most government contracts are tagged with one or more NAICS codes, and prime contractors look for subcontractors with matching codes. On EVOGOVCON you choose your codes from our NAICS directory; we then match them automatically to open opportunities, at no cost, and prime contractors can search for businesses by NAICS code.'
     },
     {
         q: 'How do prime contractors contact my business?',
-        a: 'Prime contractors on EVOGOVCON can search businesses by certifications, NAICS codes, state, and service radius. When they find your business, they send a connection request through the platform. You\'ll receive an email notification and can review the prime\'s information before accepting. Your contact details are only shared after you accept the connection.'
+        a: 'Prime contractors on EVOGOVCON can search businesses by certifications, NAICS codes, state, and service radius. When they find your business, they send a connection request through the platform, which appears in your dashboard. Your contact details are only shared after you accept the connection.'
     }
 ];
 
 const PRIME_FAQS = [
     {
         q: 'How does the prime contractor approval process work?',
-        a: 'After registering, your account is reviewed by an EVOGOVCON administrator within 1–2 business days. We verify your SAM.gov UEI, confirm your company is an active prime contractor, and review your stated subcontracting needs. Once approved, you gain full search access. This process ensures all prime contractors on the platform are verified and legitimate, which protects the workers and businesses you\'ll be contacting.'
+        a: 'Prime contractor accounts are active as soon as you register, so you can search the directory and post opportunities right away. EVOGOVCON administrators may review new accounts and can suspend an account that does not appear to be a legitimate contractor. We do not independently verify SAM.gov registrations or certifications; confirm a subcontractor\'s status at SAM.gov and the certifying agency before you rely on it.'
     },
     {
         q: 'What are the subscription tiers and what do they include?',
-        a: 'EVOGOVCON offers three tiers. Basic (Free): 5 profile views and 5 connection requests per month, standard search filters. Pro ($49/month): Unlimited profile views, 20 connection requests per month, advanced filters for certifications and travel willingness, and the ability to download contact cards. Enterprise ($99/month): Everything in Pro, unlimited connection requests, the RFQ system to post subcontracting requests directly to qualified candidates, dedicated account manager, and bulk export. All limits reset on the 1st of each calendar month.'
+        a: 'Every tier can post opportunities and RFQs and sees automatic NAICS matches for each posting: the businesses and labor members whose codes match. Basic (Free): 5 profile views and 5 connection requests per month. Pro ($49/month): unlimited profile views and 20 connection requests per month. Enterprise ($99/month): everything in Pro plus unlimited connection requests. Monthly limits reset on the 1st of each calendar month.'
     },
     {
         q: 'How does the RFQ (Request for Quote) system work?',
-        a: 'Enterprise tier subscribers can post detailed Requests for Quote directly to the platform. RFQs include trade/service type, location, timeline, contract vehicle, and project description. Qualified workers and businesses matching your criteria receive notification emails and can respond directly through the platform. This is ideal for primes with active contract vehicles who need to fill specific subcontracting roles quickly.'
+        a: 'Any prime contractor can post an RFQ or opportunity with its trade, location, timeline, NAICS codes and description. As soon as it is published, EVOGOVCON lists the active small businesses whose NAICS codes match, and you can invite them to apply. Members whose codes match also see your posting on their automatic matches page.'
     },
     {
         q: 'How do I search for workers and businesses?',
-        a: 'Approved prime contractors can search the Labor Directory for individual workers or the Business Directory for subcontracting companies. You can filter by trade category, state, travel willingness, SAM.gov registration status, and certifications. Results are sorted by profile completeness, which correlates with readiness to work. Connection requests are sent through the platform — the worker or business is notified by email and must accept before any contact information is shared.'
+        a: 'Prime contractors can search the Labor Directory for individual workers or the Business Directory for subcontracting companies. You can filter by trade category, state, travel willingness, SAM.gov registration status, and certifications. Results are sorted by profile completeness. Connection requests are sent through the platform, and the worker or business must accept before any contact information is shared.'
     },
     {
         q: 'What should I do if my application is denied?',
-        a: 'If your prime contractor application is denied, you will receive an email explaining the reason. Common reasons include an unverifiable SAM.gov UEI, an inactive SAM.gov registration, or a company that does not meet our prime contractor criteria. You can reapply with corrected information by emailing admin@evoconnect.evobrand.net. Active SAM.gov registration and a verifiable UEI are required for all prime contractor accounts.'
+        a: 'If an administrator suspends or denies your prime contractor account, you will be told why. You can ask for a review by emailing admin@evoconnect.evobrand.net with corrected information.'
     }
 ];
 
