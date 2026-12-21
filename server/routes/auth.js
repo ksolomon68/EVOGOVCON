@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { getDb } = require('../database');
 const { signToken, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
-const { sendEmail } = require('../config/email');
+const { sendEmail, esc } = require('../config/email');
 const { authLimiter } = require('../middleware/rateLimit');
 const router = express.Router();
 
@@ -188,7 +188,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
 
             const html = `
                 <h2 style="color:#003D5B;">Reset Your Password</h2>
-                <p>Hi ${name},</p>
+                <p>Hi ${esc(name)},</p>
                 <p>We received a request to reset your EVOGOVCON password. Click the button below to choose a new password. This link expires in <strong>1 hour</strong>.</p>
                 <p><a href="${resetLink}" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Reset My Password</a></p>
                 <p style="font-size:12px;color:#888;">If you did not request a password reset, you can safely ignore this email.</p>

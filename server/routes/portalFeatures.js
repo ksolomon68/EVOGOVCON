@@ -21,10 +21,15 @@ function getFlash(req) {
 async function renderOpportunitiesSearch(req, res, roleType, basePath) {
     try {
         const db = getDb();
-        const { q, category, naics } = req.query;
+        const contracts = req.path === '/opportunities' && req.query.board === 'contracts';
+        const [q, category, naics] = ['q','category','naics'].map(key =>
+            typeof req.query[key] === 'string' ? req.query[key].trim() : '');
+        const member = !(contracts && roleType === 'worker') && req.user && ['business','worker'].includes(roleType);
+        const mine = !!member && req.query.mine === '1';
+        const closing = req.query.closing === '1';
 
         const conditions = [openSql, 'listing_type=?'];
-        const params = [policy.listingType(roleType) || 'opportunity'];
+        const params = [contracts ? 'opportunity' : policy.listingType(roleType) || 'opportunity'];
 
         if (q && q.trim()) {
             conditions.push('(title LIKE ? OR scope_summary LIKE ? OR posted_by_name LIKE ? OR district_name LIKE ?)');
@@ -51,7 +56,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
 
         let savedIds = [];
         let appliedIds = [];
-        if (req.user) {
+        if (member) {
             const [sRows] = await db.execute(
                 'SELECT opportunity_id FROM saved_opportunities WHERE user_type = ? AND user_id = ?',
                 [roleType, req.user.id]
@@ -59,21 +64,36 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             savedIds = sRows.map(r => String(r.opportunity_id));
 
             const [aRows] = await db.execute(
-                'SELECT opportunity_id FROM applications WHERE applicant_type = ? AND applicant_id = ?',
+                "SELECT opportunity_id FROM applications WHERE applicant_type = ? AND applicant_id = ? AND status <> 'withdrawn'",
                 [roleType, req.user.id]
             );
             appliedIds = aRows.map(r => String(r.opportunity_id));
         }
 
+        const { listing } = require('../services/live-board');
+        const { memberCodes } = require('../services/naics-matching');
+        const myCodes = mine ? new Set(await memberCodes(db,roleType,req.user.id)) : null;
+        const now = Date.now();
+        const results = opportunities.map(row=>({
+            ...listing(row,now),
+            canSave: !!member && policy.canSave(roleType,row),
+            eligible: !!member && policy.canApply(roleType,row)
+        })).filter(item=>
+            (!closing || item.closing) && (!mine || item.codes.some(code=>myCodes.has(code))));
+        if (closing) results.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date)));
         res.render('shared/opportunities-search', {
-            title: roleType === 'worker' ? 'Find Jobs | EVOGOVCON' : 'Search Opportunities | EVOGOVCON',
-            flash: getFlash(req),
+            contracts,
+            selected: String(req.query.view || ''),
+            needsCodes: mine && !myCodes.size,
+            searchPath: req.path === '/opportunities' ? '/opportunities' : basePath + '/search',
+            title: !contracts && roleType === 'worker' ? 'Find Jobs | EVOGOVCON' : 'Search Opportunities | EVOGOVCON',
+            flash: getFlash(req) || res.locals.flash,
             basePath,
-            opportunities,
+            opportunities: results,
             savedIds,
             appliedIds,
             returnPath: req.originalUrl,
-            filters: { q, category, naics }
+            filters: { q, category, naics, mine, closing }
         });
     } catch (err) {
         console.error(`EVOGOVCON [${basePath}/search]:`, err);
@@ -114,7 +134,7 @@ async function toggleSavedOpportunity(req, res, roleType, basePath) {
 
         const [available] = await db.execute(`SELECT * FROM opportunities WHERE id = ? AND ${openSql}`, [oppId]);
         if (!available.length) return res.status(404).send('Listing unavailable.');
-        if (!policy.canApply(roleType, available[0])) return res.status(403).send('Businesses apply to prime opportunities; labor workers apply to small-business jobs.');
+        if (!policy.canSave(roleType, available[0])) return res.status(403).send('You cannot save this listing.');
 
         // Guarded insert so a double click cannot create a duplicate bookmark.
         await db.execute(

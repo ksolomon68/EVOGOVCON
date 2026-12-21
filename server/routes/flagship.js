@@ -10,6 +10,7 @@ const { record } = require('../services/performance');
 const lifecycle = require('../services/opportunity-lifecycle');
 const policy = require('../services/role-policy');
 const matching = require('../services/naics-matching');
+const capabilityParser = require('../services/capability-parser');
 const plans = require('../services/plans');
 const router = express.Router();
 const roles = { labor: 'worker', business: 'business', prime: 'prime', admin: 'admin' };
@@ -60,9 +61,14 @@ router.post('/:portal(labor|business)/matches/codes', ...portalAuth, csrf, wrap(
         const [known]=await getDb().execute(`SELECT code FROM naics_codes WHERE code IN (${codes.map(()=>'?').join(',')})`,codes);
         if(known.length !== codes.length)return res.status(400).send('Choose codes from the EVOGOVCON NAICS directory.');
     }
-    const back=req.body.redirect_to==='documents' ? `/${req.params.portal}/documents#naics-matches` : `/${req.params.portal}/matches`;
+    const back = req.body.redirect_to === 'documents'
+        ? `/${req.params.portal}/documents#naics-matches`
+        : req.body.redirect_to === 'profile'
+            ? `/${req.params.portal}/profile#naics-matches`
+            : `/${req.params.portal}/matches`;
     if(req.user.type==='business'){
         await getDb().execute('UPDATE businesses SET naics_codes=? WHERE id=?',[JSON.stringify(codes),req.user.id]);
+        await capabilityParser.refreshProfileCompletion(getDb(), 'business', req.user.id);
         return res.redirect(back);
     }
     const connection=await getDb().getConnection();
@@ -85,7 +91,18 @@ router.get('/:portal(labor|business|prime|admin)/documents', ...portalAuth, wrap
     const matchable = ['worker','business'].includes(req.user.type);
     const matchResult = matchable ? await matching.opportunities(getDb(),req.user.type,req.user.id) : null;
     const [naicsDirectory] = matchable ? await getDb().execute('SELECT code,description FROM naics_codes ORDER BY code') : [[]];
-    res.render('shared/documents', { title: isWorker ? 'Upload Resume | EVOGOVCON' : 'Capability Statement | EVOGOVCON', basePath: `/${req.params.portal}`, document: docs[0], matchResult, naicsDirectory, flash: req.session.flash || null });
+    const completion = ['worker','business','prime'].includes(req.user.type)
+        ? await capabilityParser.refreshProfileCompletion(getDb(), req.user.type, req.user.id)
+        : null;
+    res.render('shared/documents', {
+        title: isWorker ? 'Upload Resume | EVOGOVCON' : 'Capability Statement | EVOGOVCON',
+        basePath: `/${req.params.portal}`,
+        document: docs[0],
+        matchResult,
+        naicsDirectory,
+        completion,
+        flash: req.session.flash || res.locals.flash || null
+    });
     delete req.session.flash;
 }));
 router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (req,res,next) => {
@@ -106,16 +123,43 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
         [id, req.user.type, req.user.id, storage, path.basename(file.originalname).slice(0,255), file.size]);
     } catch (err) { await fileStorage.remove('capabilities',storage); throw err; }
     for(const doc of old) await fileStorage.remove('capabilities',doc.storage_name).catch(err => { if(err.code !== 'ENOENT') console.error('Old capability cleanup failed:', err.code); });
+
     const isWorker = req.params.portal === 'labor' || req.user.type === 'worker';
+    const canAutoPopulate = ['worker','business'].includes(req.user.type) || (req.user.type === 'prime' && !req.user.seat);
+    let popSummary = { populatedFields: [], completion: null };
+    if (canAutoPopulate) {
+        try {
+            popSummary = await capabilityParser.populateProfileFromPdf(getDb(), req.user.type, req.user.id, file.buffer);
+        } catch (err) {
+            console.error('Capability auto-population warning:', err.message);
+            popSummary.completion = await capabilityParser.refreshProfileCompletion(getDb(), req.user.type, req.user.id).catch(() => null);
+        }
+    }
+
+    let autoFillNote = '';
+    if (popSummary.populatedFields && popSummary.populatedFields.length) {
+        autoFillNote = ` Auto-populated to your profile: ${popSummary.populatedFields.join(', ')}.`;
+    }
+    const pctNote = popSummary.completion ? ` Profile is ${popSummary.completion.pct}% complete.` : '';
+
     let matchNote = '';
     if (['worker','business'].includes(req.user.type)) {
         const result = await matching.opportunities(getDb(),req.user.type,req.user.id);
         const noun = isWorker ? 'job' : 'opportunity';
         const plural = isWorker ? 'jobs' : 'opportunities';
         matchNote = !result.codes.length ? ' Add your NAICS codes to get automatic matches.'
-            : ` Your NAICS codes match ${result.matches.length} open ${result.matches.length === 1 ? noun : plural}.`;
+            : ` Automatic match complete: ${result.matches.length} open ${result.matches.length === 1 ? noun : plural} matched (${result.codes.join(', ')}).`;
     }
-    flash(req, (isWorker ? 'Resume uploaded. Your profile now links to this PDF.' : 'Capability statement uploaded. Your profile now links to this PDF.') + matchNote);
+    flash(req, (isWorker ? 'Resume uploaded.' : 'Capability statement uploaded.') + autoFillNote + pctNote + matchNote);
+
+    const returnTo = req.body?.return_to;
+    if (returnTo === 'documents') {
+        return res.redirect(`/${req.params.portal}/documents`);
+    }
+    if (returnTo === 'profile') {
+        const profileDest = req.params.portal === 'prime' ? '/prime/profile/edit#capability-statement' : `/${req.params.portal}/profile#capability-statement`;
+        return res.redirect(profileDest);
+    }
     res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
 }));
 router.post('/:portal(labor|business|prime|admin)/documents/delete', ...portalAuth, csrf, wrap(async (req,res) => {
@@ -124,8 +168,15 @@ router.post('/:portal(labor|business|prime|admin)/documents/delete', ...portalAu
         await getDb().execute('DELETE FROM capability_documents WHERE id = ? AND owner_type = ? AND owner_id = ?', [docs[0].id,req.user.type,req.user.id]);
         await fileStorage.remove('capabilities',docs[0].storage_name).catch(err => { if(err.code !== 'ENOENT') throw err; });
     }
+    if (['worker','business','prime'].includes(req.user.type)) {
+        await capabilityParser.refreshProfileCompletion(getDb(), req.user.type, req.user.id).catch(() => {});
+    }
     const isWorker = req.params.portal === 'labor' || req.user.type === 'worker';
-    flash(req, isWorker ? 'Uploaded resume removed.' : 'Uploaded statement removed.');res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
+    flash(req, isWorker ? 'Uploaded resume removed.' : 'Uploaded statement removed.');
+    const returnTo = req.body?.return_to;
+    if (returnTo === 'documents') return res.redirect(`/${req.params.portal}/documents`);
+    if (returnTo === 'profile') return res.redirect(req.params.portal === 'prime' ? '/prime/profile/edit#capability-statement' : `/${req.params.portal}/profile#capability-statement`);
+    res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
 }));
 router.get('/capabilities/:id', requireAuth, wrap(async (req,res,next) => {
     const [docs] = await getDb().execute('SELECT * FROM capability_documents WHERE id = ?', [req.params.id]);
@@ -159,7 +210,7 @@ router.get(['/opportunities/:id','/jobs/:id'], requireAuth, wrap(async (req,res)
     const [attachments]=await getDb().execute('SELECT id,original_name,size_bytes FROM opportunity_attachments WHERE opportunity_id=?',[opp.id]);
     const allianceTeamingUrl=await require('../services/evoalliance-feed').allianceTeamingUrl(getDb(),opp.id);
     // Workers and businesses can bookmark the listings they are eligible for.
-    const canSave=['worker','business'].includes(req.user.type) && open(opp) && policy.canApply(req.user.type,opp);
+    const canSave=['worker','business'].includes(req.user.type) && open(opp) && policy.canSave(req.user.type,opp);
     const [savedRows]=canSave ? await getDb().execute('SELECT 1 FROM saved_opportunities WHERE user_type=? AND user_id=? AND opportunity_id=? LIMIT 1',[req.user.type,req.user.id,opp.id]) : [[]];
     res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,allianceTeamingUrl,canSave,isSaved:savedRows.length>0,returnPath:req.originalUrl,basePath:req.user.type === 'business' ? '/business' : '/labor'});
 }));

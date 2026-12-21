@@ -27,8 +27,9 @@
                         <% if (!isOpen) { %>
                             <span class="status-badge" style="margin:0;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;">Closed</span>
                         <% } %>
-                        <% if (opp.naics_codes) { %>
-                            <span style="font-size:0.8rem;font-family:monospace;background:#f1f5f9;padding:0.2rem 0.5rem;border-radius:4px;color:#334155;">NAICS: <%= opp.naics_codes %></span>
+                        <% let naicsList = []; try { const parsed = JSON.parse(opp.naics_codes || '[]'); naicsList = Array.isArray(parsed) ? parsed : [parsed]; } catch (e) { naicsList = String(opp.naics_codes || '').split(','); } naicsList = naicsList.map(c => String(c).trim()).filter(Boolean); %>
+                        <% if (naicsList.length) { %>
+                            <span style="font-size:0.8rem;font-family:monospace;background:#f1f5f9;padding:0.2rem 0.5rem;border-radius:4px;color:#334155;">NAICS <%= naicsList.join(', ') %></span>
                         <% } %>
                     </div>
                     <h3 class="dashboard-list-title" title="<%= opp.title %>" style="margin:0;font-size:1.25rem;color:var(--color-text-primary);"><% if (isOpen) { %><a href="<%= detailHref %>" style="color:inherit;"><%= opp.title %></a><% } else { %><%= opp.title %><% } %></h3>
@@ -38,7 +39,11 @@
                     </div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-size:1.1rem;font-weight:700;color:var(--color-primary);"><%= opp.estimated_value || 'TBD' %></div>
+                    <% if (opp.estimated_value && !/^(tbd|n\/?a)$/i.test(String(opp.estimated_value).trim())) { %>
+                        <div style="font-size:1.1rem;font-weight:700;color:var(--color-primary);"><%= opp.estimated_value %></div>
+                    <% } else { %>
+                        <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted);">Value not listed</div>
+                    <% } %>
                     <% if (opp.due_date) { %>
                         <div style="font-size:0.85rem;color:var(--text-muted);">Due: <%= opp.due_date %></div>
                     <% } %>

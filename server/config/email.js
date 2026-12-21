@@ -61,6 +61,9 @@ function createTransport() {
 
 const BASE_URL = require('../agency.config').baseUrl;
 
+// Member-supplied text (names, messages) must not render as markup in mail.
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function wrap(content) {
     return `<!DOCTYPE html>
 <html lang="en">
@@ -104,7 +107,7 @@ async function sendEmail({ to, subject, html, text, replyTo }) {
             from: `"EVOGOVCON" <${process.env.EMAIL_FROM || cfg.email}>`,
             to,
             subject,
-            html: html || wrap(`<p>${text}</p>`),
+            html: html || wrap(`<p>${esc(text)}</p>`),
             text: text || subject,
             ...(replyTo ? { replyTo } : {}),
         });
@@ -120,7 +123,7 @@ async function sendWorkerWelcome({ to, name }) {
     return sendEmail({
         to, subject: "Welcome to EVOGOVCON — here's what happens next",
         html: wrap(`
-          <p>Hi ${name},</p>
+          <p>Hi ${esc(name)},</p>
           <p>You're registered on <strong>EVOGOVCON</strong>. Here's your roadmap:</p>
           <ol>
             <li style="margin-bottom:8px"><strong>Check your NAICS matches</strong> — we matched your trade to federal contract codes.</li>
@@ -138,7 +141,7 @@ async function sendBusinessWelcome({ to, companyName }) {
     return sendEmail({
         to, subject: 'Your EVOGOVCON Business profile is live',
         html: wrap(`
-          <p>Hi ${companyName},</p>
+          <p>Hi ${esc(companyName)},</p>
           <p>Your business profile on <strong>EVOGOVCON</strong> is now live.</p>
           <ul>
             <li>Review your NAICS code matches</li>
@@ -154,7 +157,7 @@ async function sendPrimeWelcomePending({ to, companyName }) {
     return sendEmail({
         to, subject: 'Welcome to EVOGOVCON Prime — your account is pending approval',
         html: wrap(`
-          <p>Hi ${companyName},</p>
+          <p>Hi ${esc(companyName)},</p>
           <p>Your <strong>EVOGOVCON Prime</strong> account is under review. Our team will verify your information within <strong>24 business hours</strong>.</p>
           <p>Once approved, you'll receive a confirmation email with full directory access.</p>
           <p>Questions? Contact <a href="mailto:${cfg.supportEmail}">${cfg.supportEmail}</a></p>
@@ -166,7 +169,7 @@ async function sendPrimeApproved({ to, companyName }) {
     return sendEmail({
         to, subject: 'Your EVOGOVCON Prime account is approved',
         html: wrap(`
-          <p>Hi ${companyName},</p>
+          <p>Hi ${esc(companyName)},</p>
           <p>Your <strong>EVOGOVCON Prime</strong> account has been approved.</p>
           <p><a href="${BASE_URL}/prime/dashboard" class="btn">Access Prime Dashboard</a></p>
         `)
@@ -177,9 +180,9 @@ async function sendPrimeDenied({ to, companyName, reason }) {
     return sendEmail({
         to, subject: 'EVOGOVCON Prime — account application update',
         html: wrap(`
-          <p>Hi ${companyName},</p>
+          <p>Hi ${esc(companyName)},</p>
           <p>After review, we are unable to approve your EVOGOVCON Prime account at this time.</p>
-          ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+          ${reason ? `<p><strong>Reason:</strong> ${esc(reason)}</p>` : ''}
           <p>Contact <a href="mailto:${cfg.supportEmail}">${cfg.supportEmail}</a> with questions.</p>
         `)
     });
@@ -189,7 +192,7 @@ async function sendAdminNewPrime({ to, companyName }) {
     return sendEmail({
         to, subject: `New Prime Registration: ${companyName}`,
         html: wrap(`
-          <p>A new prime contractor registered and requires approval: <strong>${companyName}</strong></p>
+          <p>A new prime contractor registered and requires approval: <strong>${esc(companyName)}</strong></p>
           <p><a href="${BASE_URL}/admin/dashboard" class="btn">Review in Admin Dashboard</a></p>
         `)
     });
@@ -199,9 +202,9 @@ async function sendConnectionRequest({ to, recipientName, primeCompany, message,
     return sendEmail({
         to, subject: `New Connection Request from ${primeCompany}`,
         html: wrap(`
-          <p>Hi ${recipientName},</p>
-          <p><strong>${primeCompany}</strong> sent you a connection request on EVOGOVCON.</p>
-          ${message ? `<blockquote style="border-left:3px solid #06B6D4;padding-left:12px;margin:16px 0;color:#334155">${message}</blockquote>` : ''}
+          <p>Hi ${esc(recipientName)},</p>
+          <p><strong>${esc(primeCompany)}</strong> sent you a connection request on EVOGOVCON.</p>
+          ${message ? `<blockquote style="border-left:3px solid #06B6D4;padding-left:12px;margin:16px 0;color:#334155">${esc(message)}</blockquote>` : ''}
           <p><a href="${dashboardUrl || BASE_URL}" class="btn">View Request</a></p>
         `)
     });
@@ -211,7 +214,7 @@ async function sendConnectionAccepted({ to, recipientName }) {
     return sendEmail({
         to, subject: `${recipientName} accepted your connection request`,
         html: wrap(`
-          <p><strong>${recipientName}</strong> accepted your connection request.</p>
+          <p><strong>${esc(recipientName)}</strong> accepted your connection request.</p>
           <p><a href="${BASE_URL}/prime/dashboard" class="btn">Go to Prime Dashboard</a></p>
         `)
     });
@@ -222,7 +225,7 @@ async function sendChecklistMilestone({ to, name, track, pct }) {
     return sendEmail({
         to, subject: `You're ${pct}% complete on your ${label} checklist`,
         html: wrap(`
-          <p>Hi ${name},</p>
+          <p>Hi ${esc(name)},</p>
           <p>You hit <strong>${pct}% complete</strong> on your <strong>${label}</strong> vendor readiness track.</p>
           ${pct === 100 ? '<p>Your track is <strong>complete</strong>. Prime contractors can now see your full vendor readiness status.</p>' :
             '<p>Keep going — a complete checklist increases your visibility to prime contractors.</p>'}
@@ -245,7 +248,6 @@ async function sendPasswordReset({ to, resetUrl }) {
 }
 
 // A list email (new-match alerts, saved-search digests). All text is escaped.
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function sendDigest({ to, subject, greeting, intro, sections, cta, footnote }) {
     const html = wrap(`
           <p>${esc(greeting)}</p>
@@ -277,6 +279,7 @@ async function sendTeamInvite({ to, companyName, inviterName, joinUrl, days }) {
 }
 
 module.exports = {
+    esc,
     sendEmail,
     sendDigest,
     sendTeamInvite,

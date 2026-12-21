@@ -4,8 +4,10 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
 const { requireType, signToken, setAuthCookie } = require('../middleware/auth');
-const { sendEmail } = require('../config/email');
+const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
+const capabilityParser = require('../services/capability-parser');
+const matching = require('../services/naics-matching');
 const router = express.Router();
 
 // ── US States ─────────────────────────────────────────────────────────────────
@@ -13,19 +15,8 @@ const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','
 const STATE_NAMES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia' };
 
 // ── Profile Completion Calculator ─────────────────────────────────────────────
-function calcBusinessPct(b) {
-    const certs = safeJson(b.certifications, []);
-    const naics = safeJson(b.naics_codes, []);
-    const fields = [
-        b.company_name, b.contact_name, b.email, b.phone, b.business_type,
-        certs.length > 0 ? true : null,
-        b.sam_registered,
-        naics.length > 0 ? true : null,
-        b.service_description,
-        b.city, b.state, b.zip, b.service_radius
-    ];
-    const filled = fields.filter(f => f !== null && f !== undefined && f !== '').length;
-    return Math.round(filled / 13 * 100);
+function calcBusinessPct(b, hasDoc = false) {
+    return capabilityParser.evaluateBusinessCompletion(b, hasDoc).pct;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -33,8 +24,14 @@ function flash(req, type, message) {
     req.session.flash = { type, message };
 }
 
+// businesses.sam_registered is ENUM('yes','no','needs_help'). Older forms sent
+// 'need_help' and 'pending', which MySQL rejects, so map every input to a valid value.
+function samStatus(value) {
+    return ({ yes: 'yes', needs_help: 'needs_help', need_help: 'needs_help', pending: 'needs_help' })[value] || 'no';
+}
+
 function getFlash(req) {
-    const f = req.session.flash || null;
+    const f = req.session.flash || req.res?.locals?.flash || null;
     delete req.session.flash;
     return f;
 }
@@ -205,8 +202,8 @@ router.post('/register', finalStepLimiter, async (req, res) => {
 
         // Send confirmation email (non-blocking)
         const confirmHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${company_name}!</h2>
-            <p>Hi ${contact_name},</p>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${esc(company_name)}!</h2>
+            <p>Hi ${esc(contact_name)},</p>
             <p>Your business profile is now live on EVOGOVCON and visible to approved prime contractors seeking subcontractors in your area.</p>
             <h3 style="color:#374151;">Recommended next steps:</h3>
             <ol>
@@ -232,11 +229,11 @@ router.post('/register', finalStepLimiter, async (req, res) => {
             html: `
                 <h2>New Business Signup</h2>
                 <table style="border-collapse:collapse;width:100%;">
-                    <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${company_name}</td></tr>
-                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${contact_name}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${email}</td></tr>
-                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${phone}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${esc(company_name)}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${esc(contact_name)}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
                 </table>
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
@@ -313,9 +310,17 @@ router.get('/dashboard', requireType('business'), async (req, res) => {
              WHERE s.user_type = 'business' AND s.user_id = ? AND o.listing_type = 'opportunity'`,
             [userId]
         );
-        const autoMatches = await require('../services/naics-matching').opportunities(db,req.user.type,userId);
+        const completion = await capabilityParser.refreshProfileCompletion(db, 'business', userId);
+        business.profile_pct = completion.pct;
+        const autoMatches = await matching.opportunities(db,req.user.type,userId);
+        const [[{ appsCount }]] = await db.execute(
+            "SELECT COUNT(*) AS appsCount FROM applications WHERE applicant_type = 'business' AND applicant_id = ?",
+            [userId]
+        );
         res.render('business/dashboard', {
             autoMatches,
+            appsCount: Number(appsCount) || 0,
+            profileMissing: completion.missing || [],
             openOppsCount,
             savedCount: Number(savedCount) || 0,
             title: 'My Dashboard | EVOGOVCON Business',
@@ -335,26 +340,37 @@ router.get('/dashboard', requireType('business'), async (req, res) => {
 });
 
 // ── GET /business/profile ──────────────────────────────────────────────────────
+async function renderBusinessProfilePage(req, res, pageTitle) {
+    const db = getDb();
+    const [rows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
+    if (!rows.length) return res.redirect('/business/dashboard');
+
+    const completion = await capabilityParser.refreshProfileCompletion(db, 'business', req.user.id);
+    const business = rows[0];
+    business.profile_pct = completion.pct;
+    business.certifications = safeJson(business.certifications, []);
+    business.naics_codes = safeJson(business.naics_codes, []);
+
+    const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', req.user.id]);
+    const matchResult = await matching.opportunities(db, 'business', req.user.id);
+    const [naicsDirectory] = await db.execute('SELECT code, description FROM naics_codes ORDER BY code');
+
+    return res.render('business/profile', {
+        capabilityDocument: documents[0] || null,
+        completion,
+        matchResult,
+        naicsDirectory,
+        title: pageTitle,
+        flash: getFlash(req),
+        business,
+        states: US_STATES,
+        stateNames: STATE_NAMES
+    });
+}
+
 router.get('/profile', requireType('business'), async (req, res) => {
     try {
-        const db = getDb();
-        const [rows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
-        if (!rows.length) return res.redirect('/business/dashboard');
-
-        const business = rows[0];
-        business.certifications = safeJson(business.certifications, []);
-        business.naics_codes = safeJson(business.naics_codes, []);
-
-        const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', req.user.id]);
-        res.render('business/profile', {
-            capabilityDocument: documents[0],
-            title: 'My Profile | EVOGOVCON Business',
-            flash: getFlash(req),
-            business,
-            states: US_STATES,
-            stateNames: STATE_NAMES
-        });
-
+        await renderBusinessProfilePage(req, res, 'My Profile | EVOGOVCON Business');
     } catch (err) {
         console.error('EVOGOVCON [business/profile GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
@@ -385,7 +401,7 @@ router.post('/profile', requireType('business'), async (req, res) => {
             (v.phone || '').trim(),
             v.entity_type || null,
             JSON.stringify(certifications),
-            v.sam_registered || 'no',
+            samStatus(v.sam_registered),
             JSON.stringify(naics_codes),
             v.service_description || null,
             (v.city || '').trim(),
@@ -396,9 +412,7 @@ router.post('/profile', requireType('business'), async (req, res) => {
         ]);
 
         // Recalculate profile_pct
-        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [userId]);
-        const pct = calcBusinessPct(bRows[0]);
-        await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, userId]);
+        await capabilityParser.refreshProfileCompletion(db, 'business', userId);
 
         flash(req, 'success', 'Profile updated successfully.');
         res.redirect('/business/profile');
@@ -455,8 +469,8 @@ router.post('/checklist', requireType('business'), async (req, res) => {
                 if (bRows.length) {
                     const { company_name, contact_name, email } = bRows[0];
                     const milestoneHtml = `
-                        <h2 style="color:#1a56db;">${company_name} has hit ${milestone}% on the ${track} checklist!</h2>
-                        <p>Hi ${contact_name},</p>
+                        <h2 style="color:#1a56db;">${esc(company_name)} has hit ${milestone}% on the ${esc(track)} checklist!</h2>
+                        <p>Hi ${esc(contact_name)},</p>
                         <p>Congratulations — your business has completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGOVCON.</p>
                         ${milestone === 100 ? '<p><strong>Your business is fully ready in this track!</strong> Prime contractors see your completed readiness score when searching for subcontractors.</p>' : '<p>Keep going — each completed item increases your visibility to prime contractors searching in your area.</p>'}
                         <p><a href="${require('../agency.config').baseUrl}/business/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Continue Checklist</a></p>
@@ -528,6 +542,7 @@ router.post('/capability-statement/generate', requireType('business'), async (re
             'UPDATE businesses SET capability_statement_generated_at = NOW() WHERE id = ?',
             [req.user.id]
         );
+        await capabilityParser.refreshProfileCompletion(db, 'business', req.user.id);
         res.redirect('/business/capability-statement');
     } catch (err) {
         console.error('EVOGOVCON [business/capability-statement/generate]:', err);
@@ -574,7 +589,7 @@ router.post('/profile/section', requireType('business'), async (req, res) => {
                 break;
             }
             case 'vendor':
-                if (req.body.sam_registered !== undefined) updates.sam_registered = req.body.sam_registered || 'no';
+                if (req.body.sam_registered !== undefined) updates.sam_registered = samStatus(req.body.sam_registered);
                 if (req.body.sam_uei        !== undefined) updates.sam_uei        = (req.body.sam_uei || '').trim();
                 break;
             case 'naics': {
@@ -595,12 +610,16 @@ router.post('/profile/section', requireType('business'), async (req, res) => {
             await db.execute(`UPDATE businesses SET ${setClauses} WHERE id = ?`, [...Object.values(updates), userId]);
         }
 
-        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [userId]);
-        const pct = calcBusinessPct(bRows[0]);
-        await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, userId]);
+        const completion = await capabilityParser.refreshProfileCompletion(db, 'business', userId);
+        const pct = completion.pct;
 
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
-        if (wantsJson) return res.json({ success: true, pct });
+        if (wantsJson) {
+            const extra = section === 'naics'
+                ? { matches: (await matching.opportunities(db, 'business', userId)).matches.length }
+                : {};
+            return res.json({ success: true, pct, missing: completion.missing, ...extra });
+        }
         flash(req, 'success', 'Section saved.');
         res.redirect('/business/profile/edit');
 
@@ -619,24 +638,7 @@ router.get('/login', (req, res) => res.redirect('/login'));
 // ── GET /business/profile/edit ─────────────────────────────────────────────────
 router.get('/profile/edit', requireType('business'), async (req, res) => {
     try {
-        const db = getDb();
-        const [rows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
-        if (!rows.length) return res.redirect('/business/dashboard');
-
-        const business = rows[0];
-        business.certifications = safeJson(business.certifications, []);
-        business.naics_codes = safeJson(business.naics_codes, []);
-
-        const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', req.user.id]);
-        res.render('business/profile', {
-            capabilityDocument: documents[0],
-            title: 'Edit Profile | EVOGOVCON Business',
-            flash: getFlash(req),
-            business,
-            states: US_STATES,
-            stateNames: STATE_NAMES
-        });
-
+        await renderBusinessProfilePage(req, res, 'Edit Profile | EVOGOVCON Business');
     } catch (err) {
         console.error('EVOGOVCON [business/profile/edit GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
@@ -667,7 +669,7 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
             (v.phone || '').trim(),
             v.entity_type || null,
             JSON.stringify(certifications),
-            v.sam_registered || 'no',
+            samStatus(v.sam_registered),
             JSON.stringify(naics_codes),
             v.service_description || null,
             (v.city || '').trim(),
@@ -677,9 +679,7 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
             userId
         ]);
 
-        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [userId]);
-        const pct = calcBusinessPct(bRows[0]);
-        await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, userId]);
+        await capabilityParser.refreshProfileCompletion(db, 'business', userId);
 
         flash(req, 'success', 'Profile updated successfully.');
         res.redirect('/business/profile/edit');
@@ -746,7 +746,7 @@ router.post('/readiness/sam', requireType('business'), async (req, res) => {
             return res.status(403).send('Please refresh the page and try again.');
         }
         const db = getDb();
-        const samRegistered = ['yes', 'no', 'needs_help'].includes(req.body.sam_registered) ? req.body.sam_registered : 'no';
+        const samRegistered = samStatus(req.body.sam_registered);
         const samUei = (req.body.sam_uei || '').trim().toUpperCase().slice(0, 50);
 
         if (samUei && !/^[A-Z0-9-]{6,50}$/.test(samUei)) {
@@ -758,11 +758,7 @@ router.post('/readiness/sam', requireType('business'), async (req, res) => {
             'UPDATE businesses SET sam_registered = ?, sam_uei = ? WHERE id = ?',
             [samRegistered, samUei || null, req.user.id]
         );
-        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [req.user.id]);
-        if (bRows.length) {
-            const pct = calcBusinessPct(bRows[0]);
-            await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, req.user.id]);
-        }
+        await capabilityParser.refreshProfileCompletion(db, 'business', req.user.id);
 
         flash(req, 'success', 'SAM.gov registration details updated.');
         res.redirect('/business/readiness#sam-prep');

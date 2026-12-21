@@ -256,6 +256,7 @@ router.use((err,req,res,next)=>{
 function mergeDeep(target, source) {
     const result = Object.assign({}, target);
     for (const key of Object.keys(source)) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
         const sv = source[key];
         const tv = target[key];
         if (sv && typeof sv === 'object' && !Array.isArray(sv) &&

@@ -14,6 +14,27 @@
 
     <%- include('../partials/flash') %>
 
+    <% const comp = locals.completion || null; %>
+    <% if (comp) { %>
+    <% const pct = comp.pct; const pctColor = pct >= 100 ? '#10B981' : pct >= 50 ? '#00D2FF' : '#F59E0B'; %>
+    <div class="profile-progress-header" style="margin-bottom:1.5rem;">
+      <span class="profile-pct-text" style="color:<%= pctColor %>"><%= pct %>%</span>
+      <div class="profile-pct-track">
+        <div class="profile-pct-track-bar">
+          <div class="profile-pct-fill" style="width:<%= pct %>%;background:<%= pctColor %>"></div>
+        </div>
+        <div class="profile-pct-label" role="status">
+          <% if (pct >= 100) { %>Profile 100% complete<% } else if (comp.missing && comp.missing.length) { %>Remaining to reach 100%: <%= comp.missing.join(', ') %><% } else { %>Complete all sections to maximize visibility<% } %>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <section class="form-card" id="capability-statement" style="margin-bottom:1.5rem;">
+      <h2 class="form-card-title">Capability Statement &amp; Profile Auto-Fill</h2>
+      <%- include('../shared/capability-upload', { document: locals.capabilityDocument || null, basePath: '/prime', returnTo: 'profile' }) %>
+    </section>
+
     <!-- Tier Badge -->
     <% if (locals.prime) { %>
     <div style="margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem">

@@ -20,11 +20,11 @@
         "title": "Subcontractor Sourcing & Automatic Matching.",
         "subtitle": "EVOGOVCON gives prime contractors a searchable directory of small businesses and skilled workers, with their self-reported NAICS codes, SAM.gov status and certifications, plus automatic matches for every opportunity you post.",
         "primaryButton": {
-          "label": "Initialize Prime Console",
+          "label": "Create Prime Account",
           "href": "/prime/register"
         },
         "secondaryButton": {
-          "label": "Executive Sign In",
+          "label": "Sign In",
           "href": "/login"
         }
       }

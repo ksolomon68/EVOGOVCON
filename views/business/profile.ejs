@@ -1,7 +1,10 @@
 <% const title = locals.title || 'Edit Business Profile' %>
-<% const pct = locals.business?.profile_pct || 0 %>
+<% const comp = locals.completion || null %>
+<% const pct = comp ? comp.pct : (locals.business?.profile_pct || 0) %>
 <% const pctColor = pct >= 100 ? '#10B981' : pct >= 50 ? '#00D2FF' : '#F59E0B' %>
 <% const bizCerts = Array.isArray(locals.business?.certifications) ? locals.business.certifications : (locals.business?.certifications ? JSON.parse(locals.business.certifications) : []) %>
+<% const bizCertsLower = bizCerts.map(function(c) { return String(c).toLowerCase(); }) %>
+<% const bizTypeLower = String(locals.business?.business_type || '').toLowerCase() %>
 <% const naicsCodes = Array.isArray(locals.business?.naics_codes) ? locals.business.naics_codes : (locals.business?.naics_codes ? JSON.parse(locals.business.naics_codes) : []) %>
 
 <section class="profile-section">
@@ -23,8 +26,8 @@
         <div class="profile-pct-track-bar">
           <div class="profile-pct-fill" id="profile-pct-fill" style="width:<%= pct %>%"></div>
         </div>
-        <div class="profile-pct-label" id="profile-pct-label">
-          <% if (pct >= 100) { %>Profile complete — your business is visible to prime contractors<% } else { %>Complete all sections to maximize visibility<% } %>
+        <div class="profile-pct-label" role="status" id="profile-pct-label">
+          <% if (pct >= 100) { %>Profile 100% complete — your business is visible to prime contractors<% } else if (comp && comp.missing && comp.missing.length) { %>Remaining to reach 100%: <%= comp.missing.join(', ') %><% } else { %>Complete all sections to maximize visibility<% } %>
         </div>
       </div>
     </div>
@@ -39,11 +42,21 @@
     })();
     </script>
 
+    <!-- Capability Statement Auto-Fill Upload + Immediate Automatch -->
+    <section class="form-card" id="capability-statement">
+      <h2 class="form-card-title">Capability Statement &amp; Profile Auto-Fill</h2>
+      <%- include('../shared/capability-upload', { document: locals.capabilityDocument || null, basePath: '/business', returnTo: 'profile' }) %>
+    </section>
+
+    <% if (locals.matchResult) { %>
+      <%- include('../shared/naics-match-panel', { matchResult: locals.matchResult, naicsDirectory: locals.naicsDirectory || [], basePath: '/business', redirectTo: 'profile' }) %>
+    <% } %>
+
     <!-- Section 1: Basic Info -->
     <form class="form-card section-form-card" data-section="basic" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">1. Company Info</h2>
-        <span class="section-save-status" id="status-basic">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-basic">&#10003; Saved</span>
       </div>
       <div class="form-group">
         <label for="company_name" class="form-label">Company Name <span class="required">*</span></label>
@@ -69,18 +82,18 @@
     <form class="form-card section-form-card" data-section="business" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">2. Business Type &amp; Services</h2>
-        <span class="section-save-status" id="status-business">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-business">&#10003; Saved</span>
       </div>
       <div class="form-group">
         <label for="business_type" class="form-label">Business Type</label>
         <select id="business_type" name="business_type" class="form-control">
           <option value="">-- Select --</option>
-          <option value="sole_proprietor" <%= locals.business?.business_type === 'sole_proprietor' ? 'selected' : '' %>>Sole Proprietor</option>
-          <option value="llc"             <%= locals.business?.business_type === 'llc'             ? 'selected' : '' %>>LLC</option>
-          <option value="s_corp"          <%= locals.business?.business_type === 's_corp'          ? 'selected' : '' %>>S-Corp</option>
-          <option value="c_corp"          <%= locals.business?.business_type === 'c_corp'          ? 'selected' : '' %>>C-Corp</option>
-          <option value="partnership"     <%= locals.business?.business_type === 'partnership'     ? 'selected' : '' %>>Partnership</option>
-          <option value="nonprofit"       <%= locals.business?.business_type === 'nonprofit'       ? 'selected' : '' %>>Non-Profit</option>
+          <option value="sole_proprietor" <%= bizTypeLower === 'sole_proprietor' ? 'selected' : '' %>>Sole Proprietor</option>
+          <option value="llc"             <%= bizTypeLower === 'llc'             ? 'selected' : '' %>>LLC</option>
+          <option value="s_corp"          <%= bizTypeLower === 's_corp'          ? 'selected' : '' %>>S-Corp</option>
+          <option value="c_corp"          <%= bizTypeLower === 'c_corp'          ? 'selected' : '' %>>C-Corp</option>
+          <option value="partnership"     <%= bizTypeLower === 'partnership'     ? 'selected' : '' %>>Partnership</option>
+          <option value="nonprofit"       <%= bizTypeLower === 'nonprofit'       ? 'selected' : '' %>>Non-Profit</option>
         </select>
       </div>
       <div class="form-group">
@@ -97,21 +110,21 @@
     <form class="form-card section-form-card" data-section="certifications" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">3. Certifications</h2>
-        <span class="section-save-status" id="status-certifications">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-certifications">&#10003; Saved</span>
       </div>
       <div class="form-group">
         <fieldset>
           <legend class="form-label">Business Certifications (check all that apply)</legend>
           <div class="checkbox-grid">
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="dbe"    <%= bizCerts.includes('dbe')    ? 'checked' : '' %>><span>DBE (Disadvantaged Business Enterprise)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="mbe"    <%= bizCerts.includes('mbe')    ? 'checked' : '' %>><span>MBE (Minority Business Enterprise)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="wbe"    <%= bizCerts.includes('wbe')    ? 'checked' : '' %>><span>WBE (Women Business Enterprise)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="hub"    <%= bizCerts.includes('hub')    ? 'checked' : '' %>><span>HUB (Texas)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="sdvosb" <%= bizCerts.includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="8a"     <%= bizCerts.includes('8a')     ? 'checked' : '' %>><span>SBA 8(a)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="hubzone" <%= bizCerts.includes('hubzone') ? 'checked' : '' %>><span>HUBZone</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="vosb"   <%= bizCerts.includes('vosb')   ? 'checked' : '' %>><span>VOSB</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="sbe"    <%= bizCerts.includes('sbe')    ? 'checked' : '' %>><span>SBE (Small Business Enterprise)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="dbe"    <%= bizCertsLower.includes('dbe')    ? 'checked' : '' %>><span>DBE (Disadvantaged Business Enterprise)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="mbe"    <%= bizCertsLower.includes('mbe')    ? 'checked' : '' %>><span>MBE (Minority Business Enterprise)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="wbe"    <%= (bizCertsLower.includes('wbe') || bizCertsLower.includes('wosb')) ? 'checked' : '' %>><span>WBE / WOSB (Women Business Enterprise)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="hub"    <%= bizCertsLower.includes('hub')    ? 'checked' : '' %>><span>HUB (Texas)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="sdvosb" <%= bizCertsLower.includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="8a"     <%= (bizCertsLower.includes('8a') || bizCertsLower.includes('8(a)')) ? 'checked' : '' %>><span>SBA 8(a)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="hubzone" <%= bizCertsLower.includes('hubzone') ? 'checked' : '' %>><span>HUBZone</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="vosb"   <%= bizCertsLower.includes('vosb')   ? 'checked' : '' %>><span>VOSB</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="sbe"    <%= bizCertsLower.includes('sbe')    ? 'checked' : '' %>><span>SBE (Small Business Enterprise)</span></label>
           </div>
         </fieldset>
       </div>
@@ -124,16 +137,15 @@
     <form class="form-card section-form-card" data-section="vendor" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">4. Vendor Status</h2>
-        <span class="section-save-status" id="status-vendor">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-vendor">&#10003; Saved</span>
       </div>
       <div class="form-group">
         <fieldset>
           <legend class="form-label">SAM.gov Status</legend>
           <div class="radio-group">
-            <label class="radio-item"><input type="radio" name="sam_registered" value="yes"       <%= locals.business?.sam_registered === 'yes'       ? 'checked' : '' %>><span>Registered and active</span></label>
-            <label class="radio-item"><input type="radio" name="sam_registered" value="pending"   <%= locals.business?.sam_registered === 'pending'   ? 'checked' : '' %>><span>Registration in progress</span></label>
-            <label class="radio-item"><input type="radio" name="sam_registered" value="no"        <%= locals.business?.sam_registered === 'no'        ? 'checked' : '' %>><span>Not yet registered</span></label>
-            <label class="radio-item"><input type="radio" name="sam_registered" value="need_help" <%= locals.business?.sam_registered === 'need_help' ? 'checked' : '' %>><span>I need help registering</span></label>
+            <label class="radio-item"><input type="radio" name="sam_registered" value="yes"        <%= locals.business?.sam_registered === 'yes' ? 'checked' : '' %>><span>Registered and active</span></label>
+            <label class="radio-item"><input type="radio" name="sam_registered" value="needs_help" <%= (locals.business?.sam_registered === 'needs_help' || locals.business?.sam_registered === 'need_help' || locals.business?.sam_registered === 'pending') ? 'checked' : '' %>><span>Registration in progress / I need help</span></label>
+            <label class="radio-item"><input type="radio" name="sam_registered" value="no"         <%= (!locals.business?.sam_registered || locals.business?.sam_registered === 'no') ? 'checked' : '' %>><span>Not yet registered</span></label>
           </div>
         </fieldset>
       </div>
@@ -151,7 +163,7 @@
     <form class="form-card section-form-card" data-section="naics" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">5. NAICS Codes</h2>
-        <span class="section-save-status" id="status-naics">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-naics">&#10003; Saved</span>
       </div>
       <p class="form-hint" style="margin-bottom:1rem">Add your NAICS codes so prime contractors can find your business when searching by industry.</p>
       <div class="form-group">
@@ -170,7 +182,7 @@
     <form class="form-card section-form-card" data-section="location" data-post="/business/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">6. Location &amp; Service Radius</h2>
-        <span class="section-save-status" id="status-location">&#10003; Saved</span>
+        <span class="section-save-status" role="status" id="status-location">&#10003; Saved</span>
       </div>
       <div class="form-row">
         <div class="form-group form-col-2">
@@ -205,11 +217,6 @@
         <button type="submit" class="btn-sm btn-primary">Save</button>
       </div>
     </form>
-
-    <section class="form-card" id="capability-statement">
-      <h2 class="form-card-title">7. Capability Statement</h2>
-      <%- include('../shared/capability-upload', { document: locals.capabilityDocument || null, basePath: '/business' }) %>
-    </section>
 
   </div>
 </section>
@@ -267,7 +274,12 @@ document.querySelectorAll('.section-form-card').forEach(function(form) {
       var res  = await fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
       var data = await res.json();
       if (data.success) {
-        updateProgressBar(data.pct);
+        updateProgressBar(data.pct, data.missing);
+        if (section === 'naics') {
+          try { sessionStorage.setItem('saved-profile-section', location.pathname); } catch {}
+          window.location.reload();
+          return;
+        }
         if (status) { status.classList.add('visible'); setTimeout(function() { status.classList.remove('visible'); }, 3000); }
       } else {
         alert('Save failed: ' + (data.error || 'Unknown error'));
@@ -280,13 +292,26 @@ document.querySelectorAll('.section-form-card').forEach(function(form) {
   });
 });
 
-function updateProgressBar(pct) {
+// The code editor reloads to refresh matches. Restore feedback after that save.
+try {
+  if (sessionStorage.getItem('saved-profile-section') === location.pathname) {
+    sessionStorage.removeItem('saved-profile-section');
+    const label = document.getElementById('profile-pct-label');
+    if (label) label.textContent = 'Changes saved. ' + label.textContent;
+  }
+} catch {}
+
+function updateProgressBar(pct, missing) {
   var color = pct >= 100 ? '#10B981' : pct >= 50 ? '#00D2FF' : '#F59E0B';
   var fill  = document.getElementById('profile-pct-fill');
   var text  = document.getElementById('profile-pct-text');
   var label = document.getElementById('profile-pct-label');
   if (fill)  { fill.style.width = pct + '%'; fill.style.background = color; }
   if (text)  { text.textContent = pct + '%'; text.style.color = color; }
-  if (label) { label.textContent = pct >= 100 ? 'Profile complete — your business is visible to prime contractors' : 'Complete all sections to maximize visibility'; }
+  if (label) {
+    label.textContent = pct >= 100
+      ? 'Profile 100% complete — your business is visible to prime contractors'
+      : (Array.isArray(missing) && missing.length ? 'Remaining to reach 100%: ' + missing.join(', ') : 'Complete all sections to maximize visibility');
+  }
 }
 </script>

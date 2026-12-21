@@ -32,9 +32,22 @@
       gsap.registerPlugin(window.ScrollTrigger);
     }
 
+    // Content is visible before this script runs (GSAP loads deferred, after
+    // a slower third-party script). Never hide something the visitor can
+    // already see: anything on screen when the script starts stays put, and
+    // only content further down the page fades in as it is scrolled to.
+    const viewportBottom = window.innerHeight || document.documentElement.clientHeight;
+    const alreadySeen = new WeakSet();
+    document.querySelectorAll('[data-gsap]').forEach(el => {
+      if (el.getBoundingClientRect().top < viewportBottom) {
+        alreadySeen.add(el);
+        el.querySelectorAll('*').forEach(child => alreadySeen.add(child));
+      }
+    });
+
     // Helper: animate elements from -> to without CSS transition interference
     const revealElements = (targets, fromVars, toVars, timeline, position) => {
-      const els = gsap.utils.toArray(targets);
+      const els = gsap.utils.toArray(targets).filter(el => !alreadySeen.has(el));
       if (!els.length) return;
       els.forEach(el => el.setAttribute('data-gsap-busy', '1'));
       const finalTo = Object.assign({}, toVars, {
@@ -55,7 +68,9 @@
       }
     };
 
-    // 1. Hero Entrance Timeline
+    // 1. Hero Entrance Timeline: the hero is on screen at load, so its text is
+    // already visible and is left alone by revealElements. This only runs
+    // when the page is opened scrolled past the hero.
     const heroSection = document.querySelector('.wfc-hero');
     if (heroSection) {
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -215,10 +230,10 @@
         if (!children.length) return;
         window.ScrollTrigger.create({
           trigger: header,
-          start: 'top 86%',
+          start: 'top 96%',
           once: true,
           onEnter: () => {
-            revealElements(children, { y: 22, opacity: 0 }, { duration: 0.65, stagger: 0.09, ease: 'power3.out' });
+            revealElements(children, { y: 22, opacity: 0 }, { duration: 0.45, stagger: 0.06, ease: 'power3.out' });
           }
         });
       });
@@ -248,13 +263,13 @@
         parentMap.forEach((cards, parentEl) => {
           window.ScrollTrigger.create({
             trigger: parentEl,
-            start: 'top 88%',
+            start: 'top 96%',
             once: true,
             onEnter: () => {
               revealElements(
                 cards,
                 { y: group.y, opacity: 0 },
-                { duration: 0.62, stagger: group.stagger, ease: 'power3.out', overwrite: true }
+                { duration: 0.45, stagger: Math.min(group.stagger, 0.06), ease: 'power3.out', overwrite: true }
               );
             }
           });
@@ -266,10 +281,10 @@
         gsap.utils.toArray(sel).forEach(el => {
           window.ScrollTrigger.create({
             trigger: el,
-            start: 'top 88%',
+            start: 'top 96%',
             once: true,
             onEnter: () => {
-              revealElements(el, { y: 24, opacity: 0 }, { duration: 0.7, ease: 'power3.out' });
+              revealElements(el, { y: 24, opacity: 0 }, { duration: 0.45, ease: 'power3.out' });
             }
           });
         });

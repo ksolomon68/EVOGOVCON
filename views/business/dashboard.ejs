@@ -39,182 +39,65 @@ const savedCount = locals.savedCount ?? 0;
 const appsCount = locals.appsCount ?? 0;
 %>
 
+<%
+const matchCount = (autoMatches && autoMatches.matches) ? autoMatches.matches.length : 0;
+const hasCodes = Boolean(autoMatches && autoMatches.codes && autoMatches.codes.length);
+const missing = locals.profileMissing || [];
+const fedDoneTop = federalChecklist.filter(i => fedChecked[i.key]).length;
+const todos = [];
+if (pendingBizConns.length) todos.push({ warn: true, icon: '!', html: '<strong>' + pendingBizConns.length + ' connection request' + (pendingBizConns.length > 1 ? 's' : '') + '</strong> waiting for your answer.', href: '#connection-requests', cta: 'Review' });
+if (!hasCodes) todos.push({ warn: true, icon: '#', html: '<strong>Add your NAICS codes</strong> so we can match you to opportunities.', href: '/business/profile', cta: 'Add codes' });
+else if (matchCount) todos.push({ icon: '→', html: '<strong>' + matchCount + ' open opportunit' + (matchCount === 1 ? 'y matches' : 'ies match') + '</strong> your NAICS codes.', href: '/business/matches', cta: 'View matches' });
+if (pct < 100) todos.push({ icon: '%', html: 'Your profile is <strong>' + pct + '% complete</strong>' + (missing.length ? '. Still missing: ' + missing.slice(0, 3).join(', ') + (missing.length > 3 ? ' and ' + (missing.length - 3) + ' more' : '') + '.' : '.'), href: missing.some(m => /capability/i.test(m)) ? '/business/profile#capability-statement' : '/business/profile', cta: 'Finish profile' });
+if (fedDoneTop < federalChecklist.length) todos.push({ icon: '✓', html: 'Federal readiness: <strong>' + fedDoneTop + ' of ' + federalChecklist.length + '</strong> steps done.', href: '#readiness-checklist', cta: 'Continue' });
+%>
 <%- include('../partials/flash') %>
-<div style="display:flex;gap:0.75rem;margin-bottom:1.5rem;flex-wrap:wrap;">
-    <a class="btn btn-primary" href="/business/post-job" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.6rem 1.25rem;border-radius:10px;font-weight:700;">➕ Post a Trade Job</a>
-    <a class="btn btn-secondary" href="/business/job-applications" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.6rem 1.25rem;border-radius:10px;font-weight:600;">📝 Review Labor Applications</a>
+
+<header class="evo-greeting">
+    <h1>Welcome back, <%= business.company_name || business.contact_name || 'there' %></h1>
+    <p>Here's what needs your attention today.</p>
+</header>
+
+<div class="evo-today">
+    <section class="evo-panel" aria-labelledby="todo-heading">
+        <h2 id="todo-heading">To do</h2>
+        <% if (todos.length) { %>
+        <ul class="evo-todo">
+            <% todos.forEach(function(t) { %>
+            <li>
+                <span class="evo-todo-mark<%= t.warn ? ' is-warn' : '' %>" aria-hidden="true"><%= t.icon %></span>
+                <span class="evo-todo-text"><%- t.html %></span>
+                <a class="btn btn-sm btn-secondary" href="<%= t.href %>"><%= t.cta %></a>
+            </li>
+            <% }) %>
+        </ul>
+        <% } else { %>
+        <p class="evo-todo-empty">You're all caught up. New matches will appear here as opportunities are published.</p>
+        <% } %>
+        <div class="evo-shortcuts">
+            <a class="btn btn-sm btn-primary" href="/business/search">Search opportunities</a>
+            <a class="btn btn-sm btn-secondary" href="/business/post-job">Post a trade job</a>
+            <a class="btn btn-sm btn-secondary" href="/business/job-applications">Review labor applications</a>
+        </div>
+    </section>
+
+    <section class="evo-panel" aria-labelledby="glance-heading">
+        <h2 id="glance-heading">At a glance</h2>
+        <ul class="evo-stats">
+            <li><a href="/business/matches">Matched to your codes</a><b><%= hasCodes ? matchCount : '—' %></b></li>
+            <li><a href="/business/search">Open opportunities</a><b><%= openOpps %></b></li>
+            <li><a href="/business/saved">Saved</a><b><%= savedCount %></b></li>
+            <li><a href="/business/applications">Applications sent</a><b><%= appsCount %></b></li>
+            <li><a href="/business/connections">Pending requests</a><b><%= pendingBizConns.length %></b></li>
+        </ul>
+        <div style="margin-top:1rem;">
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--evo-muted);"><span>Profile complete</span><span><%= pct %>%</span></div>
+            <div class="evo-meter" role="progressbar" aria-label="Profile completion" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><span style="width:<%= pct %>%"></span></div>
+        </div>
+    </section>
 </div>
+
 <%- include('../shared/match-preview', { result: autoMatches, basePath: '/business' }) %>
-
-<!-- Executive Command Center Hero -->
-<section class="hero-section evo-dashboard-hero" data-gsap="hero-banner">
-    <div class="hero-content hero-welcome">
-        <div class="wfc-eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>Subcontractor Command Center</span>
-        </div>
-        <h1>Small Business <span>Procurement Portal</span></h1>
-        <p>Welcome back, <%= business.company_name || business.contact_name || 'Subcontractor' %>! Track socioeconomic contract matching, respond to prime contractor RFQs, and hire skilled trade labor.</p>
-        <div class="hero-telemetry-chips">
-            <span class="telemetry-chip"><span class="chip-dot chip-success"></span> NAICS Match Engine: Active</span>
-            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Profile: <%= pct %>% Complete</span>
-            <span class="telemetry-chip"><span class="chip-dot chip-info"></span> Readiness: Federal &amp; State</span>
-        </div>
-    </div>
-</section>
-
-<!-- Warm Notifications -->
-<% if (pendingBizConns.length > 0) { %>
-<div id="notificationBanner" style="margin-bottom:var(--space-lg);border-radius:var(--border-radius-lg);padding:var(--space-md) var(--space-lg);background:linear-gradient(135deg,#e8f4fd,#f0f9ff);border-left:4px solid var(--color-primary);display:flex;align-items:center;gap:var(--space-md);">
-    <span style="font-size:1.5rem;">👋</span>
-    <div style="flex:1;font-weight:500;color:var(--color-text-primary);">
-        You have <strong><%= pendingBizConns.length %> pending connection request<%= pendingBizConns.length > 1 ? 's' : '' %></strong> from labor workers and prime contractors. Review them below!
-    </div>
-    <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.2rem;padding:0 0.25rem;" aria-label="Dismiss">&times;</button>
-</div>
-<% } else if (pct < 100) { %>
-<div id="notificationBanner" style="margin-bottom:var(--space-lg);border-radius:var(--border-radius-lg);padding:var(--space-md) var(--space-lg);background:linear-gradient(135deg,#fffbf0,#fff4d6);border-left:4px solid var(--color-warning);display:flex;align-items:center;gap:var(--space-md);">
-    <span style="font-size:1.5rem;">⚠️</span>
-    <div style="flex:1;font-weight:500;color:var(--color-text-primary);">
-        Your business profile is <strong><%= pct %>% complete</strong>. Complete your profile and generate your Capability Statement to maximize visibility to prime contractors.
-    </div>
-    <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.2rem;padding:0 0.25rem;" aria-label="Dismiss">&times;</button>
-</div>
-<% } %>
-
-<!-- Summary Cards (Stats Grid) -->
-<section class="quick-stats">
-    <div class="summary-grid">
-        <div class="summary-card spotlight-card primary">
-            <div class="summary-card-top">
-                <span class="summary-label">Open Opportunities</span>
-                <span class="summary-icon">🏢</span>
-            </div>
-            <div class="summary-value"><%= openOpps %></div>
-            <div class="summary-footer">
-                <span class="trend-badge trend-success">● Active solicitations</span>
-            </div>
-        </div>
-
-        <div class="summary-card spotlight-card success">
-            <div class="summary-card-top">
-                <span class="summary-label">Saved Opportunities</span>
-                <span class="summary-icon">⭐</span>
-            </div>
-            <div class="summary-value"><%= savedCount %></div>
-            <div class="summary-footer">
-                <span class="trend-badge trend-neutral">Bookmarked deadlines</span>
-            </div>
-        </div>
-
-        <div class="summary-card spotlight-card <%= (pendingBizConns.length + appsCount) > 0 ? 'warning' : 'primary' %>">
-            <div class="summary-card-top">
-                <span class="summary-label">Connections &amp; Apps</span>
-                <span class="summary-icon">🤝</span>
-            </div>
-            <div class="summary-value"><%= pendingBizConns.length + appsCount %></div>
-            <div class="summary-footer">
-                <span class="trend-badge <%= (pendingBizConns.length + appsCount) > 0 ? 'trend-warning' : 'trend-success' %>">
-                    <%= pendingBizConns.length %> pending requests
-                </span>
-            </div>
-        </div>
-
-        <div class="summary-card spotlight-card <%= pct >= 80 ? 'success' : 'primary' %>">
-            <div class="summary-card-top">
-                <span class="summary-label">Profile Readiness</span>
-                <span class="summary-icon">🎯</span>
-            </div>
-            <div class="summary-value"><%= pct %>%</div>
-            <div class="summary-footer">
-                <span class="trend-badge <%= pct >= 80 ? 'trend-success' : 'trend-warning' %>">
-                    <%= pct >= 100 ? '✓ Complete &amp; Visible' : 'Complete for prime discovery' %>
-                </span>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Quick Actions (Caltrans Action Grid) -->
-<section class="action-section">
-    <div class="section-header">
-        <h2>🚀 Quick Actions</h2>
-    </div>
-    <div class="action-grid">
-        <a href="/business/search" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">🏢</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Search Opportunities</h3>
-            <p>Find and filter contracting opportunities that match your NAICS profile.</p>
-        </a>
-        <a href="/business/saved" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">⭐</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Saved Opportunities</h3>
-            <p>View your bookmarked contracting opportunities and submission deadlines.</p>
-        </a>
-        <a href="/business/applications" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">📋</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>My Applications</h3>
-            <p>Track submitted proposals and prime contractor evaluation status.</p>
-        </a>
-        <a href="/business/profile" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">👤</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>My Profile</h3>
-            <p>Update your business info, 58 NAICS codes, socioeconomic certifications, and PDF statement.</p>
-        </a>
-        <a href="/business/readiness" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">🛡️</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>GovCon Readiness Center</h3>
-            <p>Prepare SAM.gov registration, UEI, capability statements, and certifications.</p>
-        </a>
-        <a href="/business/checklist" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">✅</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Readiness Checklist</h3>
-            <p>Complete Federal (SAM.gov), Texas State HUB, and Subcontractor readiness milestones.</p>
-        </a>
-        <a href="/business/messages" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">✉️</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Messages</h3>
-            <p>Direct communication desk with connected trade labor and prime contractors.</p>
-        </a>
-        <a href="/business/resources" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">📚</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Resource Library</h3>
-            <p>Access downloadable federal guides, capability statement generators, and templates.</p>
-        </a>
-        <a href="/business/settings" class="action-card spotlight-card">
-            <div class="action-card-header">
-                <div class="icon-box">🔧</div>
-                <span class="action-card-arrow" aria-hidden="true">&rarr;</span>
-            </div>
-            <h3>Settings</h3>
-            <p>Manage account credentials, two-factor authentication, and directory privacy.</p>
-        </a>
-    </div>
-</section>
 
 <!-- Detailed Sections -->
 <div class="dashboard-grid" style="margin-top: var(--space-xl);">
@@ -256,7 +139,7 @@ const appsCount = locals.appsCount ?? 0;
             <ul class="cert-status-list">
                 <% bizCerts.forEach(function(cert) { %>
                 <li class="cert-status-item">
-                    <span class="cert-badge-sm"><%= String(cert).toUpperCase() %></span>
+
                     <span class="cert-status-label"><%= String(cert).toUpperCase() %></span>
                     <span class="badge badge-success">Active</span>
                 </li>
@@ -270,7 +153,7 @@ const appsCount = locals.appsCount ?? 0;
     </div>
 
     <!-- 3. Connection Requests -->
-    <div class="dash-card">
+    <div class="dash-card" id="connection-requests">
         <div class="dash-card-header">
             <h2>Connection Requests</h2>
             <% if (pendingBizConns.length > 0) { %>
@@ -305,7 +188,7 @@ const appsCount = locals.appsCount ?? 0;
     </div>
 
     <!-- 4. Vendor Readiness Checklist -->
-    <div class="dash-card dash-wide">
+    <div class="dash-card dash-wide" id="readiness-checklist">
         <div class="dash-card-header">
             <h2>Vendor Readiness Checklist</h2>
             <a href="/business/checklist" class="btn-sm">Full View</a>

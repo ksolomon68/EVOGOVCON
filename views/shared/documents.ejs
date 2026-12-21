@@ -1,5 +1,7 @@
 <%- include('../partials/flash') %>
 <% const isWorker = locals.user && locals.user.type === 'worker'; %>
+<% const comp = locals.completion || null; %>
+<% const profileHref = basePath === '/prime' ? '/prime/profile/edit' : (basePath + '/profile'); %>
 <section class="hero-section">
     <div class="hero-content hero-welcome">
         <div class="wfc-eyebrow">
@@ -7,15 +9,34 @@
             <span><%= isWorker ? 'Career & Trade Credentials' : 'Contractor Qualifications' %></span>
         </div>
         <h1><%= isWorker ? 'Professional' : 'Capability' %> <span><%= isWorker ? 'Resume' : 'Statement' %></span></h1>
-        <p><%= isWorker ? 'Upload and manage your PDF resume so prime contractors and hiring businesses can review your trade experience, certifications, and availability.' : 'Share your capabilities, past performance, and core competencies with potential contracting partners, and see the open opportunities that match your NAICS codes.' %></p>
+        <p><%= isWorker ? 'Upload your PDF resume to auto-populate your trade profile, update your completion score, and match open trade jobs immediately.' : 'Upload your PDF capability statement to auto-populate your profile fields, track your completion percentage, and see open opportunities that match your NAICS codes immediately.' %></p>
         <div class="hero-telemetry-chips">
             <span class="telemetry-chip"><span class="chip-dot chip-success"></span> PDF only · up to 10 MB</span>
-            <span class="telemetry-chip"><span class="chip-dot chip-cyan"></span> Viewable by signed-in members</span>
-            <% if (locals.matchResult) { %><span class="telemetry-chip"><span class="chip-dot chip-info"></span> NAICS matches: <%= matchResult.matches.length %></span><% } %>
+            <% if (comp) { %><span class="telemetry-chip"><span class="chip-dot <%= comp.pct >= 100 ? 'chip-success' : 'chip-cyan' %>"></span> Profile: <strong><%= comp.pct %>% Complete</strong></span><% } %>
+            <% if (locals.matchResult) { %><span class="telemetry-chip"><span class="chip-dot chip-info"></span> NAICS matches: <strong><%= matchResult.matches.length %></strong></span><% } %>
         </div>
     </div>
 </section>
-<section class="dash-card recommendations-list" style="padding:var(--space-xl)">
-<%- include('capability-upload') %>
+
+<% if (comp) { %>
+<% const barColor = comp.pct >= 100 ? '#10B981' : (comp.pct >= 50 ? '#06B6D4' : '#F59E0B'); %>
+<section class="dash-card" id="profile-completion-card" style="padding:1.5rem var(--space-xl);margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
+        <div>
+            <h2 style="margin:0;font-size:1.15rem;">Profile Completion: <span style="color:<%= barColor %>;"><%= comp.pct %>%</span></h2>
+            <p style="margin:0.2rem 0 0;font-size:0.86rem;color:#64748B;">
+                <%= comp.completed %> of <%= comp.total %> profile milestones complete.<% if (comp.missing && comp.missing.length) { %> Remaining: <%= comp.missing.join(', ') %>.<% } %>
+            </p>
+        </div>
+        <a href="<%= profileHref %>" class="btn btn-sm btn-secondary">Review Populated Profile &rarr;</a>
+    </div>
+    <div style="width:100%;height:10px;background:#E2E8F0;border-radius:999px;overflow:hidden;">
+        <div style="width:<%= comp.pct %>%;height:100%;background:<%= barColor %>;border-radius:999px;transition:width 0.35s ease;"></div>
+    </div>
 </section>
-<% if (locals.matchResult) { %><%- include('naics-match-panel') %><% } %>
+<% } %>
+
+<section class="dash-card recommendations-list" style="padding:var(--space-xl)">
+<%- include('capability-upload', { returnTo: 'documents' }) %>
+</section>
+<% if (locals.matchResult) { %><%- include('naics-match-panel', { redirectTo: 'documents' }) %><% } %>

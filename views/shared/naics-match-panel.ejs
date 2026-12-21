@@ -9,7 +9,7 @@
     </p>
     <form method="post" action="<%= basePath %>/matches/codes" style="margin:1rem 0 1.5rem;max-width:600px;">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="redirect_to" value="documents">
+        <input type="hidden" name="redirect_to" value="<%= locals.redirectTo || 'documents' %>">
         <label for="doc-match-codes" style="font-weight:600;display:block;margin-bottom:0.4rem;font-size:0.88rem;">NAICS codes (comma-separated)</label>
         <input class="form-control" id="doc-match-codes" name="naics_codes" list="naics-code-options" value="<%= matchResult.codes.join(', ') %>" placeholder="e.g. 237130, 238210" style="width:100%;">
         <datalist id="naics-code-options"><% for (const row of naicsDirectory) { %><option value="<%= row.code %>"><%= row.description %></option><% } %></datalist>

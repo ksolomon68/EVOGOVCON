@@ -1,4 +1,10 @@
 <% const isWorker = locals.user && locals.user.type === 'worker'; %>
+<% const returnTo = locals.returnTo || ''; %>
+<div style="padding:1rem 1.25rem;background:linear-gradient(135deg,#F0F9FF,#ECFEFF);border:1px solid #BAE6FD;border-radius:12px;margin-bottom:1.5rem;">
+    <p style="margin:0;color:#0C4A6E;font-size:0.92rem;line-height:1.55;">
+        <strong>Profile auto-fill and matching:</strong> When you upload a text-based PDF <%= isWorker ? 'resume' : 'capability statement' %>, we read it for your <%= isWorker ? 'skills, trade certifications, experience, location, and NAICS codes' : 'NAICS codes, certifications, SAM.gov UEI, core capabilities, and contact details' %>. We fill in fields that are empty and add new codes and certifications. We never replace details you have already entered. Your completion percentage and NAICS matches update right away. Scanned image PDFs can't be read, so check your profile after uploading.
+    </p>
+</div>
 <% if(document) { %>
 <div class="dash-card-header" style="margin-top:0;">
     <h2><%= isWorker ? 'Current Resume on File' : 'Current Capability Statement' %></h2>
@@ -11,29 +17,31 @@
     <a class="btn btn-secondary" href="/capabilities/<%= document.id %>?download=1">Download PDF</a>
     <form method="post" action="<%= basePath %>/documents/delete" style="display:inline-block;margin:0;">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (returnTo) { %><input type="hidden" name="return_to" value="<%= returnTo %>"><% } %>
         <button class="btn btn-danger" onclick="return confirm('Are you sure you want to remove this document?')">Remove <%= isWorker ? 'Resume' : 'Statement' %></button>
     </form>
 </div>
 <% } else { %>
 <div class="empty-state-inline" style="padding:1.5rem;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;margin-bottom:1.5rem;">
-    <p style="margin:0;color:#64748B;">No uploaded <%= isWorker ? 'resume' : 'statement' %> yet. Upload a PDF <%= isWorker ? 'resume to showcase your trade experience and certifications' : 'to make your capabilities available' %> from your directory profile.</p>
+    <p style="margin:0;color:#64748B;">No uploaded <%= isWorker ? 'resume' : 'statement' %> yet. Upload a PDF <%= isWorker ? 'resume to auto-fill your trade profile and match open jobs' : 'capability statement to auto-fill your profile and match open opportunities' %>.</p>
 </div>
 <% } %>
 
-<div class="dash-card-header" style="margin-top:2rem;">
-    <h2><%= document ? (isWorker ? 'Replace Resume' : 'Replace Statement') : (isWorker ? 'Upload Resume' : 'Upload Statement') %></h2>
+<div class="dash-card-header" style="margin-top:1.75rem;">
+    <h2><%= document ? (isWorker ? 'Replace Resume & Refresh Profile' : 'Replace Statement & Refresh Profile') : (isWorker ? 'Upload Resume PDF' : 'Upload Capability Statement PDF') %></h2>
 </div>
 <p style="color:var(--color-text-secondary);font-size:0.92rem;line-height:1.6;margin-bottom:1.25rem;">
-    PDF format only, up to <%= locals.uploadLimitMB || 10 %> MB. Signed-in members can view and download your <%= isWorker ? 'resume for trade jobs and subcontracting dispatch' : 'capability statement for contracting opportunities' %>. <%= document ? 'Uploading a new file safely replaces your previous document.' : '' %>
+    PDF format only, up to <%= locals.uploadLimitMB || 10 %> MB. Signed-in members can view and download your <%= isWorker ? 'resume for trade jobs and subcontracting dispatch' : 'capability statement for contracting opportunities' %>. <%= document ? 'Uploading a new file safely replaces your previous document and refreshes extracted profile details.' : '' %>
 </p>
 <form method="post" action="<%= basePath %>/documents" enctype="multipart/form-data" style="max-width:540px;">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (returnTo) { %><input type="hidden" name="return_to" value="<%= returnTo %>"><% } %>
     <div class="form-group" style="margin-bottom:1.25rem;">
         <label for="statement" style="font-weight:700;display:block;margin-bottom:0.5rem;color:#0F172A;"><%= isWorker ? 'Resume PDF File' : 'Capability Statement PDF' %></label>
         <input id="statement" type="file" name="statement" accept="application/pdf,.pdf" required class="form-control" style="width:100%;padding:0.6rem 0.85rem;">
     </div>
     <button class="btn btn-primary" style="padding:0.75rem 1.75rem;border-radius:10px;font-weight:700;">
-        <%= isWorker ? 'Upload Resume PDF' : 'Upload Capability PDF' %>
+        <%= isWorker ? 'Upload Resume & Auto-Fill Profile' : 'Upload Capability PDF & Auto-Fill Profile' %>
     </button>
 </form>
 

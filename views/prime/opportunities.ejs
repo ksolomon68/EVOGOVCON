@@ -29,7 +29,7 @@
                     </div>
                     <h3 class="dashboard-list-title" title="<%= opp.title %>" style="margin:0;font-size:1.25rem;"><%= opp.title %></h3>
                     <div style="color:var(--text-muted);font-size:0.9rem;margin-top:0.25rem;">
-                        📍 <%= opp.location || 'Regional' %> • Value: <strong><%= opp.estimated_value || 'TBD' %></strong>
+                        📍 <%= opp.location || 'Regional' %> • Value: <strong><%= opp.estimated_value || 'Not listed' %></strong>
                         <% if (opp.due_date) { %> • Due: <%= new Date(opp.due_date).toLocaleDateString() %><% } %>
                     </div>
                 </div>

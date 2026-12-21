@@ -1,7 +1,9 @@
 <% const title = locals.title || 'Edit My Profile' %>
-<% const pct = locals.worker?.profile_pct || 0 %>
+<% const comp = locals.completion || null %>
+<% const pct = comp ? comp.pct : (locals.worker?.profile_pct || 0) %>
 <% const pctColor = pct >= 100 ? '#10B981' : pct >= 50 ? '#00D2FF' : '#F59E0B' %>
 <% const workerCerts = Array.isArray(locals.worker?.certifications) ? locals.worker.certifications : (locals.worker?.certifications ? JSON.parse(locals.worker.certifications) : []) %>
+<% const workerCertsLower = workerCerts.map(function(c) { return String(c).toLowerCase().replace(/\s+/g, '_'); }) %>
 <% const workerSkills = Array.isArray(locals.worker?.skills) ? locals.worker.skills : (locals.worker?.skills ? JSON.parse(locals.worker.skills) : []) %>
 
 <section class="profile-section">
@@ -23,8 +25,8 @@
         <div class="profile-pct-track-bar">
           <div class="profile-pct-fill" id="profile-pct-fill" style="width:<%= pct %>%;background:<%= pctColor %>"></div>
         </div>
-        <div class="profile-pct-label" id="profile-pct-label">
-          <% if (pct >= 100) { %>Profile complete — you're visible to prime contractors<% } else { %>Complete all sections to maximize visibility<% } %>
+        <div class="profile-pct-label" role="status" id="profile-pct-label">
+          <% if (pct >= 100) { %>Profile 100% complete — you're visible to prime contractors<% } else if (comp && comp.missing && comp.missing.length) { %>Remaining to reach 100%: <%= comp.missing.join(', ') %><% } else { %>Complete all sections to maximize visibility<% } %>
         </div>
       </div>
     </div>
@@ -33,7 +35,7 @@
     <form class="form-card section-form-card" data-section="basic" data-post="/labor/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">1. Basic Info</h2>
-        <span class="section-save-status" id="status-basic">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-basic">✓ Saved</span>
       </div>
 
       <div class="form-group">
@@ -55,7 +57,7 @@
     <form class="form-card section-form-card" data-section="trade" data-post="/labor/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">2. Trade &amp; Skills</h2>
-        <span class="section-save-status" id="status-trade">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-trade">✓ Saved</span>
       </div>
 
       <div class="form-group">
@@ -124,23 +126,23 @@
     <form class="form-card section-form-card" data-section="certifications" data-post="/labor/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">3. Certifications</h2>
-        <span class="section-save-status" id="status-certifications">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-certifications">✓ Saved</span>
       </div>
 
       <div class="form-group">
         <fieldset>
           <legend class="form-label">Active Certifications (check all that apply)</legend>
           <div class="checkbox-grid">
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="osha_10"      <%= workerCerts.includes('osha_10')      ? 'checked' : '' %>><span>OSHA 10</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="osha_30"      <%= workerCerts.includes('osha_30')      ? 'checked' : '' %>><span>OSHA 30</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="journeyman"   <%= workerCerts.includes('journeyman')   ? 'checked' : '' %>><span>Journeyman License</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="master_license" <%= workerCerts.includes('master_license') ? 'checked' : '' %>><span>Master License</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="cdl"          <%= workerCerts.includes('cdl')          ? 'checked' : '' %>><span>CDL (Commercial Driver)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="first_aid_cpr" <%= workerCerts.includes('first_aid_cpr') ? 'checked' : '' %>><span>First Aid / CPR</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="aerial_lift"  <%= workerCerts.includes('aerial_lift')  ? 'checked' : '' %>><span>Aerial Lift Certified</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="forklift"     <%= workerCerts.includes('forklift')     ? 'checked' : '' %>><span>Forklift Certified</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="confined_space" <%= workerCerts.includes('confined_space') ? 'checked' : '' %>><span>Confined Space Entry</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="certifications" value="fiber_optic"  <%= workerCerts.includes('fiber_optic')  ? 'checked' : '' %>><span>Fiber Optic Certification (FOA)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="osha_10"      <%= workerCertsLower.includes('osha_10')      ? 'checked' : '' %>><span>OSHA 10</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="osha_30"      <%= workerCertsLower.includes('osha_30')      ? 'checked' : '' %>><span>OSHA 30</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="journeyman"   <%= workerCertsLower.includes('journeyman')   ? 'checked' : '' %>><span>Journeyman License</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="master_license" <%= workerCertsLower.includes('master_license') ? 'checked' : '' %>><span>Master License</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="cdl"          <%= workerCertsLower.includes('cdl')          ? 'checked' : '' %>><span>CDL (Commercial Driver)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="first_aid_cpr" <%= workerCertsLower.includes('first_aid_cpr') ? 'checked' : '' %>><span>First Aid / CPR</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="aerial_lift"  <%= workerCertsLower.includes('aerial_lift')  ? 'checked' : '' %>><span>Aerial Lift Certified</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="forklift"     <%= workerCertsLower.includes('forklift')     ? 'checked' : '' %>><span>Forklift Certified</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="confined_space" <%= workerCertsLower.includes('confined_space') ? 'checked' : '' %>><span>Confined Space Entry</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="fiber_optic"  <%= workerCertsLower.includes('fiber_optic')  ? 'checked' : '' %>><span>Fiber Optic Certification (FOA)</span></label>
           </div>
         </fieldset>
       </div>
@@ -154,7 +156,7 @@
     <form class="form-card section-form-card" data-section="vendor" data-post="/labor/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">4. Vendor Status</h2>
-        <span class="section-save-status" id="status-vendor">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-vendor">✓ Saved</span>
       </div>
 
       <div class="form-group">
@@ -189,7 +191,7 @@
     <form class="form-card section-form-card" data-section="availability" data-post="/labor/profile/section">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">5. Location &amp; Availability</h2>
-        <span class="section-save-status" id="status-availability">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-availability">✓ Saved</span>
       </div>
 
       <div class="form-group">
@@ -234,7 +236,7 @@
     <form class="form-card section-form-card" data-section="resume" data-post="/labor/profile/section" enctype="multipart/form-data">
       <div class="form-card-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <h2 class="form-card-title" style="margin:0">6. Resume &amp; Documents</h2>
-        <span class="section-save-status" id="status-resume">✓ Saved</span>
+        <span class="section-save-status" role="status" id="status-resume">✓ Saved</span>
       </div>
 
       <% if (locals.worker?.resume_path) { %>
@@ -253,6 +255,10 @@
         <button type="submit" class="btn-sm btn-primary">Upload</button>
       </div>
     </form>
+
+    <% if (locals.matchResult) { %>
+      <%- include('../shared/naics-match-panel', { matchResult: locals.matchResult, naicsDirectory: locals.naicsDirectory || [], basePath: '/labor', redirectTo: 'profile' }) %>
+    <% } %>
 
   </div>
 </section>
@@ -318,7 +324,12 @@ document.querySelectorAll('.section-form-card').forEach(function(form) {
       const data = await res.json();
 
       if (data.success) {
-        updateProgressBar(data.pct);
+        updateProgressBar(data.pct, data.missing);
+        if ((data.populatedFields && data.populatedFields.length) || section === 'trade') {
+          try { sessionStorage.setItem('saved-profile-section', location.pathname); } catch {}
+          window.location.reload();
+          return;
+        }
         if (status) { status.classList.add('visible'); setTimeout(() => status.classList.remove('visible'), 3000); }
       } else {
         alert('Save failed: ' + (data.error || 'Unknown error'));
@@ -333,13 +344,26 @@ document.querySelectorAll('.section-form-card').forEach(function(form) {
   });
 });
 
-function updateProgressBar(pct) {
+// The code editor reloads to refresh matches. Restore feedback after that save.
+try {
+  if (sessionStorage.getItem('saved-profile-section') === location.pathname) {
+    sessionStorage.removeItem('saved-profile-section');
+    const label = document.getElementById('profile-pct-label');
+    if (label) label.textContent = 'Changes saved. ' + label.textContent;
+  }
+} catch {}
+
+function updateProgressBar(pct, missing) {
   const color = pct >= 100 ? '#10B981' : pct >= 50 ? '#00D2FF' : '#F59E0B';
   const fill  = document.getElementById('profile-pct-fill');
   const text  = document.getElementById('profile-pct-text');
   const label = document.getElementById('profile-pct-label');
   if (fill)  { fill.style.width = pct + '%'; fill.style.background = color; }
   if (text)  { text.textContent = pct + '%'; text.style.color = color; }
-  if (label) { label.textContent = pct >= 100 ? 'Profile complete — you\'re visible to prime contractors' : 'Complete all sections to maximize visibility'; }
+  if (label) {
+    label.textContent = pct >= 100
+      ? 'Profile 100% complete — you\'re visible to prime contractors'
+      : (Array.isArray(missing) && missing.length ? 'Remaining to reach 100%: ' + missing.join(', ') : 'Complete all sections to maximize visibility');
+  }
 }
 </script>

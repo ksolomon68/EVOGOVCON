@@ -4,9 +4,10 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
 const { requireType, requireOwner, signToken, setAuthCookie } = require('../middleware/auth');
-const { sendEmail } = require('../config/email');
+const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
 const stripeService = require('../services/stripe');
+const capabilityParser = require('../services/capability-parser');
 const router = express.Router();
 
 // ── US States ─────────────────────────────────────────────────────────────────
@@ -250,8 +251,8 @@ router.post('/register', finalStepLimiter, async (req, res) => {
 
         // Send full-access welcome (new prime registrations are auto-approved; non-blocking)
         const welcomeHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${company_name}!</h2>
-            <p>Hi ${contact_name},</p>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${esc(company_name)}!</h2>
+            <p>Hi ${esc(contact_name)},</p>
             <p>Your prime contractor account has been created and approved. You have full access to search for workers and subcontractors right away.</p>
             <h3 style="color:#374151;">Recommended next steps:</h3>
             <ol>
@@ -274,13 +275,13 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         const adminHtml = `
             <h2>New Prime Contractor Signup (auto-approved)</h2>
             <table style="border-collapse:collapse;width:100%;">
-                <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${company_name}</td></tr>
-                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${contact_name}</td></tr>
-                <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${email}</td></tr>
-                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${phone}</td></tr>
-                <tr><td style="padding:8px;font-weight:700;">SAM UEI</td><td style="padding:8px;">${sam_uei}</td></tr>
-                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
-                <tr><td style="padding:8px;font-weight:700;">Tier Selected</td><td style="padding:8px;">${subscription_tier}</td></tr>
+                <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${esc(company_name)}</td></tr>
+                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${esc(contact_name)}</td></tr>
+                <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
+                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
+                <tr><td style="padding:8px;font-weight:700;">SAM UEI</td><td style="padding:8px;">${esc(sam_uei)}</td></tr>
+                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
+                <tr><td style="padding:8px;font-weight:700;">Tier Selected</td><td style="padding:8px;">${esc(subscription_tier)}</td></tr>
             </table>
             <p>This account was auto-approved and already has full platform access.</p>
             <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
@@ -674,11 +675,15 @@ router.get('/profile/edit', requireType('prime'), requireOwner, async (req, res)
 
         const prime = decoratePrime(pRows[0]);
         prime.naics_codes = safeJson(prime.naics_codes, []);
+        const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['prime', req.user.id]);
+        const completion = capabilityParser.evaluatePrimeCompletion(prime, documents.length > 0);
 
         res.render('prime/profile', {
             title: 'Edit Profile | EVOGOVCON Prime',
             flash: getFlash(req),
             prime,
+            capabilityDocument: documents[0] || null,
+            completion,
             states: US_STATES,
             stateNames: STATE_NAMES,
             tiers: SUBSCRIPTION_TIERS

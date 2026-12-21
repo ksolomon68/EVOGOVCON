@@ -6,8 +6,10 @@ const path = require('path');
 const multer = require('multer');
 const { getDb } = require('../database');
 const { requireType, signToken, setAuthCookie } = require('../middleware/auth');
-const { sendEmail } = require('../config/email');
+const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
+const capabilityParser = require('../services/capability-parser');
+const matching = require('../services/naics-matching');
 const router = express.Router();
 
 // ── Comprehensive Federal & State Labor NAICS Map ────────────────────────────
@@ -79,15 +81,8 @@ const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','
 const STATE_NAMES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia' };
 
 // ── Profile Completion Calculator ─────────────────────────────────────────────
-function calcWorkerPct(w) {
-    const fields = [
-        w.full_name, w.email, w.phone, w.trade_category,
-        (w.skills && (Array.isArray(w.skills) ? w.skills.length : JSON.parse(w.skills || '[]').length) > 0) ? true : null,
-        w.certifications, w.years_experience, w.sam_registered,
-        w.business_entity, w.city, w.state, w.zip, w.travel_willingness
-    ];
-    const filled = fields.filter(f => f !== null && f !== undefined && f !== '').length;
-    return Math.round(filled / 13 * 100);
+function calcWorkerPct(w, hasDoc = false) {
+    return capabilityParser.evaluateWorkerCompletion(w, hasDoc).pct;
 }
 
 // ── Multer Upload ─────────────────────────────────────────────────────────────
@@ -112,7 +107,7 @@ function flash(req, type, message) {
 }
 
 function getFlash(req) {
-    const f = req.session.flash || null;
+    const f = req.session.flash || req.res?.locals?.flash || null;
     delete req.session.flash;
     return f;
 }
@@ -292,7 +287,7 @@ router.post('/register', regLimiter, (req, res, next) => {
 
         // Send confirmation email (non-blocking)
         const confirmHtml = `
-            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${full_name}!</h2>
+            <h2 style="color:#1a56db;">Welcome to EVOGOVCON, ${esc(full_name)}!</h2>
             <p>Your labor profile has been created and is now visible to approved prime contractors on the platform.</p>
             <h3 style="color:#374151;">Here's what happens next:</h3>
             <ol>
@@ -318,11 +313,11 @@ router.post('/register', regLimiter, (req, res, next) => {
             html: `
                 <h2>New Labor Signup</h2>
                 <table style="border-collapse:collapse;width:100%;">
-                    <tr><td style="padding:8px;font-weight:700;">Name</td><td style="padding:8px;">${full_name}</td></tr>
-                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${email}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${phone}</td></tr>
-                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Trade</td><td style="padding:8px;">${trade_category}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${city}, ${state} ${zip}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Name</td><td style="padding:8px;">${esc(full_name)}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
+                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Trade</td><td style="padding:8px;">${esc(trade_category)}</td></tr>
+                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
                 </table>
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
@@ -428,24 +423,37 @@ router.get('/dashboard', requireType('worker'), async (req, res) => {
 });
 
 // ── GET /labor/profile ─────────────────────────────────────────────────────────
+async function renderLaborProfilePage(req, res, pageTitle) {
+    const db = getDb();
+    const [rows] = await db.execute('SELECT * FROM workers WHERE id = ?', [req.user.id]);
+    if (!rows.length) return res.redirect('/labor/dashboard');
+
+    const completion = await capabilityParser.refreshProfileCompletion(db, 'worker', req.user.id);
+    const worker = rows[0];
+    worker.profile_pct = completion.pct;
+    worker.skills = safeJson(worker.skills, []);
+    worker.certifications = safeJson(worker.certifications, []);
+
+    const [documents] = await db.execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['worker', req.user.id]);
+    const matchResult = await matching.opportunities(db, 'worker', req.user.id);
+    const [naicsDirectory] = await db.execute('SELECT code, description FROM naics_codes ORDER BY code');
+
+    return res.render('labor/profile', {
+        title: pageTitle,
+        flash: getFlash(req),
+        worker,
+        capabilityDocument: documents[0] || null,
+        completion,
+        matchResult,
+        naicsDirectory,
+        states: US_STATES,
+        stateNames: STATE_NAMES
+    });
+}
+
 router.get('/profile', requireType('worker'), async (req, res) => {
     try {
-        const db = getDb();
-        const [rows] = await db.execute('SELECT * FROM workers WHERE id = ?', [req.user.id]);
-        if (!rows.length) return res.redirect('/labor/dashboard');
-
-        const worker = rows[0];
-        worker.skills = safeJson(worker.skills, []);
-        worker.certifications = safeJson(worker.certifications, []);
-
-        res.render('labor/profile', {
-            title: 'My Profile | EVOGOVCON Labor',
-            flash: getFlash(req),
-            worker,
-            states: US_STATES,
-            stateNames: STATE_NAMES
-        });
-
+        await renderLaborProfilePage(req, res, 'My Profile | EVOGOVCON Labor');
     } catch (err) {
         console.error('EVOGOVCON [labor/profile GET]:', err);
         flash(req, 'error', 'Failed to load profile.');
@@ -494,9 +502,7 @@ router.post('/profile', requireType('worker'), async (req, res) => {
         }
 
         // Recalculate profile_pct
-        const [wRows] = await db.execute('SELECT * FROM workers WHERE id = ?', [userId]);
-        const pct = calcWorkerPct(wRows[0]);
-        await db.execute('UPDATE workers SET profile_pct = ? WHERE id = ?', [pct, userId]);
+        await capabilityParser.refreshProfileCompletion(db, 'worker', userId);
 
         flash(req, 'success', 'Profile updated successfully.');
         res.redirect('/labor/profile');
@@ -555,8 +561,8 @@ router.post('/checklist', requireType('worker'), async (req, res) => {
                 if (wRows.length) {
                     const { full_name, email } = wRows[0];
                     const milestoneHtml = `
-                        <h2 style="color:#1a56db;">You've hit ${milestone}% on the ${track} checklist!</h2>
-                        <p>Hi ${full_name},</p>
+                        <h2 style="color:#1a56db;">You've hit ${milestone}% on the ${esc(track)} checklist!</h2>
+                        <p>Hi ${esc(full_name)},</p>
                         <p>Congratulations — you've completed <strong>${milestone}%</strong> of the <strong>${track.charAt(0).toUpperCase() + track.slice(1)} Contracting</strong> readiness track on EVOGOVCON.</p>
                         ${milestone === 100 ? '<p><strong>You\'re fully ready in this track!</strong> Prime contractors who search for workers in your trade will see your completed readiness score.</p>' : '<p>Keep going — each completed item increases your visibility to prime contractors.</p>'}
                         <p><a href="${require('../agency.config').baseUrl}/labor/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">Continue Checklist</a></p>
@@ -638,17 +644,22 @@ router.post('/profile/section', requireType('worker'), uploadResume.single('resu
             await db.execute(`UPDATE workers SET ${setClauses} WHERE id = ?`, [...Object.values(updates), userId]);
         }
 
+        let populatedFields = [];
+        if (section === 'resume' && req.file && path.extname(req.file.originalname).toLowerCase() === '.pdf') {
+            const pop = await capabilityParser.populateProfileFromPdf(db, 'worker', userId, req.file.buffer).catch(() => ({ populatedFields: [] }));
+            populatedFields = pop.populatedFields || [];
+        }
+
         if (section === 'trade' && updates.trade_category) {
             await syncWorkerNaicsMatches(db, userId, updates.trade_category);
         }
 
-        const [wRows] = await db.execute('SELECT * FROM workers WHERE id = ?', [userId]);
-        const pct = calcWorkerPct(wRows[0]);
-        await db.execute('UPDATE workers SET profile_pct = ? WHERE id = ?', [pct, userId]);
+        const completion = await capabilityParser.refreshProfileCompletion(db, 'worker', userId);
+        const pct = completion.pct;
 
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
-        if (wantsJson) return res.json({ success: true, pct });
-        flash(req, 'success', 'Section saved.');
+        if (wantsJson) return res.json({ success: true, pct, populatedFields, missing: completion.missing });
+        flash(req, 'success', populatedFields.length ? `Section saved. Auto-populated: ${populatedFields.join(', ')}.` : 'Section saved.');
         res.redirect('/labor/profile/edit');
 
     } catch (err) {
@@ -666,19 +677,7 @@ router.get('/login', (req, res) => res.redirect('/login'));
 // ── GET /labor/profile/edit → alias for /labor/profile ────────────────────────
 router.get('/profile/edit', requireType('worker'), async (req, res) => {
     try {
-        const db = getDb();
-        const [rows] = await db.execute('SELECT * FROM workers WHERE id = ?', [req.user.id]);
-        if (!rows.length) return res.redirect('/labor/dashboard');
-        const worker = rows[0];
-        worker.skills = safeJson(worker.skills, []);
-        worker.certifications = safeJson(worker.certifications, []);
-        res.render('labor/profile', {
-            title: 'Edit Profile | EVOGOVCON Labor',
-            flash: getFlash(req),
-            worker,
-            states: US_STATES,
-            stateNames: STATE_NAMES
-        });
+        await renderLaborProfilePage(req, res, 'Edit Profile | EVOGOVCON Labor');
     } catch (err) {
         console.error('EVOGOVCON [labor/profile/edit]:', err);
         res.redirect('/labor/dashboard');
@@ -704,12 +703,16 @@ router.post('/profile/update', requireType('worker'), uploadResume.single('resum
             v.travel_willingness || 'local', v.experience_summary || null, userId
         ];
         await db.execute(`UPDATE workers SET full_name=?,phone=?,trade_category=?,skills=?,certifications=?,years_experience=?,sam_registered=?,business_entity=?,city=?,state=?,zip=?,travel_willingness=?,experience_summary=? WHERE id=?`, updates);
-        if (req.file) await db.execute('UPDATE workers SET resume_path=? WHERE id=?', [req.file.filename, userId]);
+        if (req.file) {
+            await db.execute('UPDATE workers SET resume_path=? WHERE id=?', [req.file.filename, userId]);
+            if (path.extname(req.file.originalname).toLowerCase() === '.pdf') {
+                await capabilityParser.populateProfileFromPdf(db, 'worker', userId, req.file.buffer).catch(() => {});
+            }
+        }
         if (v.trade_category) {
             await syncWorkerNaicsMatches(db, userId, v.trade_category);
         }
-        const [wRows] = await db.execute('SELECT * FROM workers WHERE id = ?', [userId]);
-        await db.execute('UPDATE workers SET profile_pct=? WHERE id=?', [calcWorkerPct(wRows[0]), userId]);
+        await capabilityParser.refreshProfileCompletion(db, 'worker', userId);
         flash(req, 'success', 'Profile updated successfully.');
         res.redirect('/labor/profile/edit');
     } catch (err) {

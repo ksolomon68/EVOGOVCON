@@ -63,6 +63,7 @@ app.use(session({
     cookie: {
         httpOnly: true,
         secure:   isLive,
+        sameSite: 'lax',
         maxAge:   24 * 60 * 60 * 1000,
     },
 }));
@@ -79,7 +80,10 @@ app.use(cors({
             'http://localhost:3000',
             'http://127.0.0.1:3000',
         ];
-        if (!origin || allowed.includes(origin) || origin.endsWith('.hostingersite.com')) {
+        // Only this site's own origins. Anyone can create a *.hostingersite.com
+        // site, so a wildcard would let other sites make signed-in requests here.
+        try { allowed.push(new URL(cfg.baseUrl).origin); } catch {}
+        if (!origin || allowed.includes(origin)) {
             cb(null, true);
         } else {
             cb(null, false); // Deny CORS headers but do not crash the request with a 500 Error
@@ -286,12 +290,19 @@ async function startServer() {
         });
 
         // Public home
-        app.get('/', (req, res) => {
+        app.get('/', async (req, res) => {
             if (req.user && !req.query.public) {
                 const dest = { worker: '/labor/dashboard', business: '/business/dashboard', prime: '/prime/dashboard', admin: '/admin/dashboard' };
                 if (dest[req.user.type]) return res.redirect(dest[req.user.type]);
             }
+            let board = null;
+            try {
+                board = await require('./services/live-board').snapshot(getDb());
+            } catch (error) {
+                console.error('Home board unavailable', error.code || error.message);
+            }
             res.render('index', {
+                board,
                 title:      'Government Contract Workforce Ecosystem',
                 activePage: 'home',
                 layout:     'layouts/default',

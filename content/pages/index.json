@@ -17,15 +17,15 @@
       "type": "hero",
       "fields": {
         "eyebrow": "FEDERAL & STATE CONTRACTING INFRASTRUCTURE • FREE FOR LABOR & BUSINESSES",
-        "title": "Institutional Workforce & Subcontractor Intelligence.",
+        "title": "Government Contract Work, Matched by NAICS Code.",
         "subtitle": "EVOGOVCON connects skilled trade workers, small businesses and prime contractors through six-digit NAICS codes. Labor and business members join free, upload a resume or capability statement, and are matched automatically to open opportunities that share their codes.",
         "primaryButton": {
-          "label": "Initialize Free Profile",
+          "label": "Create Your Free Profile",
           "href": "/register"
         },
         "secondaryButton": {
-          "label": "Explore Ecosystem Architecture",
-          "href": "#pathways"
+          "label": "See How Matching Works",
+          "href": "#how-it-works"
         },
         "backgroundImage": "",
         "backgroundImageAlt": ""
@@ -64,7 +64,7 @@
             "body": "Search subcontractors by self-reported certification (DBE, MBE, WBE, HUB, SDVOSB) and NAICS code, post RFQs, and see which members match each posting automatically.",
             "image": "https://images.unsplash.com/photo-1643308012242-704341800ef3?w=640&q=80&fm=jpg&fit=crop&crop=entropy",
             "imageAlt": "Prime contractor executive team",
-            "buttonLabel": "Enter Prime Console →",
+            "buttonLabel": "Enter Prime Portal →",
             "buttonHref": "/prime",
             "external": false
           }
@@ -83,15 +83,15 @@
             "detail": "Register your primary trade, equipment capabilities, service radius, and active licenses in under five minutes."
           },
           {
-            "label": "Automated NAICS Classification",
+            "label": "Automatic NAICS Matching",
             "detail": "Your trade, or the NAICS codes you choose, are compared automatically with every open posting on EVOGOVCON."
           },
           {
-            "label": "Execute Readiness Protocol",
+            "label": "Get Contract-Ready",
             "detail": "Follow guided tracks for SAM.gov UEI issuance, capability statement generation, and HUB / DBE / 8(a) / SDVOSB certification."
           },
           {
-            "label": "Receive Direct Solicitations",
+            "label": "Respond to Your Matches",
             "detail": "Respond to RFQs from prime contractors and apply directly to the subcontracting and labor opportunities matched to your codes."
           }
         ]
@@ -125,7 +125,7 @@
       "id": "benefits",
       "type": "card-grid",
       "fields": {
-        "heading": "Engineered for Public Sector Compliance.",
+        "heading": "Built for Public-Sector Contracting.",
         "intro": "Tools to help you move from independent contractor to registered government vendor, in one place.",
         "cards": [
           {
@@ -189,7 +189,7 @@
           {
             "heading": "New to EVOGOVCON?",
             "text": "Create your free Worker, Business, or Prime profile in minutes.",
-            "buttonLabel": "Initialize Free Account",
+            "buttonLabel": "Create Free Account",
             "buttonHref": "/register"
           },
           {

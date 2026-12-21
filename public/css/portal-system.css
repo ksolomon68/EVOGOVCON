@@ -1,0 +1,214 @@
+/* ==========================================================================
+   EVOGOVCON shared system — loaded last on the public site and the portal.
+   One accent for actions, square-ish action corners, pills only for tags and
+   filters, two typefaces (Plus Jakarta Sans for headings, Inter for text).
+   ========================================================================== */
+:root {
+    --evo-ink: #0F172A;          /* headings, sidebar */
+    --evo-ink-2: #1E293B;
+    --evo-text: #334155;         /* body text on light surfaces */
+    --evo-muted: #64748B;
+    --evo-line: #E2E8F0;
+    --evo-canvas: #F8FAFC;
+    --evo-surface: #FFFFFF;
+    --evo-accent: #0E7490;       /* actions only: buttons, links, active nav */
+    --evo-accent-hover: #155E75;
+    --evo-accent-soft: #ECFEFF;
+    --evo-accent-on-dark: #22D3EE;
+    --evo-warn: #B45309;
+    --evo-warn-soft: #FFFBEB;
+    --evo-ok: #047857;
+    --evo-radius-action: 4px;    /* buttons, inputs */
+    --evo-radius-card: 8px;      /* panels and cards */
+    --evo-radius-pill: 999px;    /* tags, chips, filters only */
+    --evo-font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --evo-font-text: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ── Buttons: one shape everywhere ─────────────────────────────────────── */
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-outline,
+.btn-amber,
+.btn-secondary-outline,
+.btn-sm,
+button[type="submit"] {
+    border-radius: var(--evo-radius-action) !important;
+}
+
+body.dashboard-v2 .btn-primary {
+    background: var(--evo-accent) !important;
+    border-color: var(--evo-accent) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+body.dashboard-v2 .btn-primary:hover,
+body.dashboard-v2 .btn-primary:focus-visible {
+    background: var(--evo-accent-hover) !important;
+    border-color: var(--evo-accent-hover) !important;
+}
+body.dashboard-v2 .btn-secondary,
+body.dashboard-v2 .btn-outline {
+    background: var(--evo-surface) !important;
+    border: 1px solid #CBD5E1 !important;
+    color: var(--evo-ink) !important;
+    box-shadow: none !important;
+}
+body.dashboard-v2 .btn-secondary:hover,
+body.dashboard-v2 .btn-outline:hover {
+    border-color: var(--evo-accent) !important;
+    color: var(--evo-accent) !important;
+}
+
+/* Inline icons inside buttons and links */
+.evo-icon { flex: 0 0 auto; display: inline-block; vertical-align: -0.2em; }
+.btn .evo-icon { margin-right: 0.15rem; }
+
+/* ── Portal sidebar ────────────────────────────────────────────────────── */
+.sidebar .sidebar-nav-section-title {
+    font-family: var(--evo-font-text) !important;
+    color: #F8FAFC !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    padding: 0 0.75rem 0.5rem !important;
+}
+.sidebar .sidebar-nav-group-title {
+    font-family: var(--evo-font-text);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748B;
+    padding: 1rem 0.85rem 0.35rem;
+}
+.sidebar .nav-item {
+    border-radius: var(--evo-radius-action) !important;
+    padding: 0.5rem 0.75rem !important;
+    min-height: 36px !important;
+    margin-bottom: 1px !important;
+    border: 0 !important;
+    border-left: 2px solid transparent !important;
+}
+.sidebar .nav-item:hover {
+    transform: none !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #FFFFFF !important;
+}
+.sidebar .nav-item.active {
+    background: rgba(34, 211, 238, 0.08) !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    border-left: 2px solid var(--evo-accent-on-dark) !important;
+    box-shadow: none !important;
+}
+.sidebar .nav-item-icon {
+    width: 20px !important;
+    height: 20px !important;
+    color: #64748B;
+}
+.sidebar .nav-item:hover .nav-item-icon { color: #CBD5E1; }
+.sidebar .nav-item.active .nav-item-icon { color: var(--evo-accent-on-dark); }
+.sidebar .sidebar-footer-link { border-radius: var(--evo-radius-action) !important; }
+.sidebar .sidebar-footer-link-icon { display: inline-flex; color: #64748B; }
+
+/* ── Portal top bar ────────────────────────────────────────────────────── */
+.header-top .messages-shortcut-btn,
+.header-top .sign-out-btn {
+    border-radius: var(--evo-radius-action) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+}
+.header-top .notification-bell { display: inline-flex; align-items: center; justify-content: center; color: var(--evo-ink-2); }
+
+/* ── Portal surfaces ───────────────────────────────────────────────────── */
+body.dashboard-v2 .recommendations-list,
+body.dashboard-v2 .dash-panel {
+    border-radius: var(--evo-radius-card) !important;
+}
+
+/* ── Business dashboard: today panel ───────────────────────────────────── */
+.evo-today {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+.evo-panel {
+    background: var(--evo-surface);
+    border: 1px solid var(--evo-line);
+    border-radius: var(--evo-radius-card);
+    padding: 1.25rem 1.5rem;
+}
+.evo-panel h2 {
+    font-family: var(--evo-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--evo-ink);
+    margin: 0 0 0.85rem;
+}
+.evo-greeting { margin: 0 0 1.25rem; }
+.evo-greeting h1 {
+    font-family: var(--evo-font-display);
+    font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+    font-weight: 800;
+    color: var(--evo-ink) !important;
+    margin: 0 0 0.25rem;
+    text-wrap: balance;
+}
+.evo-greeting p { margin: 0; color: var(--evo-muted); }
+.evo-todo { list-style: none; margin: 0; padding: 0; }
+.evo-todo li {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--evo-line);
+}
+.evo-todo li:first-child { border-top: 0; padding-top: 0.2rem; }
+.evo-todo-mark {
+    width: 28px; height: 28px; flex: 0 0 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--evo-radius-action);
+    background: var(--evo-accent-soft); color: var(--evo-accent);
+}
+.evo-todo-mark.is-warn { background: var(--evo-warn-soft); color: var(--evo-warn); }
+.evo-todo-text { flex: 1; min-width: 0; color: var(--evo-text); font-size: 0.92rem; line-height: 1.45; }
+.evo-todo-text strong { color: var(--evo-ink); }
+.evo-todo-empty { color: var(--evo-muted); margin: 0; }
+.evo-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.evo-stats li {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 0.6rem 0; border-top: 1px solid var(--evo-line);
+}
+.evo-stats li:first-child { border-top: 0; padding-top: 0; }
+.evo-stats a { color: var(--evo-text); text-decoration: none; font-size: 0.9rem; }
+.evo-stats a:hover { color: var(--evo-accent); text-decoration: underline; }
+.evo-stats b { font-family: var(--evo-font-display); font-size: 1.15rem; color: var(--evo-ink); font-variant-numeric: tabular-nums; }
+.evo-meter { height: 6px; background: var(--evo-line); border-radius: var(--evo-radius-pill); overflow: hidden; margin: 0.35rem 0 0.2rem; }
+.evo-meter span { display: block; height: 100%; background: var(--evo-accent); }
+.evo-shortcuts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+
+@media (max-width: 900px) {
+    .evo-today { grid-template-columns: 1fr; }
+}
+
+/* ── Readiness checklist tabs and progress ─────────────────────────────── */
+body.dashboard-v2 .checklist-tabs {
+    display: flex; gap: 0.25rem; border-bottom: 1px solid var(--evo-line); margin: 0 0 1rem;
+}
+body.dashboard-v2 .checklist-tabs .tab-btn {
+    appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;
+    padding: 0.55rem 0.85rem; margin-bottom: -1px; cursor: pointer;
+    font: 600 0.88rem var(--evo-font-text); color: var(--evo-muted);
+}
+body.dashboard-v2 .checklist-tabs .tab-btn:hover { color: var(--evo-ink); }
+body.dashboard-v2 .checklist-tabs .tab-btn.active { color: var(--evo-accent); border-bottom-color: var(--evo-accent); }
+body.dashboard-v2 .checklist-tabs .tab-btn:focus-visible { outline: 2px solid var(--evo-accent); outline-offset: 2px; }
+body.dashboard-v2 .progress-bar-wrap {
+    height: 6px; background: var(--evo-line) !important; border-radius: var(--evo-radius-pill); overflow: hidden;
+}
+body.dashboard-v2 .progress-bar-wrap .progress-bar { height: 100%; background: var(--evo-accent) !important; }
+body.dashboard-v2 .progress-label { font-size: 0.85rem; color: var(--evo-muted); margin: 0.4rem 0 0.75rem; }

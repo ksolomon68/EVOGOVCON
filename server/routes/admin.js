@@ -4,7 +4,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
 const { requireAdmin } = require('../middleware/auth');
-const { sendEmail } = require('../config/email');
+const { sendEmail, esc } = require('../config/email');
 const analytics = require('../services/analytics');
 const router = express.Router();
 
@@ -176,8 +176,8 @@ router.post('/primes/:id/approve', requireAdmin, async (req, res) => {
             const p = rows[0];
             const approvalHtml = `
                 <h2 style="color:#1a56db;">Your EVOGOVCON Account is Approved!</h2>
-                <p>Hi ${p.contact_name},</p>
-                <p>Great news — your <strong>${p.company_name}</strong> prime contractor account on EVOGOVCON has been approved. You now have full access to search for workers and subcontractors.</p>
+                <p>Hi ${esc(p.contact_name)},</p>
+                <p>Great news — your <strong>${esc(p.company_name)}</strong> prime contractor account on EVOGOVCON has been approved. You now have full access to search for workers and subcontractors.</p>
                 <h3 style="color:#374151;">Getting started:</h3>
                 <ul>
                     <li>Search the <a href="${require('../agency.config').baseUrl}/prime/search/workers" style="color:#1a56db;">Worker Directory</a> by trade, location, and certifications</li>
@@ -217,9 +217,9 @@ router.post('/primes/:id/deny', requireAdmin, async (req, res) => {
             const p = rows[0];
             const denyHtml = `
                 <h2 style="color:#dc2626;">EVOGOVCON Application Update</h2>
-                <p>Hi ${p.contact_name},</p>
-                <p>After reviewing your application, we are unable to approve your <strong>${p.company_name}</strong> account on EVOGOVCON at this time.</p>
-                ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+                <p>Hi ${esc(p.contact_name)},</p>
+                <p>After reviewing your application, we are unable to approve your <strong>${esc(p.company_name)}</strong> account on EVOGOVCON at this time.</p>
+                ${reason ? `<p><strong>Reason:</strong> ${esc(reason)}</p>` : ''}
                 <p>If you believe this is an error or would like to reapply with updated information, please contact us at <a href="mailto:${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}" style="color:#1a56db;">${process.env.ADMIN_EMAIL || 'admin@evoconnect.evobrand.net'}</a>.</p>
             `;
             sendEmail({
@@ -650,7 +650,7 @@ router.post('/approve/:id', requireAdmin, async (req, res, next) => {
         const [rows] = await db.execute('SELECT * FROM primes WHERE id = ?', [primeId]);
         if (rows.length) {
             const p = rows[0];
-            const approvalHtml = `<h2 style="color:#1a56db;">Your EVOGOVCON Account is Approved!</h2><p>Hi ${p.contact_name},</p><p>Your <strong>${p.company_name}</strong> prime contractor account has been approved. <a href="${require('../agency.config').baseUrl}/prime/dashboard" style="color:#1a56db;">Log in now</a> to start searching.</p>`;
+            const approvalHtml = `<h2 style="color:#1a56db;">Your EVOGOVCON Account is Approved!</h2><p>Hi ${esc(p.contact_name)},</p><p>Your <strong>${esc(p.company_name)}</strong> prime contractor account has been approved. <a href="${require('../agency.config').baseUrl}/prime/dashboard" style="color:#1a56db;">Log in now</a> to start searching.</p>`;
             sendEmail({ to: p.email, subject: 'EVOGOVCON: Your prime contractor account is approved', html: approvalHtml, text: `Your EVOGOVCON account for ${p.company_name} is approved.` }).catch(() => {});
         }
         flash(req, 'success', 'Prime contractor approved.');
@@ -671,7 +671,7 @@ router.post('/deny/:id', requireAdmin, async (req, res) => {
         const [rows] = await db.execute('SELECT * FROM primes WHERE id = ?', [primeId]);
         if (rows.length) {
             const p = rows[0];
-            const denyHtml = `<h2 style="color:#dc2626;">EVOGOVCON Application Update</h2><p>Hi ${p.contact_name},</p><p>We are unable to approve your <strong>${p.company_name}</strong> account at this time.${reason ? `<br><strong>Reason:</strong> ${reason}` : ''}</p>`;
+            const denyHtml = `<h2 style="color:#dc2626;">EVOGOVCON Application Update</h2><p>Hi ${esc(p.contact_name)},</p><p>We are unable to approve your <strong>${esc(p.company_name)}</strong> account at this time.${reason ? `<br><strong>Reason:</strong> ${esc(reason)}` : ''}</p>`;
             sendEmail({ to: p.email, subject: 'EVOGOVCON: Application Status Update', html: denyHtml, text: `Your EVOGOVCON application for ${p.company_name} was not approved.${reason ? ` Reason: ${reason}` : ''}` }).catch(() => {});
         }
         await db.execute('UPDATE primes SET active = -1 WHERE id = ?', [primeId]);

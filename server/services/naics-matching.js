@@ -78,4 +78,4 @@ async function partnerSummaries(db, postings, limit = 3) {
     }
     return summaries;
 }
-module.exports = { codes, score, opportunities, partners, partnerSummaries };
+module.exports = { memberCodes, codes, score, opportunities, partners, partnerSummaries };
