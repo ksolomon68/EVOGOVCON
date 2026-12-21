@@ -233,6 +233,8 @@
                 break;
             case 'text':
             default:
+                // Keep server-rendered markup (line breaks, accent spans) when the text already matches.
+                if (el.textContent.replace(/\s+/g, ' ').trim() === str.replace(/\s+/g, ' ').trim()) break;
                 el.textContent = str;
                 break;
         }

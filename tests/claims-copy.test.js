@@ -35,3 +35,15 @@ test('saved CMS copy is rewritten without touching unrelated text', () => {
     assert.equal(out.hero.other, 'Keep me');
     assert.deepEqual(out.list, ['Enterprise — $99/month']);
 });
+
+test('saved homepage hero keeps the new title instead of the old CMS default', () => {
+    const plain = require('../server/services/plain-copy-migration');
+    const saved = { sections: [{ id: 'hero', fields: { title: 'Institutional Workforce & Subcontractor Intelligence.', subtitle: 'An admin edit',
+        secondaryButton: { label: 'Explore Ecosystem Architecture', href: '#pathways' } } }] };
+    const changes = plain.rewrite(saved, plain.REPLACEMENTS['pages/index.json']);
+    const hero = saved.sections[0].fields;
+    assert.equal(hero.title, 'Government Contract Work, Matched by NAICS Code.');
+    assert.equal(hero.subtitle, 'An admin edit');
+    assert.deepEqual(hero.secondaryButton, { label: 'See How Matching Works', href: '#how-it-works' });
+    assert.equal(changes.length, 3);
+});
