@@ -82,6 +82,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             (!closing || item.closing) && (!mine || item.codes.some(code=>myCodes.has(code))));
         if (closing) results.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date)));
         res.render('shared/opportunities-search', {
+            activePage: req.path === '/opportunities' ? 'opportunities' : undefined,
             contracts,
             selected: String(req.query.view || ''),
             needsCodes: mine && !myCodes.size,
@@ -212,7 +213,10 @@ async function submitApplication(req, res, roleType, basePath) {
             const [message] = await connection.execute("INSERT INTO messages (sender_type,sender_id,sender_business_name,receiver_type,receiver_id,receiver_business_name,opportunity_id,message_type,subject,body) VALUES (?,?,?,?,?,?,?,'application',?,?)", [roleType, req.user.id, actor.name, owner.type, owner.id, owner.name, oppId, `New Application: ${listing.title}`, `${actor.name} applied for ${listing.title}.\n\n${body}`]);
             await connection.execute('INSERT INTO notifications (user_type,user_id,message_id) VALUES (?,?,?)', [owner.type, owner.id, message.insertId]);
         }
-        await connection.commit(); flash(req, 'success', 'Application submitted.'); res.redirect(`${basePath}/applications`);
+        await connection.commit();
+        flash(req, 'success', 'Application submitted.');
+        const redirectDest = payload.redirect_to ? safeReturnPath(payload.redirect_to, basePath) : `${basePath}/applications`;
+        res.redirect(redirectDest);
     } catch (err) { if (connection) await connection.rollback().catch(() => { }); console.error('Application submission:', err.code || err.message); res.status(500).send('Unable to submit your application. Please try again.'); }
     finally { if (connection) connection.release(); }
 }

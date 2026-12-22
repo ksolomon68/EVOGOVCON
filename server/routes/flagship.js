@@ -21,6 +21,8 @@ const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 const notFound = res => res.status(404).send('This item is unavailable.');
 function flash(req, message) { req.session.flash = { type: 'success', message }; }
 router.use((req, res, next) => {
+    // Skip session mutation on stateless JSON/health/feed endpoints so anonymous API reads don't write to http_sessions.
+    if (/^\/(?:api\/health|api\/cms\/(?:global|pages)|sitemap\.xml|robots\.txt|manifest\.json)(?:\/|$)/.test(req.path)) return next();
     if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
     res.locals.csrfToken = req.session.csrfToken;
     next();
@@ -137,8 +139,11 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
     }
 
     let autoFillNote = '';
+    const isScannedPdf = canAutoPopulate && popSummary.extracted && popSummary.extracted.hasText === false;
     if (popSummary.populatedFields && popSummary.populatedFields.length) {
         autoFillNote = ` Auto-populated to your profile: ${popSummary.populatedFields.join(', ')}.`;
+    } else if (isScannedPdf) {
+        autoFillNote = ' No selectable text was detected in this PDF (scanned image) — please confirm your profile details and NAICS codes manually below.';
     }
     const pctNote = popSummary.completion ? ` Profile is ${popSummary.completion.pct}% complete.` : '';
 
@@ -197,10 +202,38 @@ router.get('/directory/:type(worker|business|prime)/:id', requireAuth, wrap(asyn
     const [rows] = await getDb().execute(`SELECT * FROM ${tables[req.params.type]} WHERE id = ?`, [req.params.id]);
     const account=rows[0];
     if(!account || (req.params.type === 'prime' ? !account.active : account.status !== 'active')) return notFound(res);
-    const [documents] = await getDb().execute('SELECT id FROM capability_documents WHERE owner_type = ? AND owner_id = ?', [req.params.type,account.id]);
+    const [documents] = await getDb().execute('SELECT id, original_name FROM capability_documents WHERE owner_type = ? AND owner_id = ?', [req.params.type,account.id]);
     await record(req,req.params.type,account.id,'profile',`${req.params.type}:${account.id}`,'view');
+    const isSelf = req.user.type === req.params.type && Number(req.user.id) === Number(account.id);
+    const canConnect = !isSelf && policy.canConnect(req.user.type, req.params.type);
+    const connectionRel = canConnect
+        ? await require('../services/role-connections').relationship(getDb(), { type: req.user.type, id: req.user.id }, { type: req.params.type, id: account.id })
+        : null;
+    const viewerPortal = policy.portals[req.user.type] || '';
     res.set('Cache-Control','private, no-store');
-    res.render('shared/directory-profile',{title:'Profile | EVOGOVCON', profile:{id:account.id,type:req.params.type,name:account.company_name || account.full_name, city:account.city,state:account.state,description:account.service_description || account.experience_summary || account.contract_vehicles,naics:account.naics_codes,certifications:account.certifications}, document:documents[0]});
+    res.render('shared/directory-profile',{
+        title:'Profile | EVOGOVCON',
+        profile:{
+            id:account.id,
+            type:req.params.type,
+            name:account.company_name || account.full_name,
+            city:account.city,
+            state:account.state,
+            description:account.service_description || account.experience_summary || account.contract_vehicles,
+            naics:account.naics_codes,
+            certifications:account.certifications,
+            sam_registered:account.sam_registered || (req.params.type === 'prime' && account.sam_uei ? 'yes' : null),
+            sam_uei:account.sam_uei || null,
+            service_radius:account.service_radius || account.travel_willingness || null,
+            business_type:account.business_type || null,
+            trade_category:account.trade_category || null
+        },
+        document:documents[0],
+        isSelf,
+        canConnect,
+        connectionRel,
+        viewerPortal
+    });
 }));
 router.get(['/opportunities/:id','/jobs/:id'], requireAuth, wrap(async (req,res) => {
     const opp=await opportunity(req);if(!opp || (!open(opp) && !managed(req,opp))) return notFound(res);
@@ -209,10 +242,30 @@ router.get(['/opportunities/:id','/jobs/:id'], requireAuth, wrap(async (req,res)
     const publisherProfile=publishers[0]?{...publishers[0],type:opp.posted_by_type}:null;
     const [attachments]=await getDb().execute('SELECT id,original_name,size_bytes FROM opportunity_attachments WHERE opportunity_id=?',[opp.id]);
     const allianceTeamingUrl=await require('../services/evoalliance-feed').allianceTeamingUrl(getDb(),opp.id);
-    // Workers and businesses can bookmark the listings they are eligible for.
-    const canSave=['worker','business'].includes(req.user.type) && open(opp) && policy.canSave(req.user.type,opp);
+    // Workers and businesses can bookmark and apply directly to listings they are eligible for.
+    const isApplicantRole=['worker','business'].includes(req.user.type);
+    const canSave=isApplicantRole && open(opp) && policy.canSave(req.user.type,opp);
+    const canApply=isApplicantRole && open(opp) && policy.canApply(req.user.type,opp);
     const [savedRows]=canSave ? await getDb().execute('SELECT 1 FROM saved_opportunities WHERE user_type=? AND user_id=? AND opportunity_id=? LIMIT 1',[req.user.type,req.user.id,opp.id]) : [[]];
-    res.render('shared/opportunity-detail',{title:opp.title,opp,attachments,publisherProfile,allianceTeamingUrl,canSave,isSaved:savedRows.length>0,returnPath:req.originalUrl,basePath:req.user.type === 'business' ? '/business' : '/labor'});
+    const [appRows]=isApplicantRole ? await getDb().execute("SELECT id,status,applied_date FROM applications WHERE opportunity_id=? AND applicant_type=? AND applicant_id=? AND status <> 'withdrawn' LIMIT 1",[opp.id,req.user.type,req.user.id]) : [[]];
+    const [capDocs]=canApply ? await getDb().execute('SELECT id,original_name FROM capability_documents WHERE owner_type=? AND owner_id=? LIMIT 1',[req.user.type,req.user.id]) : [[]];
+    const flashMsg=req.session.flash || res.locals.flash || null;
+    delete req.session.flash;
+    res.render('shared/opportunity-detail',{
+        title:opp.title,
+        opp,
+        attachments,
+        publisherProfile,
+        allianceTeamingUrl,
+        canSave,
+        canApply,
+        isSaved:savedRows.length>0,
+        existingApplication:appRows[0] || null,
+        capabilityDocument:capDocs[0] || null,
+        flash:flashMsg,
+        returnPath:req.originalUrl,
+        basePath:req.user.type === 'business' ? '/business' : '/labor'
+    });
 }));
 
 // One validated editor serves both admin and prime owners.
@@ -239,6 +292,7 @@ async function saveOpportunity(req,res) {
     else await db.execute(`INSERT INTO opportunities (id, ${keys.join(',')}, category_name, description, posted_by, posted_by_type, posted_by_name, created_by_seat_id) VALUES (${Array(keys.length+7).fill('?').join(',')})`,[id,...Object.values(data),data.category,data.scope_summary,req.user.id,req.user.type,req.account.company_name || req.account.name || 'EVOGOVCON Admin',req.user.seat || null]);
     if(existing) await lifecycle.statusChanged(db,existing,data.status,req.user);
     if(data.status === 'pending' && existing?.status !== 'pending')await lifecycle.submittedForReview(db,{id,title:data.title},req.user);
+    require('../services/live-board').invalidate();
     flash(req, req.user.type==='prime' ? (existing?'RFQ updated.':'RFQ created.') : (existing?'Opportunity updated.':'Opportunity created.'));res.redirect(`/${req.params.portal}/opportunities`);
 }
 router.post(['/:portal(prime|admin)/post-opportunity','/:portal(prime)/post-rfq'], ...portalAuth, publisher, csrf, wrap(saveOpportunity));
@@ -256,6 +310,7 @@ router.post('/:portal(prime|admin)/opportunities/:id/:action(status|delete)', ..
     }
     await lifecycle.statusChanged(getDb(),opp,req.params.action === 'delete' ? 'archived' : req.body.status,req.user);
     if(req.body.status==='pending' && opp.status!=='pending')await lifecycle.submittedForReview(getDb(),opp,req.user);
+    require('../services/live-board').invalidate();
     flash(req,'Opportunity updated.');res.redirect(`/${req.params.portal}/opportunities`);
 }));
 

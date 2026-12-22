@@ -17,19 +17,47 @@ function listing(row, now = Date.now()) {
     };
 }
 
+const SNAPSHOT_TTL_MS = 60 * 1000;
+let snapshotCache = new WeakMap();
+
+function invalidate() {
+    snapshotCache = new WeakMap();
+}
+
 async function snapshot(db) {
+    if (db && typeof db === 'object') {
+        const cached = snapshotCache.get(db);
+        if (cached && cached.expiresAt > Date.now()) return cached.value;
+    }
     const [rows] = await db.execute(`SELECT id,title,source,certifications,posted_by_name,naics_codes,due_date,due_time
         FROM opportunities WHERE listing_type='opportunity' AND ${openSql}
         ORDER BY due_date, due_time, id`);
     const now = Date.now();
-    const items = rows.map(row=>listing(row,now));
-    const upcoming = items.filter(item=>item.remaining && item.remaining !== 'Closed');
-    return {
-        total: items.length,
-        distinct: new Set(items.flatMap(item=>item.codes)).size,
-        closing: items.filter(item=>item.closing).length,
-        next: upcoming.slice(0,3),
-        rotation: upcoming.slice(3,12)
+    const distinctCodes = new Set();
+    let closingCount = 0;
+    const upcomingRows = [];
+    for (const row of rows) {
+        for (const c of codes(row.naics_codes)) distinctCodes.add(c);
+        const date = String(row.due_date || '').slice(0, 10);
+        const time = String(row.due_time || '').slice(0, 5);
+        const deadline = Date.parse(date + 'T' + (time || '23:59') + ':59.999Z');
+        const dated = !!date && Number.isFinite(deadline);
+        if (!dated || deadline < now) continue;
+        if (deadline <= now + 7 * day) closingCount++;
+        if (upcomingRows.length < 12) upcomingRows.push(row);
+    }
+    // Only format Intl locale dates on the 12 displayed items instead of every row.
+    const upcoming = upcomingRows.map(row => listing(row, now));
+    const value = {
+        total: rows.length,
+        distinct: distinctCodes.size,
+        closing: closingCount,
+        next: upcoming.slice(0, 3),
+        rotation: upcoming.slice(3, 12)
     };
+    if (db && typeof db === 'object') {
+        snapshotCache.set(db, { value, expiresAt: Date.now() + SNAPSHOT_TTL_MS });
+    }
+    return value;
 }
-module.exports = { listing, snapshot };
+module.exports = { listing, snapshot, invalidate };

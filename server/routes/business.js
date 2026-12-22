@@ -1,14 +1,36 @@
 'use strict';
 
 const express = require('express');
+const crypto = require('crypto');
+const path = require('path');
+const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../database');
 const { requireType, signToken, setAuthCookie } = require('../middleware/auth');
 const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
 const capabilityParser = require('../services/capability-parser');
+const capabilityPdf = require('../services/capability-pdf');
+const fileStorage = require('../services/file-storage');
 const matching = require('../services/naics-matching');
 const router = express.Router();
+
+const quickStartUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 5 }
+});
+
+let cachedNaicsDir = { rows: null, expiresAt: 0 };
+async function getNaicsDirectory() {
+    if (cachedNaicsDir.rows && cachedNaicsDir.expiresAt > Date.now()) return cachedNaicsDir.rows;
+    try {
+        const [rows] = await getDb().execute('SELECT code, description FROM naics_codes ORDER BY code');
+        cachedNaicsDir = { rows, expiresAt: Date.now() + 5 * 60 * 1000 };
+        return rows;
+    } catch {
+        return [];
+    }
+}
 
 // ── US States ─────────────────────────────────────────────────────────────────
 const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
@@ -55,10 +77,15 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /business/register ─────────────────────────────────────────────────────
-function renderBusinessReg(res, step, errors, values, flash = null) {
+async function renderBusinessReg(req, res, step, errors, values, flashMsg = null) {
+    if (req.session && !req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+    const naicsDirectory = step === 2 ? await getNaicsDirectory() : [];
     return res.render('business/register', {
         title: 'Register Your Business | EVOGOVCON',
-        flash,
+        flash: flashMsg,
+        csrfToken: req.session?.csrfToken || res.locals.csrfToken || '',
+        stagedPdf: req.session?.businessRegPdf || null,
+        naicsDirectory,
         states: US_STATES,
         stateNames: STATE_NAMES,
         step,
@@ -67,9 +94,121 @@ function renderBusinessReg(res, step, errors, values, flash = null) {
     });
 }
 
-router.get('/register', (req, res) => {
+router.get('/register', async (req, res) => {
     const step = [1, 2, 3].includes(parseInt(req.query.step)) ? parseInt(req.query.step) : 1;
-    renderBusinessReg(res, step, [], req.session.businessReg || {}, getFlash(req));
+    await renderBusinessReg(req, res, step, [], req.session.businessReg || {}, getFlash(req));
+});
+
+// ── POST /business/register/quick-start ───────────────────────────────────────
+// Parses an uploaded Capability Statement PDF before manual form entry, pre-fills
+// all 3 wizard steps in session, and stages the PDF to attach on final submit.
+router.post('/register/quick-start', regLimiter, (req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).send('Invalid upload origin.');
+    quickStartUpload.single('statement')(req, res, err => {
+        if (err) {
+            flash(req, 'error', err.code === 'LIMIT_FILE_SIZE' ? 'PDF must be 10 MB or smaller.' : 'Upload one PDF, 10 MB or smaller.');
+            return res.redirect('/business/register?step=1');
+        }
+        next();
+    });
+}, async (req, res) => {
+    try {
+        if (!req.session?.csrfToken || req.body?._csrf !== req.session.csrfToken) {
+            return res.status(403).send('Please refresh the page and try again.');
+        }
+        const file = req.file;
+        if (!file || file.mimetype !== 'application/pdf' || !file.buffer.subarray(0, 5).equals(Buffer.from('%PDF-')) || !file.buffer.subarray(-2048).includes(Buffer.from('%%EOF'))) {
+            flash(req, 'error', 'Upload a valid PDF document, 10 MB or smaller.');
+            return res.redirect('/business/register?step=1');
+        }
+
+        const db = getDb();
+        const id = crypto.randomUUID();
+        const storage = `${id}.pdf`;
+        await fileStorage.put('capabilities', storage, file.buffer);
+        if (req.session.businessRegPdf?.storage_name) {
+            await fileStorage.remove('capabilities', req.session.businessRegPdf.storage_name).catch(() => {});
+        }
+        req.session.businessRegPdf = {
+            id,
+            storage_name: storage,
+            original_name: path.basename(file.originalname || 'capability-statement.pdf').slice(0, 255),
+            size_bytes: file.size
+        };
+
+        const text = capabilityParser.extractPdfText(file.buffer);
+        const knownNaics = await capabilityParser.loadKnownNaics(db);
+        const extracted = capabilityParser.parseCapabilityStatement(text, { knownNaics });
+        const saved = req.session.businessReg || {};
+
+        if (!extracted.hasText) {
+            flash(req, 'warning', 'Capability Statement PDF staged for your profile, but no selectable text was detected (scanned image) — please enter your details below.');
+            return res.redirect('/business/register?step=1');
+        }
+
+        const prefilled = [];
+        const pick = (key, incoming, label) => {
+            if (incoming && (!saved[key] || String(saved[key]).trim() === '' || String(saved[key]) === '0')) {
+                saved[key] = incoming;
+                if (label) prefilled.push(label);
+            }
+        };
+
+        pick('company_name', extracted.company_name, 'Company name');
+        pick('contact_name', extracted.contact_name, 'Primary contact');
+        pick('email', extracted.email && validateEmail(extracted.email) ? extracted.email : null, 'Email');
+        pick('phone', extracted.phone, 'Phone');
+        pick('entity_type', extracted.business_type, 'Entity type');
+        if (extracted.years_experience) pick('years_in_business', String(extracted.years_experience), 'Years in business');
+        pick('city', extracted.city, 'City');
+        pick('state', extracted.state && US_STATES.includes(extracted.state) ? extracted.state : null, 'State');
+        pick('zip', extracted.zip, 'ZIP');
+        pick('sam_uei', extracted.sam_uei, 'SAM.gov UEI');
+        pick('service_description', extracted.service_description, 'Core capabilities');
+        if (extracted.service_radius && !saved.service_radius) {
+            saved.service_radius = extracted.service_radius;
+            prefilled.push('Service radius');
+        }
+        if (extracted.sam_registered && !saved.sam_registered) {
+            saved.sam_registered = extracted.sam_registered;
+            prefilled.push('SAM.gov status');
+        }
+        if (extracted.business_certifications?.length) {
+            const mergedCerts = capabilityParser.cleanCertifications([...(saved.certifications || []), ...extracted.business_certifications]);
+            saved.certifications = mergedCerts;
+            prefilled.push(`Certifications (${mergedCerts.map(c => c.toUpperCase()).join(', ')})`);
+        }
+        if (extracted.naics_codes?.length) {
+            let curCodes = [];
+            try { curCodes = JSON.parse(saved.naics_codes_json || '[]'); } catch {}
+            const mergedNaics = matching.codes([...curCodes, ...extracted.naics_codes]);
+            saved.naics_codes_json = JSON.stringify(mergedNaics);
+            prefilled.push(`NAICS (${mergedNaics.join(', ')})`);
+        }
+
+        req.session.businessReg = saved;
+
+        const step1Complete = Boolean(
+            saved.company_name && saved.contact_name && saved.email && validateEmail(saved.email) &&
+            saved.phone && saved.city && saved.state && US_STATES.includes(saved.state) && saved.zip
+        );
+        const summary = prefilled.length ? ` Pre-filled: ${prefilled.join(', ')}.` : '';
+        if (step1Complete && saved.service_description) {
+            flash(req, 'success', `Capability Statement parsed!${summary} Choose a password below to launch your profile.`);
+            return res.redirect('/business/register?step=3');
+        }
+        if (step1Complete) {
+            flash(req, 'success', `Capability Statement parsed!${summary} Confirm your certifications and NAICS codes below.`);
+            return res.redirect('/business/register?step=2');
+        }
+        flash(req, 'success', `Capability Statement parsed!${summary} Complete any remaining required fields below.`);
+        return res.redirect('/business/register?step=1');
+    } catch (err) {
+        console.error('EVOGOVCON [business/register/quick-start]:', err);
+        flash(req, 'error', 'Unable to parse Capability Statement PDF. You can still register manually below.');
+        return res.redirect('/business/register?step=1');
+    }
 });
 
 // ── POST /business/register ────────────────────────────────────────────────────
@@ -110,13 +249,13 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         if (!data.zip)          errors.push('ZIP code is required.');
 
         req.session.businessReg = { ...saved, ...data };
-        if (errors.length) return renderBusinessReg(res, 1, errors, req.session.businessReg);
+        if (errors.length) return renderBusinessReg(req, res, 1, errors, req.session.businessReg);
         return res.redirect('/business/register?step=2');
     }
 
     // ── Step 2: Certifications & NAICS ─────────────────────────────────────────
     if (step === 2) {
-        const certifications = Array.isArray(body.certifications) ? body.certifications : (body.certifications ? [body.certifications] : []);
+        const certifications = capabilityParser.cleanCertifications(body.certifications);
         req.session.businessReg = {
             ...saved,
             certifications,
@@ -155,7 +294,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
     else if (password.length < 8) errors.push('Password must be at least 8 characters.');
     if (password !== confirm_pw) errors.push('Passwords do not match.');
 
-    if (errors.length) return renderBusinessReg(res, 3, errors, v);
+    if (errors.length) return renderBusinessReg(req, res, 3, errors, v);
 
     try {
         const db = getDb();
@@ -163,15 +302,15 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         // Check email uniqueness
         const [existing] = await db.execute('SELECT id FROM businesses WHERE email = ?', [email]);
         if (existing.length) {
-            return renderBusinessReg(res, 1, ['An account with that email already exists. Use a different email or log in.'], v);
+            return renderBusinessReg(req, res, 1, ['An account with that email already exists. Use a different email or log in.'], v);
         }
 
         const password_hash = await bcrypt.hash(password, 12);
 
         // Parse certifications and NAICS codes
-        const certifications = Array.isArray(v.certifications) ? v.certifications : (v.certifications ? [v.certifications] : []);
+        const certifications = capabilityParser.cleanCertifications(v.certifications);
         let naics_codes = [];
-        try { naics_codes = JSON.parse(v.naics_codes_json || '[]'); } catch {}
+        try { naics_codes = matching.codes(JSON.parse(v.naics_codes_json || '[]')); } catch {}
 
         const [result] = await db.execute(`
             INSERT INTO businesses
@@ -193,12 +332,32 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         ]);
 
         const bizId = result.insertId;
+        const stagedPdf = req.session.businessRegPdf || null;
         delete req.session.businessReg;
+        delete req.session.businessRegPdf;
 
-        // Recalculate profile_pct
-        const [bRows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [bizId]);
-        const pct = calcBusinessPct(bRows[0]);
-        await db.execute('UPDATE businesses SET profile_pct = ? WHERE id = ?', [pct, bizId]);
+        // Attach Quick-Start Capability Statement PDF if uploaded during registration
+        let attachedStagedPdf = false;
+        if (stagedPdf && stagedPdf.storage_name) {
+            try {
+                await db.execute(
+                    `INSERT INTO capability_documents (id, owner_type, owner_id, storage_name, original_name, size_bytes)
+                     VALUES (?, 'business', ?, ?, ?, ?)`,
+                    [stagedPdf.id, bizId, stagedPdf.storage_name, stagedPdf.original_name, stagedPdf.size_bytes]
+                );
+                attachedStagedPdf = true;
+                const stored = await fileStorage.get('capabilities', stagedPdf.storage_name).catch(() => null);
+                if (stored?.buffer) {
+                    await capabilityParser.populateProfileFromPdf(db, 'business', bizId, stored.buffer).catch(() => {});
+                }
+            } catch (pdfErr) {
+                console.error('EVOGOVCON [business/register] staged PDF attach warning:', pdfErr.message);
+            }
+        }
+
+        // Recalculate profile_pct (including attached Capability Statement PDF)
+        const completion = await capabilityParser.refreshProfileCompletion(db, 'business', bizId);
+        const pct = completion.pct;
 
         // Send confirmation email (non-blocking)
         const confirmHtml = `
@@ -245,12 +404,17 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         setAuthCookie(res, token);
         await require('../partners/store').attribute(req, 'business', bizId, email);
 
-        flash(req, 'success', `Welcome, ${company_name}! Your profile is live. Generate your capability statement from the dashboard.`);
+        if (attachedStagedPdf) {
+            const matchRes = await matching.opportunities(db, 'business', bizId).catch(() => ({ matches: [] }));
+            flash(req, 'success', `Welcome, ${company_name}! Your Capability Statement is attached, your profile is ${pct}% complete, and ${matchRes.matches.length} open ${matchRes.matches.length === 1 ? 'opportunity matches' : 'opportunities match'} your NAICS codes.`);
+        } else {
+            flash(req, 'success', `Welcome, ${company_name}! Your profile is live. Generate your capability statement from the dashboard.`);
+        }
         res.redirect('/business/dashboard');
 
     } catch (err) {
         console.error('EVOGOVCON [business/register]:', err);
-        renderBusinessReg(res, 3, ['A server error occurred. Please try again.'], v);
+        await renderBusinessReg(req, res, 3, ['A server error occurred. Please try again.'], v);
     }
 });
 
@@ -385,9 +549,9 @@ router.post('/profile', requireType('business'), async (req, res) => {
         const v = req.body;
         const userId = req.user.id;
 
-        const certifications = Array.isArray(v.certifications) ? v.certifications : (v.certifications ? [v.certifications] : []);
+        const certifications = capabilityParser.cleanCertifications(v.certifications);
         let naics_codes = [];
-        try { naics_codes = JSON.parse(v.naics_codes_json || '[]'); } catch {}
+        try { naics_codes = matching.codes(JSON.parse(v.naics_codes_json || '[]')); } catch {}
 
         await db.execute(`
             UPDATE businesses SET
@@ -519,18 +683,108 @@ router.get('/capability-statement', requireType('business'), async (req, res) =>
             naicsDetails = nd;
         }
 
+        const naicsDescriptions = {};
+        for (const item of naicsDetails) {
+            if (item && item.code) naicsDescriptions[String(item.code)] = item.description || '';
+        }
+        const [documents] = await db.execute(
+            'SELECT id, original_name, size_bytes, created_at FROM capability_documents WHERE owner_type = ? AND owner_id = ?',
+            ['business', req.user.id]
+        );
+        if (req.session && !req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+
         res.setHeader('X-Page-For-Print', 'true');
         res.render('business/capability-statement', {
             title: `${business.company_name} — Capability Statement`,
             flash: getFlash(req),
+            csrfToken: req.session?.csrfToken || res.locals.csrfToken || '',
+            capabilityDocument: documents[0] || null,
             business,
-            naicsDetails
+            naicsDetails,
+            naicsDescriptions
         });
 
     } catch (err) {
         console.error('EVOGOVCON [business/capability-statement GET]:', err);
         flash(req, 'error', 'Failed to generate capability statement.');
         res.redirect('/business/dashboard');
+    }
+});
+
+// ── POST /business/capability-statement/save-pdf ──────────────────────────────
+// Generates a formatted 1-page Capability Statement PDF via pdfkit and attaches
+// it directly to capability_documents on the member's profile in one click.
+router.post('/capability-statement/save-pdf', requireType('business'), async (req, res) => {
+    try {
+        if (!req.session?.csrfToken || req.body?._csrf !== req.session.csrfToken) {
+            return res.status(403).send('Please refresh the page and try again.');
+        }
+        const db = getDb();
+        const userId = req.user.id;
+        const [rows] = await db.execute('SELECT * FROM businesses WHERE id = ?', [userId]);
+        if (!rows.length) return res.redirect('/business/dashboard');
+
+        const business = rows[0];
+        business.certifications = capabilityParser.cleanCertifications(safeJson(business.certifications, []));
+        const naicsCodesArray = matching.codes(safeJson(business.naics_codes, []));
+        business.naics_codes = naicsCodesArray;
+
+        const naicsDescriptions = {};
+        if (naicsCodesArray.length) {
+            const [nd] = await db.execute(
+                `SELECT code, description FROM naics_codes WHERE code IN (${naicsCodesArray.map(() => '?').join(',')})`,
+                naicsCodesArray
+            );
+            for (const row of nd) if (row && row.code) naicsDescriptions[String(row.code)] = row.description || '';
+        }
+
+        const pdfBuffer = await capabilityPdf.generateBusinessCapabilityPdf(business, naicsDescriptions);
+        const id = crypto.randomUUID();
+        const storage = `${id}.pdf`;
+        const slugName = String(business.company_name || 'business').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'business';
+        const originalName = `${slugName}-capability-statement.pdf`;
+
+        const [old] = await db.execute('SELECT storage_name FROM capability_documents WHERE owner_type = ? AND owner_id = ?', ['business', userId]);
+        await fileStorage.put('capabilities', storage, pdfBuffer);
+        try {
+            await db.execute(
+                `INSERT INTO capability_documents (id, owner_type, owner_id, storage_name, original_name, size_bytes)
+                 VALUES (?, 'business', ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE id = VALUES(id), storage_name = VALUES(storage_name), original_name = VALUES(original_name), size_bytes = VALUES(size_bytes), created_at = CURRENT_TIMESTAMP`,
+                [id, userId, storage, originalName, pdfBuffer.length]
+            );
+        } catch (dbErr) {
+            await fileStorage.remove('capabilities', storage).catch(() => {});
+            throw dbErr;
+        }
+        for (const doc of old) {
+            await fileStorage.remove('capabilities', doc.storage_name).catch(() => {});
+        }
+
+        await db.execute('UPDATE businesses SET capability_statement_generated_at = NOW() WHERE id = ?', [userId]);
+        for (const [track, key] of [['federal', 'capability-statement'], ['subcontractor', 'cap_statement']]) {
+            await db.execute(
+                `INSERT INTO checklist_progress (user_type, user_id, track, item_key, completed)
+                 VALUES ('business', ?, ?, ?, 1) ON DUPLICATE KEY UPDATE completed = 1`,
+                [userId, track, key]
+            ).catch(() => {});
+        }
+        const completion = await capabilityParser.refreshProfileCompletion(db, 'business', userId);
+        const matchRes = await matching.opportunities(db, 'business', userId);
+        const matchNote = matchRes.codes.length
+            ? ` ${matchRes.matches.length} open ${matchRes.matches.length === 1 ? 'opportunity matches' : 'opportunities match'} your NAICS codes.`
+            : ' Add NAICS codes to receive automatic opportunity matches.';
+
+        flash(req, 'success', `Capability Statement PDF generated and attached to your profile (${completion.pct}% complete).${matchNote}`);
+
+        const returnTo = req.body?.return_to;
+        if (returnTo === 'documents') return res.redirect('/business/documents');
+        if (returnTo === 'profile') return res.redirect('/business/profile#capability-statement');
+        return res.redirect('/business/capability-statement');
+    } catch (err) {
+        console.error('EVOGOVCON [business/capability-statement/save-pdf]:', err);
+        flash(req, 'error', 'Failed to generate and save Capability Statement PDF.');
+        res.redirect('/business/capability-statement');
     }
 });
 
@@ -582,9 +836,7 @@ router.post('/profile/section', requireType('business'), async (req, res) => {
                 if (req.body.service_description !== undefined) updates.service_description = req.body.service_description || null;
                 break;
             case 'certifications': {
-                const certs = Array.isArray(req.body.certifications)
-                    ? req.body.certifications
-                    : (req.body.certifications ? [req.body.certifications] : []);
+                const certs = capabilityParser.cleanCertifications(req.body.certifications);
                 updates.certifications = JSON.stringify(certs);
                 break;
             }
@@ -653,9 +905,9 @@ router.post('/profile/update', requireType('business'), async (req, res) => {
         const v = req.body;
         const userId = req.user.id;
 
-        const certifications = Array.isArray(v.certifications) ? v.certifications : (v.certifications ? [v.certifications] : []);
+        const certifications = capabilityParser.cleanCertifications(v.certifications);
         let naics_codes = [];
-        try { naics_codes = JSON.parse(v.naics_codes_json || '[]'); } catch {}
+        try { naics_codes = matching.codes(JSON.parse(v.naics_codes_json || '[]')); } catch {}
 
         await db.execute(`
             UPDATE businesses SET

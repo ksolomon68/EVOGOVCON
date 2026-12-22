@@ -31,47 +31,52 @@ function createPool() {
     return p;
 }
 
+const dbHandle = {
+    async execute(sql, values) {
+        if (!pool) pool = createPool();
+        try {
+            return await pool.execute(sql, values);
+        } catch (err) {
+            if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
+                console.warn(`EVOGOVCON DB: Connection lost during execute, retrying... (${err.message})`);
+                pool = createPool();
+                return await pool.execute(sql, values);
+            }
+            throw err;
+        }
+    },
+    async query(sql, values) {
+        if (!pool) pool = createPool();
+        try {
+            return await pool.query(sql, values);
+        } catch (err) {
+            if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
+                console.warn(`EVOGOVCON DB: Connection lost during query, retrying... (${err.message})`);
+                pool = createPool();
+                return await pool.query(sql, values);
+            }
+            throw err;
+        }
+    },
+    async getConnection() {
+        if (!pool) pool = createPool();
+        try {
+            return await pool.getConnection();
+        } catch (err) {
+            if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
+                pool = createPool();
+                return await pool.getConnection();
+            }
+            throw err;
+        }
+    }
+};
+
 function getDb() {
     if (!pool) {
         pool = createPool();
     }
-    return {
-        async execute(sql, values) {
-            try {
-                return await pool.execute(sql, values);
-            } catch (err) {
-                if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
-                    console.warn(`EVOGOVCON DB: Connection lost during execute, retrying... (${err.message})`);
-                    pool = createPool();
-                    return await pool.execute(sql, values);
-                }
-                throw err;
-            }
-        },
-        async query(sql, values) {
-            try {
-                return await pool.query(sql, values);
-            } catch (err) {
-                if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
-                    console.warn(`EVOGOVCON DB: Connection lost during query, retrying... (${err.message})`);
-                    pool = createPool();
-                    return await pool.query(sql, values);
-                }
-                throw err;
-            }
-        },
-        async getConnection() {
-            try {
-                return await pool.getConnection();
-            } catch (err) {
-                if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
-                    pool = createPool();
-                    return await pool.getConnection();
-                }
-                throw err;
-            }
-        }
-    };
+    return dbHandle;
 }
 
 // Keep-alive ping every 60s to prevent Hostinger idle disconnects

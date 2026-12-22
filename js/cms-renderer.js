@@ -38,15 +38,22 @@
         return '';
     }
 
+    function readBootstrap() {
+        const el = document.getElementById('evo-cms-bootstrap');
+        if (!el) return null;
+        try { return JSON.parse(el.textContent); } catch { return null; }
+    }
+
     // ── Main entry ──────────────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', async function () {
         const slug = detectSlug();
         const urlParams = new URLSearchParams(window.location.search);
         const isPreview = urlParams.get('preview') === 'true';
+        const boot = readBootstrap();
 
         try {
-            // Global data always fetched — applies to every page
-            const globalData = await fetchJson(`${API}/cms/global`);
+            // Use server-bootstrapped CMS JSON when available to avoid redundant /api/cms round-trips
+            const globalData = (boot && boot.global) ? boot.global : await fetchJson(`${API}/cms/global`);
             if (globalData) hydrateGlobal(globalData);
 
             // Page-specific hydration
@@ -64,6 +71,10 @@
                             console.error('[CMS Renderer] Bad preview data', e);
                         }
                     }
+                }
+
+                if (!pageData && boot && boot.page && (!boot.slug || boot.slug === slug)) {
+                    pageData = boot.page;
                 }
 
                 if (!pageData) {

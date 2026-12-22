@@ -42,6 +42,31 @@ app.set('views', path.join(root, 'views'));
 app.use(layouts);
 app.set('layout', 'layouts/default');
 
+// ── Static files (served before session/DB middleware so CSS, JS, and images
+//    never hit MySQL or emit Set-Cookie, allowing CDN and browser caching) ────
+const staticOptions = {
+    setHeaders(res) {
+        const url = (res.req && (res.req.originalUrl || res.req.url)) || '';
+        res.setHeader('Cache-Control', /[?&]v=/.test(url) ? 'public, max-age=604800' : 'public, no-cache');
+    }
+};
+const publicPath = path.join(root, 'public');
+app.use(express.static(publicPath, staticOptions));
+app.use('/images',  express.static(path.join(root, 'images'), staticOptions));
+app.use('/assets',  express.static(path.join(root, 'assets'), staticOptions));
+app.use('/css',     express.static(path.join(root, 'css'), staticOptions));
+app.use('/js',      express.static(path.join(root, 'js'), staticOptions));
+app.get('/agency.config.js', (req, res) => {
+    staticOptions.setHeaders(res);
+    res.sendFile(path.join(root, 'agency.config.js'));
+});
+app.get('/sw.js', (req, res) => {
+    // Minimal pass-through worker so pwa.js registration succeeds without a 404 DB render
+    // and without caching authenticated SSR portal pages.
+    res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.send("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>self.clients.claim())));");
+});
+
 // ── Stripe webhook (must see the raw body, so it's registered before the
 //    global JSON parser below) ────────────────────────────────────
 app.use('/api/stripe/webhook', require('./routes/stripe-webhook'));
@@ -75,6 +100,8 @@ app.use(cors({
         const allowed = [
             `https://${cfg.domain}`,
             `https://www.${cfg.domain}`,
+            `https://${cfg.intendedDomain || 'evogovcon.com'}`,
+            `https://www.${cfg.intendedDomain || 'evogovcon.com'}`,
             'http://localhost:3001',
             'http://127.0.0.1:3001',
             'http://localhost:3000',
@@ -96,16 +123,21 @@ app.use(cors({
 // ── Globals: attach user + flash to res.locals ────────────────────
 app.use(attachUser);
 app.use((req, res, next) => {
-    // Flash messages
-    const sessionFlash = req.session.flash;
-    if (sessionFlash) {
+    // Flash messages — only call req.flash() when connect-flash actually stored
+    // messages; calling req.flash() unconditionally mutates req.session.flash={}
+    // and forces express-session to INSERT a new MySQL session row on every GET.
+    const sessionFlash = req.session?.flash;
+    if (sessionFlash && typeof sessionFlash === 'object' && sessionFlash.message) {
         res.locals.flash = sessionFlash;
         delete req.session.flash;
-    } else {
+    } else if (sessionFlash && typeof sessionFlash === 'object' && Object.keys(sessionFlash).length > 0) {
         const msgs = req.flash();
         if (msgs.success?.length) res.locals.flash = { type: 'success', message: msgs.success[0] };
         else if (msgs.error?.length) res.locals.flash  = { type: 'error',   message: msgs.error[0]   };
+        else if (msgs.warning?.length) res.locals.flash = { type: 'warning', message: msgs.warning[0] };
         else res.locals.flash = null;
+    } else {
+        res.locals.flash = null;
     }
     res.locals.uploadLimitMB = 10;
     res.locals.cfg     = cfg;
@@ -164,30 +196,8 @@ app.get('/uploads/cms-media/:filename', async (req,res,next)=>{
     }catch(err){next(err);}
 });
 
-// ── Static files ──────────────────────────────────────────────────
-// Files linked with a ?v= version are cached by browsers for a week (bump the
-// version when the file changes); everything else is revalidated with an ETag
-// each time, so an unchanged file costs a tiny 304 instead of a full download.
-const staticOptions = {
-    setHeaders(res) {
-        const url = (res.req && (res.req.originalUrl || res.req.url)) || '';
-        res.setHeader('Cache-Control', /[?&]v=/.test(url) ? 'public, max-age=604800' : 'public, no-cache');
-    }
-};
-const publicPath = path.join(root, 'public');
-app.use(express.static(publicPath, staticOptions));
-
-// Also serve the old /images, /css, /js, /uploads root directories for backwards compat
-app.use('/images',  express.static(path.join(root, 'images'), staticOptions));
-app.use('/assets',  express.static(path.join(root, 'assets'), staticOptions));
-app.use('/css',     express.static(path.join(root, 'css'), staticOptions));
-app.use('/js',      express.static(path.join(root, 'js'), staticOptions));
+// Legacy static uploads directory (kept after auth/protected upload routes)
 app.use('/uploads', express.static(path.join(root, 'uploads'), staticOptions));
-
-// Serve the client-side agency.config.js file from root
-app.get('/agency.config.js', (req, res) => {
-    res.sendFile(path.join(root, 'agency.config.js'));
-});
 
 // ── Maintenance mode ──────────────────────────────────────────────
 app.use((req, res, next) => {

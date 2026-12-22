@@ -14,14 +14,58 @@
 <% if(opp.external_url) { %><p style="margin:1.25rem 0;"><a class="btn btn-primary" href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer">View official posting<%= opp.source === 'sam' ? ' on SAM.gov' : opp.source === 'txdot' ? ' (TxDOT open data)' : '' %> &rarr;</a><br><small>Imported automatically from a public source. Bids and questions go to the issuing agency, not EVOGOVCON. Always confirm details on the official posting.</small></p><% } %>
 <% if(locals.allianceTeamingUrl) { %><p style="margin:1.25rem 0;"><a class="btn btn-secondary" href="<%= allianceTeamingUrl %>" target="_blank" rel="noopener noreferrer">Find DFW teaming partners on EVOALLIANCE &rarr;</a><br><small>Alliance members matched on NAICS codes, capabilities and certifications. Requires an EVOALLIANCE membership.</small></p><% } %>
 <% if(publisherProfile) { %><p><a href="/directory/<%= publisherProfile.type %>/<%= publisherProfile.id %>">View contractor profile and capability statement</a></p><% } %>
-<% if(locals.canSave) { %><div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-top:1.25rem;">
+<% if(locals.canSave || locals.canApply || locals.existingApplication) { %><div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-top:1.25rem;">
+<% if(locals.canSave) { %>
 <form method="POST" action="<%= basePath %>/saved/toggle" style="display:inline;">
 <input type="hidden" name="opportunity_id" value="<%= opp.id %>">
 <input type="hidden" name="redirect_to" value="<%= returnPath %>">
 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <button type="submit" class="btn <%= isSaved ? 'btn-primary' : 'btn-secondary' %>" aria-pressed="<%= isSaved ? 'true' : 'false' %>"><%= isSaved ? '⭐ Saved — remove' : (opp.listing_type==='job' ? '☆ Save job' : '☆ Save opportunity') %></button>
 </form>
-<% if(!opp.source) { %><a class="btn btn-primary" href="<%= basePath %>/search?q=<%= encodeURIComponent(opp.title) %>"><%= opp.listing_type==='job'?'Apply for this job':'Apply / submit bid' %></a><% } %>
-<% if(isSaved) { %><a href="<%= basePath %>/saved">View all saved</a><% } %>
+<% } %>
+<% if(locals.existingApplication) { %>
+<span class="status-badge badge-success" style="padding:0.5rem 0.9rem;font-size:0.88rem;">&#10003; Application Submitted (<%= String(existingApplication.status || 'submitted').replace(/_/g, ' ') %>)</span>
+<a href="<%= basePath %>/applications" class="btn btn-secondary">View My Applications</a>
+<% } else if(locals.canApply && !opp.source) { %>
+<a class="btn btn-primary" href="#apply-form"><%= opp.listing_type==='job'?'Apply for this job':'Apply / submit bid' %> &darr;</a>
+<% } %>
+<% if(locals.isSaved) { %><a href="<%= basePath %>/saved">View all saved</a><% } %>
 </div><% } %></section>
+
+<% if(locals.canApply && !locals.existingApplication && !opp.source) { %>
+<section id="apply-form" class="dash-card recommendations-list" style="padding:var(--space-xl);margin-top:1.25rem;">
+    <div class="dash-card-header" style="margin-top:0;">
+        <h2><%= opp.listing_type === 'job' ? 'Apply for This Trade Job' : 'Submit Qualification / Bid Response' %></h2>
+    </div>
+    <% if (locals.capabilityDocument) { %>
+    <div style="padding:0.85rem 1.1rem;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;margin-bottom:1.25rem;font-size:0.92rem;color:#065F46;">
+        &#128196; <strong><%= opp.listing_type === 'job' ? 'Resume' : 'Capability Statement' %> Auto-Attached:</strong>
+        Your uploaded PDF (<strong><%= capabilityDocument.original_name %></strong>) is linked to your member profile and immediately viewable by the reviewer.
+        <a href="<%= basePath %>/documents" style="color:#047857;font-weight:700;margin-left:0.35rem;">Update PDF</a>
+    </div>
+    <% } else { %>
+    <div style="padding:0.85rem 1.1rem;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;margin-bottom:1.25rem;font-size:0.92rem;color:#92400E;">
+        &#128161; <strong>Optional Qualification PDF:</strong> You have not uploaded a PDF <%= opp.listing_type === 'job' ? 'resume' : 'capability statement' %> yet.
+        <a href="<%= basePath === '/business' ? '/business/profile#capability-statement' : (basePath + '/documents') %>" style="color:#B45309;font-weight:700;">Upload or generate one</a> so the reviewer can inspect your full qualifications.
+    </div>
+    <% } %>
+    <form method="POST" action="<%= basePath %>/applications/apply" style="max-width:680px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="opportunity_id" value="<%= opp.id %>">
+        <input type="hidden" name="redirect_to" value="<%= returnPath %>">
+        <% if (opp.listing_type !== 'job') { %>
+        <div class="form-group" style="margin-bottom:1rem;">
+            <label for="apply-proposed-amount" class="form-label" style="font-weight:600;display:block;margin-bottom:0.35rem;">Proposed Amount / Rate (optional)</label>
+            <input type="text" id="apply-proposed-amount" name="proposed_amount" maxlength="100" class="form-control" placeholder="e.g. $85,000 lump sum or $95/hr">
+        </div>
+        <% } %>
+        <div class="form-group" style="margin-bottom:1.25rem;">
+            <label for="apply-notes" class="form-label" style="font-weight:600;display:block;margin-bottom:0.35rem;"><%= opp.listing_type === 'job' ? 'Experience, Availability & Certifications' : 'Relevant Capabilities, Past Performance & Approach' %> <span class="required">*</span></label>
+            <textarea id="apply-notes" name="notes" rows="4" required maxlength="10000" class="form-control" placeholder="<%= opp.listing_type === 'job' ? 'Summarize your relevant trade experience, licenses/certifications, and start availability...' : 'Summarize how your firm meets the scope, NAICS requirements, and schedule...' %>"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary"><%= opp.listing_type === 'job' ? 'Submit Job Application' : 'Submit Application' %></button>
+    </form>
+</section>
+<% } %>
+
 <section class="recommendations-list" style="padding:var(--space-xl)"><h2>Supporting documents</h2><% if(!attachments.length) { %><p>No attachments.</p><% } %><ul><% for(const file of attachments) { %><li><a href="/opportunity-attachments/<%= file.id %>"><%= file.original_name %> (PDF, <%= Math.ceil(file.size_bytes/1024) %> KB)</a></li><% } %></ul></section>

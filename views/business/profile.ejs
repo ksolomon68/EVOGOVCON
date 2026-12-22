@@ -125,6 +125,7 @@
             <label class="checkbox-item"><input type="checkbox" name="certifications" value="hubzone" <%= bizCertsLower.includes('hubzone') ? 'checked' : '' %>><span>HUBZone</span></label>
             <label class="checkbox-item"><input type="checkbox" name="certifications" value="vosb"   <%= bizCertsLower.includes('vosb')   ? 'checked' : '' %>><span>VOSB</span></label>
             <label class="checkbox-item"><input type="checkbox" name="certifications" value="sbe"    <%= bizCertsLower.includes('sbe')    ? 'checked' : '' %>><span>SBE (Small Business Enterprise)</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="certifications" value="aabe"   <%= bizCertsLower.includes('aabe')   ? 'checked' : '' %>><span>AABE (African American Business Enterprise)</span></label>
           </div>
         </fieldset>
       </div>
@@ -165,13 +166,14 @@
         <h2 class="form-card-title" style="margin:0">5. NAICS Codes</h2>
         <span class="section-save-status" role="status" id="status-naics">&#10003; Saved</span>
       </div>
-      <p class="form-hint" style="margin-bottom:1rem">Add your NAICS codes so prime contractors can find your business when searching by industry.</p>
+      <p class="form-hint" style="margin-bottom:1rem">Search by keyword (e.g., <em>electrical</em>, <em>fiber</em>, <em>engineering</em>) or 6-digit NAICS code so prime contractors can find your business.</p>
       <div class="form-group">
         <div class="tag-input-container" id="naics-tag-container">
           <div class="tag-list" id="naics-tag-list"></div>
-          <input type="text" id="naics-input" class="tag-input" placeholder="Type NAICS code and press Enter" autocomplete="off" aria-label="Add NAICS code">
+          <input type="text" id="naics-input" class="tag-input" placeholder="Search NAICS by keyword or 6-digit code..." autocomplete="off" aria-label="Search or add NAICS code">
         </div>
         <input type="hidden" name="naics_codes_json" id="naics_codes_json" value="<%= JSON.stringify(naicsCodes) %>">
+        <script id="naics-directory-data" type="application/json"><%- JSON.stringify(locals.naicsDirectory || []).replace(/</g, '\\u003c') %></script>
       </div>
       <div class="form-card-actions">
         <button type="submit" class="btn-sm btn-primary">Save</button>
@@ -221,39 +223,8 @@
   </div>
 </section>
 
+<script src="/js/naics-autocomplete.js?v=1"></script>
 <script>
-// NAICS tag input
-(function() {
-  var tagList = document.getElementById('naics-tag-list');
-  var input   = document.getElementById('naics-input');
-  var hidden  = document.getElementById('naics_codes_json');
-  if (!tagList) return;
-  var codes = [];
-  try { codes = JSON.parse(hidden.value) || []; } catch(e) { codes = []; }
-  function renderTags() {
-    tagList.innerHTML = '';
-    codes.forEach(function(code, i) {
-      var tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.innerHTML = code + ' <button type="button" aria-label="Remove ' + code + '">&times;</button>';
-      tag.querySelector('button').addEventListener('click', function() {
-        codes.splice(i, 1); hidden.value = JSON.stringify(codes); renderTags();
-      });
-      tagList.appendChild(tag);
-    });
-    hidden.value = JSON.stringify(codes);
-  }
-  renderTags();
-  input.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      var val = input.value.trim().replace(/,$/, '');
-      if (val && !codes.includes(val)) { codes.push(val); renderTags(); }
-      input.value = '';
-    }
-  });
-})();
-
 // Section AJAX saves
 document.querySelectorAll('.section-form-card').forEach(function(form) {
   form.addEventListener('submit', async function(e) {
