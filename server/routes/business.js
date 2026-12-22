@@ -519,7 +519,15 @@ async function renderBusinessProfilePage(req, res, pageTitle) {
     const matchResult = await matching.opportunities(db, 'business', req.user.id);
     const [naicsDirectory] = await db.execute('SELECT code, description FROM naics_codes ORDER BY code');
 
+    // Offer the description found in the latest uploaded statement until it is used.
+    const norm = value => String(value || '').replace(/\s+/g, ' ').trim();
+    let statementDescription = req.session?.statementDescription || null;
+    if (statementDescription && norm(statementDescription) === norm(business.service_description)) {
+        delete req.session.statementDescription;
+        statementDescription = null;
+    }
     return res.render('business/profile', {
+        statementDescription,
         capabilityDocument: documents[0] || null,
         completion,
         matchResult,

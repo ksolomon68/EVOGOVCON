@@ -993,38 +993,63 @@ function extractCompanyName(text) {
     return null;
 }
 
+// Headings compared with case, spacing and punctuation removed, so "OUR SERVICES:",
+// "What We Do" and letter-spaced design headings ("C O R E  C O M P E T E N C I E S") all match.
+const headingKey = line => line.toLowerCase().replace(/[^a-z&]/g, '').replace(/&/g, 'and');
+const DESCRIPTION_HEADINGS = new Set([
+    'corecompetencies', 'ourcorecompetencies', 'keycompetencies', 'competencies',
+    'corecapabilities', 'ourcorecapabilities', 'keycapabilities', 'ourcapabilities', 'primarycapabilities',
+    'capabilities', 'capabilitiessummary', 'capabilitysummary', 'capabilitiesoverview',
+    'services', 'ourservices', 'servicesoffered', 'serviceofferings', 'ourserviceofferings', 'coreservices',
+    'productsandservices', 'servicesandproducts', 'solutions', 'oursolutions', 'servicesandsolutions',
+    'whatwedo', 'whoweare', 'aboutus', 'aboutthecompany', 'overview', 'companyoverview', 'corporateoverview',
+    'businessoverview', 'companyprofile', 'companydescription', 'companysummary', 'executivesummary',
+    'experiencesummary', 'professionalsummary', 'areasofexpertise', 'expertise', 'ourexpertise',
+    'specialties', 'ourspecialties', 'specializations', 'scopeofservices', 'scopeofwork'
+]);
+const DESCRIPTION_STOPS = new Set([
+    'pastperformance', 'pastperformances', 'selectpastperformance', 'naics', 'naicscodes', 'naicscode',
+    'certifications', 'certification', 'certificationsanddesignations', 'designations', 'companydata',
+    'corporatedata', 'companyinformation', 'companyinfo', 'businessinformation', 'contact', 'contactus',
+    'contactinformation', 'contactinfo', 'pointofcontact', 'contractvehicles', 'contractvehicle',
+    'socioeconomic', 'socioeconomicstatus', 'codesandcertifications', 'codes', 'servicearea', 'serviceareas',
+    'clients', 'ourclients', 'keyclients', 'customers', 'partners', 'keypersonnel', 'quickfacts', 'companysnapshot',
+    'governmentcodes', 'businesscodes', 'samregistration', 'references'
+]);
+const INLINE_DESCRIPTION_HEADING = /^(?:(?:our|key|primary)\s+)?(?:core\s+(?:competencies|capabilities)|capabilities(?:\s+summary)?|services(?:\s+offered)?|service\s+offerings|products\s+(?:and|&)\s+services|solutions|what\s+we\s+do|who\s+we\s+are|company\s+overview|corporate\s+overview|about\s+us|overview|executive\s+summary|experience\s+summary|professional\s+summary|areas\s+of\s+expertise|expertise)\s*[:\-–—|]\s*(.+)$/i;
+// Data lines such as "UEI: ..." or "NAICS 513210" end a description block too.
+const DESCRIPTION_DATA_LINE = /^(?:UEI|CAGE(?:\s+code)?|DUNS|NAICS|PSC|EIN|TIN|SAM(?:\.gov)?)\b/i;
+
 function extractServiceDescription(text) {
     const lines = text.split('\n').map(l => l.trim());
-    const startHeading = /^(?:core\s+(?:competencies|capabilities)|capabilities(?:\s+summary)?|services(?:\s+offered)?|company\s+overview|corporate\s+overview|about\s+us|executive\s+summary|experience\s+summary|professional\s+summary)\b[:\-–]?\s*(.*)$/i;
-    const stopHeading = /^(?:past\s+performance|naics(?:\s+codes?)?|certifications?(?:\s*(?:&|and)\s*designations?)?|company\s+data|corporate\s+data|contact(?:\s+information)?|point\s+of\s+contact|contract\s+vehicles?|socioeconomic|codes?\s*(?:&|and)\s*certifications?)\b/i;
 
     const collected = [];
     let capturing = false;
     for (const line of lines) {
         if (!line) continue;
         if (/^generated:|powered by evobrand|member profile on evogovcon/i.test(line)) continue;
-        const startMatch = line.match(startHeading);
-        if (startMatch && !capturing) {
-            capturing = true;
-            if (startMatch[1] && startMatch[1].trim().length > 3) {
-                collected.push(startMatch[1].trim());
-            }
+        const key = headingKey(line);
+        if (!capturing) {
+            const inline = line.match(INLINE_DESCRIPTION_HEADING);
+            if (DESCRIPTION_HEADINGS.has(key)) { capturing = true; continue; }
+            if (inline && inline[1].trim().length > 3) { capturing = true; collected.push(inline[1].trim()); continue; }
             continue;
         }
-        if (capturing) {
-            if (stopHeading.test(line)) break;
-            if (/^differentiators\b[:\-–]?\s*(.*)$/i.test(line)) {
-                const rest = line.replace(/^differentiators\b[:\-–]?\s*/i, '').trim();
-                if (rest) collected.push(rest);
-                continue;
-            }
-            if (/^service\s+area\b/i.test(line)) break;
-            collected.push(line);
-            if (collected.join(' ').length >= 750) break;
+        if (DESCRIPTION_STOPS.has(key) || DESCRIPTION_DATA_LINE.test(line)) break;
+        if (/^differentiators?\b[:\-–]?\s*(.*)$/i.test(line) || key === 'differentiators' || key === 'whychooseus') {
+            const rest = line.replace(/^differentiators?\b[:\-–]?\s*/i, '').trim();
+            if (rest && key !== 'differentiators' && key !== 'whychooseus') collected.push(rest);
+            continue;
         }
+        // A second description heading (e.g. "Services" after "Overview") continues the same block.
+        if (DESCRIPTION_HEADINGS.has(key)) continue;
+        collected.push(line);
+        if (collected.join(' ').length >= 750) break;
     }
 
-    const combined = collected.join(' ').replace(/\s+/g, ' ').trim();
+    // Bullet lists read as "item; item; item".
+    const combined = collected.join(' ').replace(/\s*[•▪●◦‣■□➢✓✔]\s*/g, '; ').replace(/\s+/g, ' ')
+        .replace(/^[;\s]+/, '').replace(/;\s*;/g, ';').trim();
     if (combined.length >= 20 && !/^describe your company/i.test(combined)) {
         return combined.slice(0, 900);
     }

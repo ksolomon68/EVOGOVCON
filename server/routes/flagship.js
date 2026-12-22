@@ -138,6 +138,15 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
         }
     }
 
+    // A description typed at sign-up is never overwritten; the one found in the
+    // statement is offered on the profile page instead ("Use this description").
+    const statementDescription = req.user.type === 'business' && popSummary.extracted && popSummary.extracted.service_description;
+    if (statementDescription && !popSummary.populatedFields.includes('Core capabilities')) {
+        req.session.statementDescription = statementDescription;
+    } else if (req.user.type === 'business') {
+        delete req.session.statementDescription;
+    }
+
     let autoFillNote = '';
     const isScannedPdf = canAutoPopulate && popSummary.extracted && popSummary.extracted.hasText === false;
     if (popSummary.populatedFields && popSummary.populatedFields.length) {
@@ -145,6 +154,7 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
     } else if (isScannedPdf) {
         autoFillNote = ' No selectable text was detected in this PDF (scanned image) — please confirm your profile details and NAICS codes manually below.';
     }
+    if (req.session.statementDescription) autoFillNote += ' The services description from your statement is ready to use on your profile under Service Description.';
     const pctNote = popSummary.completion ? ` Profile is ${popSummary.completion.pct}% complete.` : '';
 
     let matchNote = '';

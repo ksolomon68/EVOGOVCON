@@ -1011,3 +1011,24 @@ test('Enterprise team seats: invite, join, sign in, owner-only pages, attributio
         await setPlan('basic','none');
     }
 });
+
+test('a statement services description is offered on the business profile without overwriting the typed one', async () => {
+    const PDFDocument = require('pdfkit');
+    const statement = await new Promise((resolve, reject) => {
+        const doc = new PDFDocument(); const chunks = [];
+        doc.on('data', c => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
+        doc.text('Fixture Statement LLC').text('WHAT WE DO').text('Secure software development and cloud hosting for public agencies.')
+            .text('NAICS Codes').text('513210 - Software Publishers'); doc.end();
+    });
+    const [[before]] = await db.execute('SELECT service_description FROM businesses WHERE id=?', [clients.businessId]);
+    await clients.business.page('/business/documents');
+    assert.equal((await clients.business.upload('business', statement)).status, 302);
+    const [[after]] = await db.execute('SELECT service_description FROM businesses WHERE id=?', [clients.businessId]);
+    assert.equal(after.service_description, before.service_description, 'typed description is kept');
+    const profile = await clients.business.page('/business/profile');
+    assert.match(profile.text, /From your capability statement/);
+    assert.match(profile.text, /Secure software development and cloud hosting for public agencies\./);
+    await db.execute('UPDATE businesses SET service_description=? WHERE id=?', ['Secure software development and cloud hosting for public agencies.', clients.businessId]);
+    assert.doesNotMatch((await clients.business.page('/business/profile')).text, /From your capability statement/, 'offer disappears once used');
+    await db.execute('UPDATE businesses SET service_description=? WHERE id=?', [before.service_description, clients.businessId]);
+});

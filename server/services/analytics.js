@@ -31,7 +31,11 @@ function trackRequest(req, res, next) {
         pagePath !== null &&
         !BOT_UA_PATTERN.test(req.headers['user-agent'] || '');
 
-    const isNewSession = !req.cookies || !req.cookies[VISIT_COOKIE];
+    // Runs ahead of cookie-parser (so static .html pages are counted too), so
+    // fall back to the raw Cookie header.
+    const hasVisitCookie = req.cookies ? Boolean(req.cookies[VISIT_COOKIE])
+        : new RegExp(`(?:^|;\\s*)${VISIT_COOKIE}=`).test(req.headers.cookie || '');
+    const isNewSession = !hasVisitCookie;
     const isPublicHtml = statusCode => statusCode >= 200 && statusCode < 300 &&
         res.locals.layout !== 'layouts/dashboard' && (res.get('Content-Type') || '').includes('text/html');
     if (eligible) {

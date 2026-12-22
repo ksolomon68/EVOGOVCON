@@ -100,6 +100,14 @@
         <label for="service_description" class="form-label">Service Description</label>
         <textarea id="service_description" name="service_description" class="form-control" rows="4"
           placeholder="Describe your company's core services and capabilities..."><%= locals.business?.service_description || '' %></textarea>
+        <% if (locals.statementDescription) { %>
+        <div class="statement-suggestion" id="statement-description" style="margin-top:.75rem;padding:.85rem 1rem;border:1px solid #BAE6FD;background:#F0F9FF;border-radius:8px;font-size:.9rem;color:#0F172A;">
+          <strong style="display:block;margin-bottom:.35rem;">From your capability statement</strong>
+          <p id="statement-description-text" style="margin:0 0 .6rem;white-space:pre-line;"><%= locals.statementDescription %></p>
+          <button type="button" class="btn-sm btn-secondary" id="use-statement-description">Use this description</button>
+          <span style="margin-left:.5rem;color:#475569;">Then click Save.</span>
+        </div>
+        <% } %>
       </div>
       <div class="form-card-actions">
         <button type="submit" class="btn-sm btn-primary">Save</button>
@@ -225,6 +233,17 @@
 
 <script src="/js/naics-autocomplete.js?v=1"></script>
 <script>
+// Copy the statement's description into the Service Description box for review.
+(function() {
+  var btn = document.getElementById('use-statement-description');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    var box = document.getElementById('service_description');
+    box.value = document.getElementById('statement-description-text').textContent.trim();
+    box.focus();
+  });
+})();
+
 // Section AJAX saves
 document.querySelectorAll('.section-form-card').forEach(function(form) {
   form.addEventListener('submit', async function(e) {

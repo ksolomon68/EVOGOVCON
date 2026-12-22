@@ -51,6 +51,9 @@ const staticOptions = {
     }
 };
 const publicPath = path.join(root, 'public');
+// Counts public page views, including static .html pages served just below;
+// asset requests are ignored by the tracker and never touch MySQL.
+app.use(require('./services/analytics').trackRequest);
 app.use(express.static(publicPath, staticOptions));
 app.use('/images',  express.static(path.join(root, 'images'), staticOptions));
 app.use('/assets',  express.static(path.join(root, 'assets'), staticOptions));
@@ -161,8 +164,6 @@ app.use((req, res, next) => {
 
 app.use(require('./services/cms-content').cmsMiddleware);
 
-// ── Site analytics: counts successful public page views and visits ──
-app.use(require('./services/analytics').trackRequest);
 
 // ── No-cache for HTML ─────────────────────────────────────────────
 app.use((req, res, next) => {
