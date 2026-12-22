@@ -618,6 +618,14 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
     return out;
 }
 
+// Images, embedded font programs, metadata and similar streams never hold page
+// text. Decompressing them is what made large, design-heavy PDFs use hundreds
+// of megabytes of memory (and time out on the host), so they are never opened.
+const NON_TEXT_STREAM = /\/Subtype\s*\/(?:Image|XML|Type1C|CIDFontType0C|OpenType)\b|\/Type\s*\/(?:XRef|Metadata|EmbeddedFile)\b|\/Length[123]\s|\/(?:Width|BitsPerComponent|ImageMask|DecodeParms\s*<<[^>]*\/Predictor)\b/;
+function mayHoldText(dict) {
+    return !NON_TEXT_STREAM.test(dict);
+}
+
 function extractPdfText(buffer) {
     if (!Buffer.isBuffer(buffer) || buffer.length < 16) return '';
     const raw = buffer.toString('latin1');
@@ -654,7 +662,7 @@ function extractPdfText(buffer) {
 
     const getDecoded = (objNum) => {
         const obj = objects.get(objNum);
-        if (!obj || !obj.streamBytes) return null;
+        if (!obj || !obj.streamBytes || !mayHoldText(obj.dict)) return null;
         if (obj.decoded === undefined) {
             obj.decoded = decodeStreamBytes(obj.dict, obj.streamBytes);
         }
@@ -688,7 +696,11 @@ function extractPdfText(buffer) {
 
     // 2. Build /ToUnicode CMap tables for fonts
     const cmapsByObj = new Map();
-    for (const [num] of objects) {
+    const toUnicodeRefs = new Set();
+    for (const [, obj] of objects) {
+        for (const m of obj.dict.matchAll(/\/ToUnicode\s+(\d+)\s+\d+\s+R/g)) toUnicodeRefs.add(Number(m[1]));
+    }
+    for (const num of toUnicodeRefs) {
         const decoded = getDecoded(num);
         if (!decoded) continue;
         const str = decoded.toString('latin1');
@@ -759,6 +771,7 @@ function extractPdfText(buffer) {
             const streamStr = decoded.toString('latin1');
             const extracted = extractTextFromContentStream(streamStr, pageFonts, singleFallbackCMap);
             if (extracted.trim()) chunks.push(extracted);
+            objects.get(cNum).decoded = undefined;
         }
     }
 
@@ -767,8 +780,9 @@ function extractPdfText(buffer) {
         if (usedStreams.has(num) || cmapsByObj.has(num)) continue;
         const decoded = getDecoded(num);
         if (!decoded) continue;
+        objects.get(num).decoded = undefined;
         const streamStr = decoded.toString('latin1');
-        if (/\b(?:BT|Tj|TJ)\b/.test(streamStr)) {
+        if (/\bBT\b/.test(streamStr) && /\bT[jJ]\b/.test(streamStr)) {
             const extracted = extractTextFromContentStream(streamStr, globalFontMap, singleFallbackCMap);
             if (extracted.trim()) chunks.push(extracted);
         }
@@ -802,8 +816,9 @@ function extractNaicsCodes(text, knownNaics = new Set()) {
         }
 
         if (inNaicsBlock || /\bNAICS\b/i.test(line)) {
-            for (const m of line.matchAll(/\b(\d{6})\b/g)) {
-                const code = m[1];
+            // Letter spacing in some PDFs splits a code ("54151 1"), so one space between digits is allowed here.
+            for (const m of line.matchAll(/(?<!\d)(\d(?: ?\d){5})(?!\d)/g)) {
+                const code = m[1].replace(/ /g, '');
                 if (knownNaics.has(code) || NAICS_SECTORS.has(code.slice(0, 2))) {
                     found.add(code);
                 }

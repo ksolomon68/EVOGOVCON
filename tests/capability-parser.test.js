@@ -499,3 +499,34 @@ test('updated profile and document EJS templates render percentage complete and 
     assert.match(docsHtml, /93%/);
     assert.match(docsHtml, /Regional Fiber Conduit RFQ/);
 });
+
+test('large images are not decompressed while reading PDF text', () => {
+    const zlib = require('zlib');
+    const cp = require('../server/services/capability-parser');
+    const image = zlib.deflateSync(Buffer.alloc(15 * 1024 * 1024));
+    const content = Buffer.from('BT /F1 12 Tf 72 720 Td (NAICS Codes: 513210, 518210) Tj ET');
+    const pdf = Buffer.concat([
+        Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'),
+        ...Array.from({ length: 20 }, (_, i) => Buffer.concat([
+            Buffer.from(`${i + 2} 0 obj\n<< /Type /XObject /Subtype /Image /Width 1000 /Height 5000 /BitsPerComponent 8 /Filter /FlateDecode /Length ${image.length} >>\nstream\n`),
+            image, Buffer.from('\nendstream\nendobj\n')])),
+        Buffer.from(`30 0 obj\n<< /Length ${content.length} >>\nstream\n`), content, Buffer.from('\nendstream\nendobj\n'),
+        Buffer.from('31 0 obj\n<< /Type /Page /Contents 30 0 R /Resources << /Font << /F1 1 0 R >> >> >>\nendobj\ntrailer\n<< >>\n%%EOF\n')
+    ]);
+    const before = process.memoryUsage().external;
+    const started = Date.now();
+    const text = cp.extractPdfText(pdf);
+    assert.match(text, /513210, 518210/);
+    assert.ok(Date.now() - started < 1000, 'read quickly');
+    assert.ok(process.memoryUsage().external - before < 64 * 1024 * 1024, 'did not inflate the images');
+});
+
+test('letter-spaced NAICS codes and Information-sector codes are recognized', () => {
+    const cp = require('../server/services/capability-parser');
+    const parsed = cp.parseCapabilityStatement('NAICS Codes\n513210 – Software Publishers\n54151 1 – Custom Computer Programming\nPhone: (214) 555-0100', {});
+    assert.deepEqual(parsed.naics_codes, ['513210', '541511']);
+    const directory = require('../server/services/naics-directory').CODES;
+    assert.equal(Object.keys(directory).length, 1012);
+    assert.equal(directory['513210'], 'Software Publishers');
+    assert.ok(Object.keys(directory).filter(code => code.startsWith('51')).length > 20);
+});

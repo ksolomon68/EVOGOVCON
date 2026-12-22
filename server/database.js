@@ -643,6 +643,7 @@ async function initDatabase() {
         await require('./services/plan-copy-migration')(db);
         await require('./services/remove-phone-migration')(db);
         await require('./services/plain-copy-migration')(db);
+        await require('./services/naics-directory')(db);
         await require('./services/ecosystem-schema')(db);
         await require('./services/plan-features-schema')(db);
         await require('./services/opportunity-import').migrate(db);
