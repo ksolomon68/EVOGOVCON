@@ -4,121 +4,358 @@ const f = locals.filters || {};
 const path = locals.searchPath || '/opportunities';
 const jobs = locals.user?.type === 'worker' && !locals.contracts;
 const member = jobs || locals.user?.type === 'business';
+const myCodeSet = new Set((locals.memberCodes || []).map(String));
 const query = new URLSearchParams();
 if (locals.contracts) query.set('board','contracts');
 const reset = path + (query.size ? '?' + query : '');
-for (const key of ['q','category','naics','mine','closing']) {
+for (const key of ['q','category','naics','source','sort','mine','closing']) {
     if (f[key]) query.set(key, f[key] === true ? '1' : f[key]);
 }
-const current = Math.max(0, rows.findIndex(row=>String(row.id)===locals.selected));
+const selectedIdx = locals.selected ? rows.findIndex(row => String(row.id) === String(locals.selected)) : -1;
 const saved = new Set((locals.savedIds || []).map(String));
 const applied = new Set((locals.appliedIds || []).map(String));
+
+function sourceUrl(srcVal) {
+    const p = new URLSearchParams(query);
+    p.delete('view');
+    if (srcVal) p.set('source', srcVal);
+    else p.delete('source');
+    const qs = p.toString();
+    return path + (qs ? '?' + qs : '');
+}
 %>
 <%- include('../partials/flash') %>
-<section class="live-board" aria-labelledby="board-heading">
-<header><small>EVOGOVCON / OPEN LISTINGS</small>
-<h1 id="board-heading"><%= jobs ? 'Trade jobs' : 'Contract opportunities' %></h1>
-<form method="get" action="<%= path %>">
-    <% if (locals.contracts) { %><input type="hidden" name="board" value="contracts"><% } %>
-    <div class="board-fields">
-        <label>Keyword or location<input name="q" value="<%= f.q %>" placeholder="Fiber, Dallas, TxDOT…"></label>
-        <label>Industry codes<input name="naics" value="<%= f.naics %>" placeholder="237130, 238210"></label>
-        <label>Trade<select name="category"><option value="">All trades</option>
-        <% [
-                    { val: 'fiber-broadband', label: 'Fiber & Broadband (NAICS 237130 / 517311)' },
-                    { val: 'electrical', label: 'Electrical & Power Systems (NAICS 238210)' },
-                    { val: 'concrete-cement', label: 'Concrete, Civil & Bridge (NAICS 237310 / 238110)' },
-                    { val: 'cell-site-tech', label: 'Cell Site & Tower Tech (NAICS 517311)' },
-                    { val: 'cdl-trucking', label: 'CDL Freight & Heavy Haul (NAICS 484110 / 484220)' },
-                    { val: 'welding-fabrication', label: 'Structural Welding & Fabrication (NAICS 332312)' },
-                    { val: 'heavy-civil-equipment', label: 'Heavy Civil & Directional Boring (NAICS 238910)' },
-                    { val: 'plumbing-hvac', label: 'Commercial Mechanical & HVAC (NAICS 238220)' },
-                    { val: 'structured-cabling', label: 'Structured Cabling & Low-Voltage (NAICS 541512)' },
-                    { val: 'environmental', label: 'Environmental Services & NEPA (NAICS 541620)' }
-                ].forEach(function(cat) { %>
-                    <option value="<%= cat.val %>" <%= f.category === cat.val ? 'selected' : '' %>><%= cat.label %></option>
-                <% }) %>
-            </select></label>
-        <button class="btn btn-primary">Search</button>
+
+<section class="live-board" aria-labelledby="board-heading" data-has-selected="<%= selectedIdx >= 0 ? '1' : '0' %>">
+  <header class="opp-board-hero">
+    <div class="opp-board-hero-top">
+      <div class="opp-board-eyebrow">
+        <span class="opp-live-dot" aria-hidden="true"></span>
+        <small>EVOGOVCON // <%= jobs ? 'TRADE WORKFORCE DISPATCH' : 'ACTIVE PROCUREMENT FEED' %></small>
+      </div>
+      <span class="opp-count-pill" role="status"><%= rows.length %> open result<%= rows.length === 1 ? '' : 's' %></span>
     </div>
-    <div class="board-filters">
-        <% if (member) { %><label><input type="checkbox" name="mine" value="1" <%= f.mine?'checked':'' %>> Matches my codes</label><% } %>
-        <label><input type="checkbox" name="closing" value="1" <%= f.closing?'checked':'' %>> Closing within 7 days</label>
-        <a href="<%= reset %>">Reset</a>
-        <strong role="status"><%= rows.length %> result<%= rows.length===1?'':'s' %></strong>
-    </div>
-</form></header>
-<% if (!rows.length) { %>
-    <p class="board-empty"><% if (locals.needsCodes) { %><a href="<%= basePath %>/profile">Add your NAICS codes</a> to find matches.<% } else { %>No listings found. <a href="<%= reset %>">Clear filters</a><% } %></p>
-<% } else { %>
-<% if (locals.selected && String(rows[current].id)!==locals.selected) { %><p class="board-empty">That listing is unavailable in these results.</p><% } %>
-<div class="board-split">
-<div class="board-results" id="board-results">
-<% rows.forEach((opp,i)=>{
-    const id=String(opp.id);
-    query.set('view',id);
-    const url=path+'?'+query;
-    const agency=opp.posted_by_name || opp.source || 'Public posting';
-    const codes=opp.codes.join(', ');
-    const value=String(opp.estimated_value ?? '').trim();
-    const ref=String(opp.project_ref || '');
-    const external=/^https?:\/\//i.test(opp.external_url || '');
-%>
-<div class="board-entry">
-    <div class="board-row">
-        <a href="<%= url %>#listing-<%= i %>" aria-controls="listing-<%= i %>" aria-current="<%= current===i %>">
-            <small><%= agency %></small><strong><%= opp.title %></strong>
-            <span><%= codes ? 'NAICS '+codes : opp.category_name || opp.category %></span>
-            <b class="<%= opp.closing?'urgent':'' %>"><%= opp.remaining || opp.when %></b>
-        </a>
-        <% if (opp.canSave) { %>
-        <form id="bookmark-<%= i %>" method="post" action="<%= basePath %>/saved/toggle">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <input type="hidden" name="opportunity_id" value="<%= id %>">
-            <input type="hidden" name="redirect_to" value="<%= url %>">
-            <button aria-pressed="<%= saved.has(id) %>" aria-label="Save <%= opp.title %>" title="<%= saved.has(id)?'Remove from saved':'Save opportunity' %>"><%= saved.has(id)?'★':'☆' %></button>
-        </form>
+
+    <h1 id="board-heading"><%= jobs ? 'Trade Jobs & Field Subcontracting' : 'Contract Opportunities' %></h1>
+    <p class="opp-board-subtitle">
+      <%= jobs
+        ? 'Browse open field trade positions posted by subcontractors, filter by NAICS classification, and apply directly.'
+        : 'Filter federal SAM.gov solicitations, TxDOT lettings, and Prime Contractor RFQs by six-digit NAICS code, trade, or deadline.' %>
+    </p>
+
+    <form method="get" action="<%= path %>" class="opp-filter-form">
+      <% if (locals.contracts) { %><input type="hidden" name="board" value="contracts"><% } %>
+      <% if (f.source) { %><input type="hidden" name="source" value="<%= f.source %>"><% } %>
+
+      <div class="board-fields">
+        <label class="opp-field">
+          <span>Keyword or location</span>
+          <input name="q" value="<%= f.q || '' %>" placeholder="Fiber, Dallas, substation, TxDOT…">
+        </label>
+        <label class="opp-field">
+          <span>NAICS code(s)</span>
+          <input name="naics" value="<%= f.naics || '' %>" placeholder="e.g. 237130, 238210">
+        </label>
+        <label class="opp-field">
+          <span>Trade / Discipline</span>
+          <select name="category">
+            <option value="">All trades &amp; industries</option>
+            <% [
+              { val: 'fiber-broadband', label: 'Fiber & Broadband (237130 / 517311)' },
+              { val: 'electrical', label: 'Electrical & Power Systems (238210)' },
+              { val: 'concrete-cement', label: 'Concrete, Civil & Bridge (237310 / 238110)' },
+              { val: 'cell-site-tech', label: 'Cell Site & Tower Tech (517311)' },
+              { val: 'cdl-trucking', label: 'CDL Freight & Heavy Haul (484110 / 484220)' },
+              { val: 'welding-fabrication', label: 'Structural Welding & Fabrication (332312)' },
+              { val: 'heavy-civil-equipment', label: 'Heavy Civil & Directional Boring (238910)' },
+              { val: 'plumbing-hvac', label: 'Commercial Mechanical & HVAC (238220)' },
+              { val: 'structured-cabling', label: 'Structured Cabling & Low-Voltage (541512)' },
+              { val: 'environmental', label: 'Environmental Services & NEPA (541620)' }
+            ].forEach(function(cat) { %>
+              <option value="<%= cat.val %>" <%= f.category === cat.val ? 'selected' : '' %>><%= cat.label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="opp-field opp-field-sort">
+          <span>Sort by</span>
+          <select name="sort" onchange="this.form.requestSubmit()">
+            <option value="" <%= !f.sort ? 'selected' : '' %>>Newest posted</option>
+            <option value="closing" <%= f.sort === 'closing' ? 'selected' : '' %>>Closing soonest</option>
+          </select>
+        </label>
+        <button class="btn btn-primary opp-search-btn" type="submit">Search</button>
+      </div>
+
+      <div class="opp-filter-toolbar">
+        <% if (!jobs) { %>
+        <nav class="opp-source-tabs" aria-label="Filter by source">
+          <a href="<%= sourceUrl('') %>" class="opp-source-tab <%= !f.source ? 'is-active' : '' %>">All Sources</a>
+          <a href="<%= sourceUrl('prime') %>" class="opp-source-tab <%= f.source === 'prime' ? 'is-active' : '' %>">Prime RFQs</a>
+          <a href="<%= sourceUrl('sam') %>" class="opp-source-tab <%= f.source === 'sam' ? 'is-active' : '' %>">SAM.gov Federal</a>
+          <a href="<%= sourceUrl('txdot') %>" class="opp-source-tab <%= f.source === 'txdot' ? 'is-active' : '' %>">TxDOT</a>
+        </nav>
         <% } %>
-    </div>
-    <article id="listing-<%= i %>" class="board-detail" tabindex="-1" <%= current===i?'':'hidden' %>>
-        <small><%= agency %> · <%= opp.district_name || opp.location || 'Location unspecified' %></small>
-        <h2><%= opp.title %></h2>
-        <dl>
-            <dt>Deadline</dt><dd class="<%= opp.closing?'urgent':'' %>"><%= opp.when %></dd>
-            <dt><%= jobs?'Pay':'Value' %></dt><dd><%= value && !/^(tbd|n\/?a)$/i.test(value)?value:'Value not listed' %></dd>
-            <dt>NAICS</dt><dd><%= codes || 'Not listed' %></dd>
-            <dt><%= opp.source==='sam'?'Set-aside':'Certifications' %></dt><dd><%= opp.certifications || opp.certifications_required || 'Not listed' %></dd>
-            <% if (ref && ref.length<=24 && !/^[a-z]+-[0-9a-f]{16,}$/i.test(ref)) { %><dt>Reference</dt><dd><%= ref %></dd><% } %>
-        </dl>
-        <p><%= opp.scope_summary %></p>
-        <% if (opp.requirements && opp.requirements !== opp.certifications) { %><p>Requirements · <%= opp.requirements %></p><% } %>
-        <% if (opp.submission_method) { %><p>Submission instructions · <%= opp.submission_method %></p><% } %>
-        <div class="board-links">
-            <% if (opp.canSave) { %>
-            <button class="btn btn-secondary" form="bookmark-<%= i %>" type="submit"><%= saved.has(id)?'★ Saved':'☆ Save' %></button>
-            <% } %>
-            <% if (external) { %><a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer">Official posting ↗</a><% } %>
-            <% if (locals.user) { %><a href="/<%= jobs?'jobs':'opportunities' %>/<%= encodeURIComponent(id) %>">Full details &amp; attachments</a>
-            <% } else { %><a href="/login"><%= opp.posted_by_type==='external'?'Sign in to save':'Sign in to save or apply' %></a><% } %>
+
+        <div class="board-filters">
+          <% if (member) { %>
+          <label class="opp-toggle-chip">
+            <input type="checkbox" name="mine" value="1" <%= f.mine ? 'checked' : '' %>>
+            <span>Matches my NAICS</span>
+          </label>
+          <% } %>
+          <label class="opp-toggle-chip">
+            <input type="checkbox" name="closing" value="1" <%= f.closing ? 'checked' : '' %>>
+            <span>Closing in 7 days</span>
+          </label>
+          <% if (f.q || f.category || f.naics || f.source || f.mine || f.closing || f.sort) { %>
+          <a href="<%= reset %>" class="opp-reset-link">Clear all filters</a>
+          <% } %>
         </div>
-        <% if (opp.eligible && applied.has(id)) { %><strong>Application Submitted</strong>
-        <% } else if (opp.eligible) { %>
-        <details><summary class="btn btn-primary"><%= jobs?'Apply for job':'Apply / Submit Bid' %></summary>
-            <form method="post" action="<%= basePath %>/applications/apply">
+      </div>
+    </form>
+  </header>
+
+  <% if (!rows.length) { %>
+    <div class="board-empty">
+      <h3>No listings found matching your criteria</h3>
+      <p>
+        <% if (locals.needsCodes) { %>
+          You don't have any NAICS codes saved on your profile yet. <a href="<%= basePath %>/profile">Add your NAICS codes</a> to see automatic matches.
+        <% } else { %>
+          Try broadening your keyword or NAICS filter, or <a href="<%= reset %>">clear filters</a> to view all open opportunities.
+        <% } %>
+      </p>
+    </div>
+  <% } else { %>
+    <% if (locals.selected && selectedIdx === -1) { %>
+      <p class="opp-notice-banner">That specific listing is closed or outside your active filters.</p>
+    <% } %>
+
+    <div class="opp-feed" id="board-results">
+      <% rows.forEach((opp, i) => {
+        const id = String(opp.id);
+        query.set('view', id);
+        const url = path + '?' + query;
+        const isSam = opp.source === 'sam';
+        const isTxdot = opp.source === 'txdot';
+        const sourceBadge = jobs
+          ? { label: 'Trade Job', cls: 'src-job' }
+          : isSam
+            ? { label: 'SAM.gov Federal', cls: 'src-sam' }
+            : isTxdot
+              ? { label: 'TxDOT Letting', cls: 'src-txdot' }
+              : { label: 'Prime RFQ', cls: 'src-prime' };
+        const agency = opp.posted_by_name || (isSam ? 'U.S. Federal Agency (SAM.gov)' : isTxdot ? 'Texas Department of Transportation' : 'EVOGOVCON Contracting');
+        const location = opp.district_name || opp.location || '';
+        const codes = Array.isArray(opp.codes) ? opp.codes : [];
+        const rawValue = String(opp.estimated_value ?? '').trim();
+        const hasValue = Boolean(rawValue && !/^(tbd|n\/?a|not specified)$/i.test(rawValue));
+        const rawCerts = String(opp.certifications || opp.certifications_required || '').trim();
+        const certTokens = rawCerts && !/^(none|n\/?a|not listed|not specified)$/i.test(rawCerts)
+          ? rawCerts.split(/[,;|•]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+          : [];
+        const ref = String(opp.project_ref || '');
+        const external = /^https?:\/\//i.test(opp.external_url || '');
+        const isSelected = selectedIdx === i;
+        const isSaved = saved.has(id);
+        const isApplied = applied.has(id);
+        const hasMatchingCode = codes.some(c => myCodeSet.has(String(c)));
+      %>
+      <div class="opp-card board-entry <%= isSelected ? 'is-selected' : '' %> <%= hasMatchingCode ? 'is-naics-match' : '' %>" data-card-index="<%= i %>">
+        <div class="opp-card-main">
+          <!-- Top meta bar: Source pill, Agency/Location, Urgency & Bookmark -->
+          <div class="opp-card-top">
+            <div class="opp-card-origin">
+              <span class="opp-src-pill <%= sourceBadge.cls %>"><%= sourceBadge.label %></span>
+              <span class="opp-agency-name"><%= agency %></span>
+              <% if (location) { %>
+                <span class="opp-meta-sep" aria-hidden="true">&bull;</span>
+                <span class="opp-location"><%= location %></span>
+              <% } %>
+            </div>
+
+            <div class="opp-card-top-right">
+              <% if (opp.remaining || opp.when) { %>
+                <span class="opp-deadline-pill <%= opp.closing ? 'urgent' : '' %>" title="<%= opp.when %>">
+                  <%= opp.remaining || opp.when %>
+                </span>
+              <% } %>
+              <% if (opp.canSave) { %>
+                <form id="bookmark-<%= i %>" method="post" action="<%= basePath %>/saved/toggle" class="opp-bookmark-form">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="opportunity_id" value="<%= id %>">
+                  <input type="hidden" name="redirect_to" value="<%= url %>">
+                  <button type="submit" class="opp-bookmark-btn" aria-pressed="<%= isSaved %>" aria-label="Save <%= opp.title %>" title="<%= isSaved ? 'Remove from saved' : 'Save opportunity' %>"><%= isSaved ? '★' : '☆' %></button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- Title & Scope Excerpt -->
+          <h2 class="opp-card-title">
+            <a href="<%= url %>#listing-<%= i %>" class="opp-card-link" aria-controls="listing-<%= i %>" aria-current="<%= isSelected %>"><%= opp.title %></a>
+          </h2>
+
+          <% if (opp.scope_summary) { %>
+            <p class="opp-card-excerpt"><%= opp.scope_summary %></p>
+          <% } %>
+
+          <!-- Badges & Footer Actions -->
+          <div class="opp-card-bottom">
+            <div class="opp-card-tags">
+              <% if (codes.length) { %>
+                <% codes.slice(0, 4).forEach(function(code) { %>
+                  <span class="opp-naics-chip <%= myCodeSet.has(String(code)) ? 'is-match' : '' %>">NAICS <%= code %></span>
+                <% }) %>
+                <% if (codes.length > 4) { %>
+                  <span class="opp-naics-chip">+<%= codes.length - 4 %> more</span>
+                <% } %>
+              <% } else if (opp.category_name || opp.category) { %>
+                <span class="opp-cat-chip"><%= opp.category_name || opp.category %></span>
+              <% } %>
+
+              <% certTokens.forEach(function(cert) { %>
+                <span class="opp-cert-chip"><%= cert %></span>
+              <% }) %>
+
+              <% if (hasValue) { %>
+                <span class="opp-val-chip"><%= rawValue %></span>
+              <% } %>
+
+              <% if (opp.eligible && isApplied) { %>
+                <span class="opp-applied-chip">&#10003; Application Submitted</span>
+              <% } %>
+            </div>
+
+            <div class="opp-card-actions">
+              <a href="<%= url %>#listing-<%= i %>" class="opp-action-btn opp-action-detail" data-drawer-trigger="listing-<%= i %>">
+                <%= (opp.eligible && !isApplied) ? (jobs ? 'Review & Apply' : 'Review & Bid') : 'View Details' %> &rarr;
+              </a>
+              <% if (external) { %>
+                <a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer" class="opp-action-btn opp-action-ext">Official posting &#8599;</a>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail Panel (moves into Slide-Out Drawer on click or ?view=id; works inline without JS) -->
+        <article id="listing-<%= i %>" class="board-detail opp-detail-panel" tabindex="-1" <%= isSelected ? '' : 'hidden' %>>
+          <div class="opp-detail-head">
+            <div class="opp-detail-badges">
+              <span class="opp-src-pill <%= sourceBadge.cls %>"><%= sourceBadge.label %></span>
+              <% if (opp.remaining || opp.when) { %>
+                <span class="opp-deadline-pill <%= opp.closing ? 'urgent' : '' %>"><%= opp.remaining || opp.when %></span>
+              <% } %>
+            </div>
+            <small class="opp-detail-org"><%= agency %><%= location ? ' · ' + location : '' %></small>
+            <h2><%= opp.title %></h2>
+          </div>
+
+          <dl class="opp-detail-grid">
+            <div>
+              <dt>Deadline</dt>
+              <dd class="<%= opp.closing ? 'urgent' : '' %>"><%= opp.when %></dd>
+            </div>
+            <div>
+              <dt><%= jobs ? 'Pay / Rate' : 'Estimated Value' %></dt>
+              <dd><%= hasValue ? rawValue : 'Not listed' %></dd>
+            </div>
+            <div>
+              <dt>NAICS Codes</dt>
+              <dd><%= codes.length ? codes.join(', ') : 'Not listed' %></dd>
+            </div>
+            <div>
+              <dt><%= isSam ? 'Set-Aside' : 'Certifications' %></dt>
+              <dd><%= rawCerts || 'Not specified' %></dd>
+            </div>
+            <% if (ref && ref.length <= 24 && !/^[a-z]+-[0-9a-f]{16,}$/i.test(ref)) { %>
+            <div>
+              <dt>Reference ID</dt>
+              <dd><%= ref %></dd>
+            </div>
+            <% } %>
+          </dl>
+
+          <div class="opp-detail-section">
+            <h3>Scope of Work</h3>
+            <p><%= opp.scope_summary || 'Refer to the official solicitation notice for complete scope details.' %></p>
+          </div>
+
+          <% if (opp.requirements && opp.requirements !== opp.certifications) { %>
+          <div class="opp-detail-section">
+            <h3>Requirements</h3>
+            <p><%= opp.requirements %></p>
+          </div>
+          <% } %>
+
+          <% if (opp.submission_method) { %>
+          <div class="opp-detail-section">
+            <h3>Submission Instructions</h3>
+            <p><%= opp.submission_method %></p>
+          </div>
+          <% } %>
+
+          <div class="board-links">
+            <% if (opp.canSave) { %>
+              <button class="btn btn-secondary" form="bookmark-<%= i %>" type="submit"><%= isSaved ? '★ Saved' : '☆ Save' %></button>
+            <% } %>
+            <% if (external) { %>
+              <a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Official posting &#8599;</a>
+            <% } %>
+            <% if (locals.user) { %>
+              <a href="/<%= jobs ? 'jobs' : 'opportunities' %>/<%= encodeURIComponent(id) %>" class="opp-full-link">Open full page &amp; attachments &rarr;</a>
+            <% } else { %>
+              <a href="/login" class="btn btn-primary"><%= opp.posted_by_type === 'external' ? 'Sign in to save' : 'Sign in to save or apply' %></a>
+            <% } %>
+          </div>
+
+          <% if (opp.eligible && isApplied) { %>
+            <div class="opp-detail-applied">
+              <strong>&#10003; Application Submitted</strong> — Track status in <a href="<%= basePath %>/applications">My Applications</a>.
+            </div>
+          <% } else if (opp.eligible) { %>
+            <div class="opp-detail-apply-box">
+              <h3><%= jobs ? 'Apply for This Trade Job' : 'Apply / Submit Bid Response' %></h3>
+              <form method="post" action="<%= basePath %>/applications/apply">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="opportunity_id" value="<%= id %>">
-                <label>Proposed amount (optional)<input name="proposed_amount" maxlength="100"></label>
-                <label>Describe your qualifications<textarea name="notes" maxlength="10000" rows="4" required></textarea></label>
-                <button class="btn btn-primary">Submit application</button>
-            </form>
-        </details>
-        <% } %>
-    </article>
-</div>
-<% }) %>
-</div>
-<div class="board-pane"></div>
-</div>
-<% } %>
+                <% if (!jobs) { %>
+                <label>
+                  <span>Proposed amount or rate (optional)</span>
+                  <input name="proposed_amount" maxlength="100" placeholder="e.g. $85,000 lump sum or $95/hr">
+                </label>
+                <% } %>
+                <label>
+                  <span>Qualifications, relevant experience &amp; availability *</span>
+                  <textarea name="notes" maxlength="10000" rows="4" required placeholder="Outline how you meet the scope, NAICS requirements, and schedule…"></textarea>
+                </label>
+                <button class="btn btn-primary" type="submit">Submit application</button>
+              </form>
+            </div>
+          <% } %>
+        </article>
+      </div>
+      <% }) %>
+    </div>
+
+    <div class="opp-pagination" id="opp-pagination" hidden>
+      <span class="opp-page-status" id="opp-page-status"></span>
+      <button type="button" class="btn btn-secondary" id="opp-load-more">Show more opportunities</button>
+    </div>
+
+    <!-- Slide-Out Detail Drawer -->
+    <div class="opp-drawer-backdrop" id="opp-drawer-backdrop" hidden>
+      <aside class="opp-drawer" id="opp-drawer" role="dialog" aria-modal="true" aria-label="Opportunity details">
+        <div class="opp-drawer-bar">
+          <div class="opp-drawer-nav">
+            <button type="button" class="opp-drawer-nav-btn" id="opp-drawer-prev" aria-label="Previous opportunity">&larr; Prev</button>
+            <button type="button" class="opp-drawer-nav-btn" id="opp-drawer-next" aria-label="Next opportunity">Next &rarr;</button>
+          </div>
+          <button type="button" class="opp-drawer-close" id="opp-drawer-close" aria-label="Close details">&times; Close</button>
+        </div>
+        <div class="opp-drawer-body board-pane" id="opp-drawer-body"></div>
+      </aside>
+    </div>
+  <% } %>
 </section>
-<script src="/js/live-board.js" defer></script>
+<script src="/js/live-board.js?v=2" defer></script>

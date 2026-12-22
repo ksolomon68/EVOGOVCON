@@ -5,26 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= locals.title ? locals.title + ' | EVOGOVCON' : 'EVOGOVCON' %></title>
   <meta name="description" content="<%= locals.description || 'EVOGOVCON — Connect the Contract. Build the Future. The government contract workforce ecosystem for workers, businesses, and prime contractors.' %>">
-  <link rel="icon" href="/images/favicon-96.png" type="image/png" sizes="96x96">
+  <link rel="icon" href="/images/favicon-96.png?v=2" type="image/png" sizes="96x96">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/design-system.css?v=3.8.0">
   <link rel="stylesheet" href="/css/main.css?v=3.8.4">
   <link rel="stylesheet" href="/css/dashboard-common.css?v=3.8.4">
-  <link rel="stylesheet" href="/css/dashboard-new.css?v=3.8.0">
   <link rel="stylesheet" href="/css/home.css?v=3.8.6">
   <link rel="stylesheet" href="/css/accessibility-widget.css?v=3.8.0">
-  <script src="https://primereachgov.com/license-gate.js"></script>
+  <link rel="stylesheet" href="/css/brand-logo.css?v=4">
+  <link rel="stylesheet" href="/css/portal-system.css?v=2">
+  <link rel="stylesheet" href="/css/live-board.css?v=4">
+  <% if (locals.activePage === 'home') { %>
+  <link rel="stylesheet" href="/css/dashboard-new.css?v=3.8.0" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/faq.css?v=3.8.0" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/directory-cards.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/role-workflows.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/portal-options.css?v=1" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/partners.css?v=6" media="print" onload="this.media='all'">
+  <% } else { %>
+  <link rel="stylesheet" href="/css/dashboard-new.css?v=3.8.0">
   <link rel="stylesheet" href="/css/faq.css?v=3.8.0">
   <link rel="stylesheet" href="/css/directory-cards.css?v=1">
-  <meta name="csrf-token" content="<%= locals.csrfToken || '' %>">
   <link rel="stylesheet" href="/css/role-workflows.css?v=1">
-  <link rel="stylesheet" href="/css/brand-logo.css?v=4">
   <link rel="stylesheet" href="/css/portal-options.css?v=1">
-    <link rel="stylesheet" href="/css/partners.css?v=6">
-    <link rel="stylesheet" href="/css/portal-system.css?v=2">
-    <link rel="stylesheet" href="/css/live-board.css?v=3">
+  <link rel="stylesheet" href="/css/partners.css?v=6">
+  <% } %>
+  <meta name="csrf-token" content="<%= locals.csrfToken || '' %>">
 </head>
 <body data-cms-page="<%= locals.cmsPageSlug || '' %>">
   <a href="#main" class="skip-link">Skip to main content</a>
@@ -39,14 +49,17 @@
   <%- include('../partials/nav') %>
   <main id="main"><%- body %></main>
   <%- include('../partials/footer') %>
-  <script src="/agency.config.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/accessibility-widget.js"></script>
-  <script src="/js/pwa.js?v=3.8.4"></script>
+  <% if (locals.cmsGlobal || locals.cmsPageData) { %>
+  <script id="evo-cms-bootstrap" type="application/json"><%- JSON.stringify({ slug: locals.cmsPageSlug || '', global: locals.cmsGlobal || null, page: locals.cmsPageData || null }).replace(/</g, '\\u003c') %></script>
+  <% } %>
+  <script src="/agency.config.js?v=3.8.5" defer></script>
+  <script src="/js/config.js?v=3.8.5" defer></script>
+  <script src="/js/accessibility-widget.js?v=3.8.5" defer></script>
+  <script src="/js/pwa.js?v=3.8.5" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
   <script src="/js/evo.js?v=3.8.3" defer></script>
   <script src="/js/directory-cards.js?v=2" defer></script>
-  <script src="/js/cms-renderer.js?v=3.8.1" defer></script>
+  <script src="/js/cms-renderer.js?v=3.8.2" defer></script>
 </body>
 </html>

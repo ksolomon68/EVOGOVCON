@@ -29,6 +29,30 @@
       </div>
     </div>
 
+    <% if (locals.stagedPdf) { %>
+    <div style="max-width:720px;margin:0 auto 1.5rem;padding:0.95rem 1.25rem;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);border-radius:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+      <span style="font-size:0.92rem;color:#A7F3D0;">
+        &#10003; <strong>Capability Statement Ready:</strong> <%= stagedPdf.original_name %> (<%= Math.max(1, Math.round((stagedPdf.size_bytes || 0) / 1024)) %> KB) will automatically attach to your business profile and run NAICS matching on registration.
+      </span>
+      <% if (currentStep !== 1) { %>
+      <a href="/business/register?step=1" style="font-size:0.85rem;color:#38BDF8;font-weight:600;text-decoration:underline;">Review Step 1</a>
+      <% } %>
+    </div>
+    <% } else if (currentStep === 1) { %>
+    <div class="register-form" style="margin-bottom:1.5rem;padding:1.25rem 1.5rem;background:linear-gradient(135deg,rgba(6,182,212,0.12),rgba(15,23,42,0.85));border:1px solid rgba(6,182,212,0.35);border-radius:14px;">
+      <h2 style="font-size:1.08rem;margin:0 0 0.35rem;color:#F8FAFC;">&#9889; Quick-Start: Upload Capability Statement PDF (Optional)</h2>
+      <p style="font-size:0.9rem;color:#CBD5E1;margin:0 0 0.9rem;line-height:1.5;">
+        Already have a Capability Statement PDF? Upload it first to pre-fill your company info, certifications, SAM.gov UEI, NAICS codes, and core capabilities across all 3 steps automatically.
+      </p>
+      <form method="POST" action="/business/register/quick-start" enctype="multipart/form-data" style="display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;margin:0;">
+        <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+        <label for="quickstart-statement" class="sr-only">Capability Statement PDF</label>
+        <input id="quickstart-statement" type="file" name="statement" accept="application/pdf,.pdf" required class="form-control" style="flex:1 1 260px;padding:0.45rem 0.75rem;">
+        <button type="submit" class="btn-primary" style="white-space:nowrap;">Upload &amp; Pre-Fill Registration</button>
+      </form>
+    </div>
+    <% } %>
+
     <form method="POST" action="/business/register" class="register-form" novalidate>
       <input type="hidden" name="step" value="<%= currentStep %>">
 
@@ -127,18 +151,20 @@
         <div class="form-group">
           <fieldset>
             <legend class="form-label">Business Certifications (select all that apply)</legend>
+            <% const regCerts = (locals.values?.certifications || []).map(function(c){ return String(c).toLowerCase(); }); %>
             <div class="checkbox-grid">
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="dbe" <%= (locals.values?.certifications || []).includes('dbe') ? 'checked' : '' %>><span>DBE (Disadvantaged Business Enterprise)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="mbe" <%= (locals.values?.certifications || []).includes('mbe') ? 'checked' : '' %>><span>MBE (Minority Business Enterprise)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="wbe" <%= (locals.values?.certifications || []).includes('wbe') ? 'checked' : '' %>><span>WBE (Women-Owned Business Enterprise)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="hub" <%= (locals.values?.certifications || []).includes('hub') ? 'checked' : '' %>><span>HUB (Texas Historically Underutilized Business)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="sdvosb" <%= (locals.values?.certifications || []).includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB (Service-Disabled Veteran-Owned)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="8a" <%= (locals.values?.certifications || []).includes('8a') ? 'checked' : '' %>><span>SBA 8(a) Program</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="sbe" <%= (locals.values?.certifications || []).includes('sbe') ? 'checked' : '' %>><span>SBE (Small Business Enterprise)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="aabe" <%= (locals.values?.certifications || []).includes('aabe') ? 'checked' : '' %>><span>AABE (African American Business Enterprise)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="vosb" <%= (locals.values?.certifications || []).includes('vosb') ? 'checked' : '' %>><span>VOSB (Veteran-Owned Small Business)</span></label>
-              <label class="checkbox-item"><input type="checkbox" name="certifications" value="none" <%= (locals.values?.certifications || []).includes('none') ? 'checked' : '' %>><span>None yet (I'm working on it)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="dbe" <%= regCerts.includes('dbe') ? 'checked' : '' %>><span>DBE (Disadvantaged Business Enterprise)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="mbe" <%= regCerts.includes('mbe') ? 'checked' : '' %>><span>MBE (Minority Business Enterprise)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="wbe" <%= (regCerts.includes('wbe') || regCerts.includes('wosb')) ? 'checked' : '' %>><span>WBE / WOSB (Women-Owned Business Enterprise)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="hub" <%= regCerts.includes('hub') ? 'checked' : '' %>><span>HUB (Texas Historically Underutilized Business)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="hubzone" <%= regCerts.includes('hubzone') ? 'checked' : '' %>><span>HUBZone</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="sdvosb" <%= regCerts.includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB (Service-Disabled Veteran-Owned)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="8a" <%= (regCerts.includes('8a') || regCerts.includes('8(a)')) ? 'checked' : '' %>><span>SBA 8(a) Program</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="vosb" <%= regCerts.includes('vosb') ? 'checked' : '' %>><span>VOSB (Veteran-Owned Small Business)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="sbe" <%= regCerts.includes('sbe') ? 'checked' : '' %>><span>SBE (Small Business Enterprise)</span></label>
+              <label class="checkbox-item"><input type="checkbox" name="certifications" value="aabe" <%= regCerts.includes('aabe') ? 'checked' : '' %>><span>AABE (African American Business Enterprise)</span></label>
             </div>
+            <span class="field-hint">Leave all unchecked if you do not hold any certifications yet.</span>
           </fieldset>
         </div>
 
@@ -154,10 +180,11 @@
           <label for="naics-input" class="form-label">NAICS Codes</label>
           <div class="tag-input-container" id="naics-tag-container">
             <div class="tag-list" id="naics-tag-list"></div>
-            <input type="text" id="naics-input" class="tag-input" placeholder="Type NAICS code and press Enter" autocomplete="off" aria-label="Add NAICS code">
+            <input type="text" id="naics-input" class="tag-input" placeholder="Search NAICS by keyword (e.g. electrical, fiber) or 6-digit code..." autocomplete="off" aria-label="Search or add NAICS code">
           </div>
           <input type="hidden" name="naics_codes_json" id="naics_codes_json" value="<%= locals.values?.naics_codes_json || '[]' %>">
-          <span class="field-hint">Enter 6-digit NAICS codes. Examples: 237130, 517311, 541512</span>
+          <script id="naics-directory-data" type="application/json"><%- JSON.stringify(locals.naicsDirectory || []).replace(/</g, '\\u003c') %></script>
+          <span class="field-hint">Search by industry keyword or type 6-digit NAICS codes (e.g. 237130, 517311, 541512).</span>
         </div>
 
         <div class="form-actions">
@@ -239,38 +266,4 @@
   </div>
 </section>
 
-<script>
-// Tag input for NAICS codes
-(function() {
-  const tagList = document.getElementById('naics-tag-list');
-  const input = document.getElementById('naics-input');
-  const hidden = document.getElementById('naics_codes_json');
-  if (!tagList) return;
-  let codes = [];
-  try { codes = JSON.parse(hidden.value) || []; } catch(e) { codes = []; }
-  function renderTags() {
-    tagList.innerHTML = '';
-    codes.forEach(function(code, i) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.innerHTML = code + ' <button type="button" aria-label="Remove ' + code + '">&times;</button>';
-      tag.querySelector('button').addEventListener('click', function() {
-        codes.splice(i, 1);
-        hidden.value = JSON.stringify(codes);
-        renderTags();
-      });
-      tagList.appendChild(tag);
-    });
-    hidden.value = JSON.stringify(codes);
-  }
-  renderTags();
-  input.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      const val = input.value.trim().replace(/,$/, '');
-      if (val && !codes.includes(val)) { codes.push(val); renderTags(); }
-      input.value = '';
-    }
-  });
-})();
-</script>
+<script src="/js/naics-autocomplete.js?v=1"></script>

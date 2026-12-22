@@ -9,19 +9,30 @@ function key(file){
     if(relative!=='global.json' && !/^pages\/[a-z0-9][a-z0-9-]{0,79}\.json$/.test(relative))throw new Error('Invalid content key.');
     return relative;
 }
+const CMS_CACHE_TTL_MS = 30 * 1000;
+const cmsCache = new Map();
+
 async function read(file){
     if(path.dirname(file)===path.join(root,'schemas'))return JSON.parse(await fs.readFile(file,'utf8'));
     const contentKey=key(file);
+    const hit=cmsCache.get(contentKey);
+    if(hit && hit.expiresAt>Date.now())return hit.value ? structuredClone(hit.value) : null;
     const [rows]=await execute('SELECT data,deleted FROM cms_content WHERE content_key=?',[contentKey]);
-    if(rows.length)return rows[0].deleted?null:require('./branding').display(JSON.parse(rows[0].data));
+    if(rows.length){
+        const val=rows[0].deleted?null:require('./branding').display(JSON.parse(rows[0].data));
+        cmsCache.set(contentKey,{value:val,expiresAt:Date.now()+CMS_CACHE_TTL_MS});
+        return val ? structuredClone(val) : null;
+    }
     let data;
     try{data=JSON.parse(await fs.readFile(file,'utf8'));}catch(err){if(err.code==='ENOENT')return null;throw err;}
     await execute('INSERT IGNORE INTO cms_content (content_key,data) VALUES (?,?)',[contentKey,JSON.stringify(data)]);
+    cmsCache.delete(contentKey);
     return read(file);
 }
 module.exports={read,
-    async write(file,data){await execute('INSERT INTO cms_content (content_key,data,deleted) VALUES (?,?,FALSE) ON DUPLICATE KEY UPDATE data=VALUES(data),deleted=FALSE',[key(file),JSON.stringify(data)]);},
-    async remove(file){await execute('INSERT INTO cms_content (content_key,data,deleted) VALUES (?,NULL,TRUE) ON DUPLICATE KEY UPDATE data=NULL,deleted=TRUE',[key(file)]);},
+    invalidateCache(contentKey){if(contentKey)cmsCache.delete(contentKey);else cmsCache.clear();},
+    async write(file,data){const k=key(file);await execute('INSERT INTO cms_content (content_key,data,deleted) VALUES (?,?,FALSE) ON DUPLICATE KEY UPDATE data=VALUES(data),deleted=FALSE',[k,JSON.stringify(data)]);cmsCache.delete(k);},
+    async remove(file){const k=key(file);await execute('INSERT INTO cms_content (content_key,data,deleted) VALUES (?,NULL,TRUE) ON DUPLICATE KEY UPDATE data=NULL,deleted=TRUE',[k]);cmsCache.delete(k);},
     async pages(){
         const files=new Set((await fs.readdir(path.join(root,'pages'))).filter(f=>f.endsWith('.json')));
         const [rows]=await execute("SELECT content_key FROM cms_content WHERE content_key LIKE 'pages/%'");

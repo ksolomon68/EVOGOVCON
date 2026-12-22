@@ -16,16 +16,46 @@
     </div>
     <p style="white-space:pre-wrap;line-height:1.7;color:var(--color-text-secondary);margin-bottom:1.75rem;"><%= profile.description || 'This member has not added a detailed description yet.' %></p>
 
+    <%
+      const radiusLabels = { local: 'Local (within 50 miles)', local_only: 'Local (within 50 miles)', regional: 'Regional (statewide)', statewide: 'Regional (statewide)', national: 'National' };
+      const samLabel = profile.sam_registered === 'yes'
+          ? 'Registered & Active (self-reported)'
+          : (profile.sam_registered === 'needs_help' || profile.sam_registered === 'pending' ? 'Registration in Progress' : (profile.sam_registered ? 'Not Registered' : null));
+      const radiusLabel = profile.service_radius ? (radiusLabels[String(profile.service_radius).toLowerCase()] || profile.service_radius) : null;
+    %>
+    <% if (samLabel || radiusLabel || profile.sam_uei) { %>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;padding:1rem 1.25rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:1.5rem;">
+        <% if (samLabel) { %>
+        <div>
+            <div style="font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748B;margin-bottom:0.2rem;">SAM.gov Status</div>
+            <div style="font-weight:600;color:#0F172A;"><%= samLabel %><% if (profile.sam_uei) { %> &middot; <span style="font-family:var(--font-family-mono,monospace);font-size:0.88rem;">UEI: <%= profile.sam_uei %></span><% } %></div>
+        </div>
+        <% } %>
+        <% if (radiusLabel) { %>
+        <div>
+            <div style="font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748B;margin-bottom:0.2rem;"><%= isWorker ? 'Travel Availability' : 'Service Radius' %></div>
+            <div style="font-weight:600;color:#0F172A;"><%= radiusLabel %></div>
+        </div>
+        <% } %>
+    </div>
+    <% } %>
+
     <% for(const field of ['naics','certifications']) { 
         let list=[]; 
         try { list = typeof profile[field] === 'string' ? JSON.parse(profile[field]) : profile[field]; } catch {} 
+        if (Array.isArray(list)) {
+            list = list.filter(function(item) {
+                const norm = String(item || '').trim().toLowerCase();
+                return norm && norm !== 'none' && norm !== 'none yet' && norm !== 'n/a';
+            });
+        }
         if(Array.isArray(list) && list.length) { 
     %>
         <div style="margin-bottom:1.5rem;">
             <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.6rem;color:#0F172A;"><%= field === 'naics' ? 'Registered NAICS Codes' : 'Active Licenses & Certifications' %></h3>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
                 <% list.forEach(function(item) { %>
-                    <span class="status-badge <%= field === 'naics' ? 'badge-cyan' : 'badge-success' %>"><%= item %></span>
+                    <span class="status-badge <%= field === 'naics' ? 'badge-cyan' : 'badge-success' %>"><%= field === 'certifications' ? String(item).toUpperCase().replace(/_/g, ' ') : item %></span>
                 <% }) %>
             </div>
         </div>
@@ -44,7 +74,37 @@
         <p style="color:var(--color-text-muted);font-style:italic;">No <%= isWorker ? 'resume' : 'capability statement' %> has been uploaded yet.</p>
     <% } %>
 
-    <div style="margin-top:2rem;padding-top:1.25rem;border-top:1px solid #E2E8F0;font-size:0.88rem;color:#64748B;">
-        🔒 Direct contact details and messaging become available when you connect with this member on EVOGOVCON.
+    <div style="margin-top:2rem;padding-top:1.25rem;border-top:1px solid #E2E8F0;">
+        <% if (locals.isSelf) { %>
+            <p style="font-size:0.9rem;color:#475569;margin:0;">This is how other EVOGOVCON members see your directory profile. <a href="/<%= locals.viewerPortal || (isWorker ? 'labor' : profile.type) %>/profile<%= profile.type === 'prime' ? '/edit' : '' %>" style="font-weight:600;color:var(--color-primary);">Edit my profile &rarr;</a></p>
+        <% } else if (locals.connectionRel && connectionRel.status === 'accepted') { %>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+                <span class="status-badge badge-success" style="padding:0.45rem 0.85rem;">&#10003; Connected with <%= profile.name %></span>
+                <a class="btn btn-primary btn-sm" href="/<%= viewerPortal %>/messages?recipient=<%= profile.type %>:<%= profile.id %>">Send Direct Message &rarr;</a>
+            </div>
+        <% } else if (locals.connectionRel && connectionRel.status === 'pending') { %>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+                <span class="status-badge badge-amber" style="padding:0.45rem 0.85rem;">&#9203; Connection Request Pending</span>
+                <a class="btn btn-secondary btn-sm" href="/<%= viewerPortal %>/connections">View Connection Requests &rarr;</a>
+            </div>
+        <% } else if (locals.canConnect && locals.viewerPortal) { %>
+            <div class="dash-card-header" style="margin-top:0;margin-bottom:0.75rem;">
+                <h2 style="font-size:1.1rem;margin:0;">Connect with <%= profile.name %></h2>
+            </div>
+            <p style="font-size:0.9rem;color:#64748B;margin-bottom:0.85rem;">Send a connection request to unlock direct messaging and document sharing on EVOGOVCON.</p>
+            <form method="post" action="/<%= viewerPortal %>/connect" class="directory-contact-form" style="max-width:560px;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="target_type" value="<%= profile.type %>">
+                <input type="hidden" name="target_id" value="<%= profile.id %>">
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <label for="connect-<%= profile.type %>-<%= profile.id %>" style="font-weight:600;display:block;margin-bottom:0.35rem;font-size:0.9rem;">Introductory Note (optional)</label>
+                    <textarea id="connect-<%= profile.type %>-<%= profile.id %>" name="message" rows="2" maxlength="1000" class="form-control" placeholder="Share a brief note on the project, trade, or subcontracting scope you'd like to discuss..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Send connection request</button>
+                <p role="status" class="profile-contact-status" style="margin-top:0.5rem;font-weight:600;"></p>
+            </form>
+        <% } else { %>
+            <p style="font-size:0.88rem;color:#64748B;margin:0;">&#128274; Direct contact details and messaging become available when eligible roles connect on EVOGOVCON.</p>
+        <% } %>
     </div>
 </section>

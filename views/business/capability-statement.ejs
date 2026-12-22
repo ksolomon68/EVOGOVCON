@@ -124,18 +124,34 @@
       text-decoration: none;
     }
     @media print {
-      .print-actions { display: none; }
+      .print-actions, .no-print { display: none !important; }
       .cap-page { padding: 0.4in 0.5in; }
       body { font-size: 10pt; }
     }
   </style>
 <link rel="stylesheet" href="/css/brand-logo.css?v=4">
 </head>
-<body><p class="no-print" style="padding:1rem"><a href="/business/profile#capability-statement">Upload or manage your PDF capability statement</a> · <a href="/business/analytics">View performance</a></p>
+<body>
+  <p class="no-print" style="padding:0.85rem 1.25rem;background:#0F172A;color:#E2E8F0;font-size:0.9rem;">
+    <a href="/business/profile#capability-statement" style="color:#38BDF8;font-weight:600;">Upload or manage your PDF capability statement</a> &middot;
+    <a href="/business/analytics" style="color:#38BDF8;font-weight:600;">View performance</a>
+    <% if (locals.capabilityDocument) { %> &middot; <span style="color:#34D399;">&#10003; Active PDF on profile: <%= capabilityDocument.original_name %></span><% } %>
+  </p>
+  <% if (locals.flash && locals.flash.message) { %>
+  <div class="no-print" role="alert" style="padding:0.75rem 1.25rem;background:<%= flash.type === 'error' ? '#FEF2F2' : '#ECFDF5' %>;color:<%= flash.type === 'error' ? '#991B1B' : '#065F46' %>;border-bottom:1px solid #CBD5E1;font-weight:600;text-align:center;">
+    <%= flash.message %>
+  </div>
+  <% } %>
 
-  <!-- Print Controls (hidden in print) -->
-  <div class="print-actions">
-    <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
+  <!-- Print & 1-Click Attach Controls (hidden in print) -->
+  <div class="print-actions" style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0.65rem;">
+    <% if (locals.csrfToken) { %>
+    <form method="POST" action="/business/capability-statement/save-pdf" style="display:inline;margin:0;">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn-print" style="background:#0F172A;border:2px solid #0F172A;margin:0;">&#9889; Generate &amp; Save PDF to My Profile</button>
+    </form>
+    <% } %>
+    <button class="btn-print" style="margin:0;" onclick="window.print()">Print / Save as PDF</button>
     <a href="/business/dashboard" class="btn-back">&larr; Back to Dashboard</a>
   </div>
 
@@ -144,8 +160,9 @@
     <!-- Header -->
     <div class="cap-header">
       <div class="cap-company">
+        <% const entityLabel = business.business_type || business.entity_type || ''; %>
         <h1><%= business.company_name || 'Your Company Name' %></h1>
-        <p><%= business.entity_type ? business.entity_type.replace(/_/g,' ').toUpperCase() : '' %><% if (business.years_in_business) { %> &bull; <%= business.years_in_business %> Years in Business<% } %></p>
+        <p><%= entityLabel ? String(entityLabel).replace(/_/g,' ').toUpperCase() : '' %><% if (business.years_in_business) { %><%= entityLabel ? ' • ' : '' %><%= business.years_in_business %> Years in Business<% } %></p>
       </div>
       <a href="/" class="cap-logo brand-logo-frame" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none;color:inherit;" aria-label="EVOGOVCON Home">
         <img src="/images/evogovcon-logo-v2-dark-text.png" alt="EVOGOVCON — Connects | Empowers | Wins" class="brand-logo-image brand-logo-on-light" width="1702" height="332">
@@ -192,21 +209,33 @@
         </div>
 
         <!-- Service Area -->
-        <% if (business.service_area) { %>
+        <%
+          const radiusMap = { local: 'Local (within 50 miles)', regional: 'Regional (statewide)', statewide: 'Regional (statewide)', national: 'National' };
+          const serviceAreaDisplay = business.service_area || radiusMap[business.service_radius] || '';
+        %>
+        <% if (serviceAreaDisplay) { %>
         <div class="cap-section">
           <h2>Service Area</h2>
-          <p><%= business.service_area %></p>
+          <p><%= serviceAreaDisplay %></p>
         </div>
         <% } %>
 
         <!-- Certifications -->
         <div class="cap-section">
           <h2>Certifications &amp; Designations</h2>
-          <% let certList = []; try { certList = JSON.parse(business.certifications || '[]'); } catch(e){} %>
+          <%
+            let certList = [];
+            if (Array.isArray(business.certifications)) certList = business.certifications;
+            else { try { certList = JSON.parse(business.certifications || '[]'); } catch(e){ certList = []; } }
+            certList = (Array.isArray(certList) ? certList : []).filter(function(c) {
+              const norm = String(c || '').trim().toLowerCase();
+              return norm && norm !== 'none' && norm !== 'none yet' && norm !== 'n/a';
+            });
+          %>
           <% if (certList.length > 0) { %>
             <div class="cert-pills">
               <% certList.forEach(function(cert) { %>
-                <span class="cert-pill"><%= cert.toUpperCase() %></span>
+                <span class="cert-pill"><%= String(cert).toUpperCase() %></span>
               <% }) %>
             </div>
           <% } else { %>
@@ -220,7 +249,16 @@
         <!-- NAICS Codes -->
         <div class="cap-section">
           <h2>NAICS Codes</h2>
-          <% let naicsList = []; try { naicsList = JSON.parse(business.naics_codes || '[]'); } catch(e){} %>
+          <%
+            let naicsList = [];
+            if (Array.isArray(business.naics_codes)) naicsList = business.naics_codes;
+            else { try { naicsList = JSON.parse(business.naics_codes || '[]'); } catch(e){ naicsList = []; } }
+            naicsList = Array.isArray(naicsList) ? naicsList.filter(Boolean) : [];
+            const naicsMap = Object.assign({}, locals.naicsDescriptions || {});
+            if (Array.isArray(locals.naicsDetails)) {
+              locals.naicsDetails.forEach(function(n) { if (n && n.code) naicsMap[String(n.code)] = n.description || ''; });
+            }
+          %>
           <% if (naicsList.length > 0) { %>
             <table class="naics-table">
               <thead>
@@ -233,7 +271,7 @@
                 <% naicsList.forEach(function(code) { %>
                   <tr>
                     <td><strong><%= code %></strong></td>
-                    <td><%= locals.naicsDescriptions ? (naicsDescriptions[code] || '') : '' %></td>
+                    <td><%= naicsMap[String(code)] || '' %></td>
                   </tr>
                 <% }) %>
               </tbody>

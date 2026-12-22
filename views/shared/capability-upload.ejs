@@ -46,9 +46,16 @@
 </form>
 
 <% if(user && user.type === 'business') { %>
-<p style="margin-top:1.5rem;font-size:0.92rem;color:var(--color-text-secondary);">
-    Need a statement? <a href="/business/capability-statement" style="color:var(--color-primary);font-weight:600;">Generate a one-page statement</a>, print it to PDF, then upload it here.
-</p>
+<div style="margin-top:1.5rem;padding:1rem 1.25rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+    <span style="font-size:0.92rem;color:var(--color-text-secondary);">
+        Don't have a PDF yet? Preview your <a href="/business/capability-statement" style="color:var(--color-primary);font-weight:600;">1-page Capability Statement</a> or generate and attach it to your profile in one click:
+    </span>
+    <form method="post" action="/business/capability-statement/save-pdf" style="margin:0;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (returnTo) { %><input type="hidden" name="return_to" value="<%= returnTo %>"><% } %>
+        <button type="submit" class="btn btn-secondary btn-sm" style="white-space:nowrap;">&#9889; Generate &amp; Save PDF to My Profile</button>
+    </form>
+</div>
 <% } %>
 
 <div style="margin-top:2rem;padding-top:1.25rem;border-top:1px solid #E2E8F0;">
