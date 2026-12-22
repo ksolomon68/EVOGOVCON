@@ -247,3 +247,58 @@ test('live-board snapshot caches per db handle and invalidates cleanly', async (
     await liveBoard.snapshot(mockDb);
     assert.equal(calls, 2);
 });
+
+test('opportunities-search renders full-width card feed, source pills, NAICS match highlight, and slide-out drawer', async () => {
+    const html = await ejs.renderFile(path.join(viewsDir, 'shared', 'opportunities-search.ejs'), {
+        opportunities: [
+            {
+                id: 'sam-1',
+                title: 'Fort Cavazos Substation Modernization',
+                source: 'sam',
+                posted_by_name: 'Dept. of the Army',
+                district_name: 'Killeen, TX',
+                codes: ['238210', '237130'],
+                certifications: 'SDVOSB, Small Business',
+                estimated_value: '$1.4M',
+                remaining: '6 days left',
+                when: 'Jan 15, 2030',
+                closing: true,
+                scope_summary: 'Replace medium-voltage breakers and fiber telemetry.',
+                external_url: 'https://sam.gov/opp/1',
+                canSave: true,
+                eligible: false
+            },
+            {
+                id: 'rfq-2',
+                title: 'Dallas Corridor Fiber Splicing Subcontract',
+                source: null,
+                posted_by_name: 'Lone Star Prime',
+                district_name: 'Dallas, TX',
+                codes: ['237130'],
+                certifications: 'DBE, HUB',
+                estimated_value: '$320,000',
+                remaining: '14 days left',
+                when: 'Jan 23, 2030',
+                closing: false,
+                scope_summary: 'Splice 144-count single-mode fiber along I-35E.',
+                canSave: true,
+                eligible: true
+            }
+        ],
+        memberCodes: ['237130'],
+        user: { id: 5, type: 'business' },
+        csrfToken: 'csrf-board',
+        basePath: '/business',
+        savedIds: ['sam-1'],
+        appliedIds: [],
+        filters: { source: '' }
+    });
+
+    assert.match(html, /class="opp-feed"/);
+    assert.match(html, /SAM\.gov Federal/);
+    assert.match(html, /Prime RFQ/);
+    assert.match(html, /opp-naics-chip is-match">NAICS 237130/);
+    assert.match(html, /id="opp-drawer"/);
+    assert.match(html, /opp-source-tabs/);
+});
+

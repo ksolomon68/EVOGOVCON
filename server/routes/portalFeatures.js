@@ -22,7 +22,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const contracts = req.path === '/opportunities' && req.query.board === 'contracts';
-        const [q, category, naics] = ['q','category','naics'].map(key =>
+        const [q, category, naics, source, sort] = ['q','category','naics','source','sort'].map(key =>
             typeof req.query[key] === 'string' ? req.query[key].trim() : '');
         const member = !(contracts && roleType === 'worker') && req.user && ['business','worker'].includes(roleType);
         const mine = !!member && req.query.mine === '1';
@@ -30,6 +30,14 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
 
         const conditions = [openSql, 'listing_type=?'];
         const params = [contracts ? 'opportunity' : policy.listingType(roleType) || 'opportunity'];
+
+        if (source === 'sam') {
+            conditions.push("source = 'sam'");
+        } else if (source === 'txdot') {
+            conditions.push("source = 'txdot'");
+        } else if (source === 'prime') {
+            conditions.push("(source IS NULL OR source = '')");
+        }
 
         if (q && q.trim()) {
             conditions.push('(title LIKE ? OR scope_summary LIKE ? OR posted_by_name LIKE ? OR district_name LIKE ?)');
@@ -72,7 +80,8 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
 
         const { listing } = require('../services/live-board');
         const { memberCodes } = require('../services/naics-matching');
-        const myCodes = mine ? new Set(await memberCodes(db,roleType,req.user.id)) : null;
+        const memberCodeList = member ? await memberCodes(db, roleType, req.user.id) : [];
+        const myCodes = new Set(memberCodeList);
         const now = Date.now();
         const results = opportunities.map(row=>({
             ...listing(row,now),
@@ -80,12 +89,15 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             eligible: !!member && policy.canApply(roleType,row)
         })).filter(item=>
             (!closing || item.closing) && (!mine || item.codes.some(code=>myCodes.has(code))));
-        if (closing) results.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date)));
+        if (closing || sort === 'closing') {
+            results.sort((a,b)=>String(a.due_date || '9999-99-99').localeCompare(String(b.due_date || '9999-99-99')));
+        }
         res.render('shared/opportunities-search', {
             activePage: req.path === '/opportunities' ? 'opportunities' : undefined,
             contracts,
             selected: String(req.query.view || ''),
             needsCodes: mine && !myCodes.size,
+            memberCodes: memberCodeList,
             searchPath: req.path === '/opportunities' ? '/opportunities' : basePath + '/search',
             title: !contracts && roleType === 'worker' ? 'Find Jobs | EVOGOVCON' : 'Search Opportunities | EVOGOVCON',
             flash: getFlash(req) || res.locals.flash,
@@ -94,7 +106,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             savedIds,
             appliedIds,
             returnPath: req.originalUrl,
-            filters: { q, category, naics, mine, closing }
+            filters: { q, category, naics, mine, closing, source, sort }
         });
     } catch (err) {
         console.error(`EVOGOVCON [${basePath}/search]:`, err);
