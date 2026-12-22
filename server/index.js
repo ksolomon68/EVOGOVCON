@@ -165,15 +165,24 @@ app.get('/uploads/cms-media/:filename', async (req,res,next)=>{
 });
 
 // ── Static files ──────────────────────────────────────────────────
+// Files linked with a ?v= version are cached by browsers for a week (bump the
+// version when the file changes); everything else is revalidated with an ETag
+// each time, so an unchanged file costs a tiny 304 instead of a full download.
+const staticOptions = {
+    setHeaders(res) {
+        const url = (res.req && (res.req.originalUrl || res.req.url)) || '';
+        res.setHeader('Cache-Control', /[?&]v=/.test(url) ? 'public, max-age=604800' : 'public, no-cache');
+    }
+};
 const publicPath = path.join(root, 'public');
-app.use(express.static(publicPath, { etag: false, lastModified: false }));
+app.use(express.static(publicPath, staticOptions));
 
 // Also serve the old /images, /css, /js, /uploads root directories for backwards compat
-app.use('/images',  express.static(path.join(root, 'images')));
-app.use('/assets',  express.static(path.join(root, 'assets')));
-app.use('/css',     express.static(path.join(root, 'css')));
-app.use('/js',      express.static(path.join(root, 'js')));
-app.use('/uploads', express.static(path.join(root, 'uploads')));
+app.use('/images',  express.static(path.join(root, 'images'), staticOptions));
+app.use('/assets',  express.static(path.join(root, 'assets'), staticOptions));
+app.use('/css',     express.static(path.join(root, 'css'), staticOptions));
+app.use('/js',      express.static(path.join(root, 'js'), staticOptions));
+app.use('/uploads', express.static(path.join(root, 'uploads'), staticOptions));
 
 // Serve the client-side agency.config.js file from root
 app.get('/agency.config.js', (req, res) => {
