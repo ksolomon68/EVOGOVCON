@@ -825,11 +825,14 @@ router.get('/faq', async (req, res, next) => {
 });
 
 // ── POST /business/profile/section ────────────────────────────────────────────
-router.post('/profile/section', requireType('business'), async (req, res) => {
+// Section saves may arrive as URL-encoded or multipart. Without this parser a
+// multipart body is ignored and nothing gets written.
+const sectionFields = multer({ limits: { fields: 40, fieldSize: 200 * 1024 } }).none();
+router.post('/profile/section', requireType('business'), sectionFields, async (req, res) => {
     try {
         const db = getDb();
         const userId = req.user.id;
-        const section = req.body.section;
+        const section = req.body?.section;
 
         const updates = {};
 
@@ -865,10 +868,12 @@ router.post('/profile/section', requireType('business'), async (req, res) => {
                 break;
         }
 
-        if (Object.keys(updates).length) {
-            const setClauses = Object.keys(updates).map(k => `${k} = ?`).join(', ');
-            await db.execute(`UPDATE businesses SET ${setClauses} WHERE id = ?`, [...Object.values(updates), userId]);
+        // Never report success when there was nothing to write.
+        if (!Object.keys(updates).length) {
+            return res.status(400).json({ success: false, error: 'Nothing was received to save. Refresh the page and try again.' });
         }
+        const setClauses = Object.keys(updates).map(k => `${k} = ?`).join(', ');
+        await db.execute(`UPDATE businesses SET ${setClauses} WHERE id = ?`, [...Object.values(updates), userId]);
 
         const completion = await capabilityParser.refreshProfileCompletion(db, 'business', userId);
         const pct = completion.pct;

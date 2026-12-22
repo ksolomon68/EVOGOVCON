@@ -12,9 +12,12 @@
     <div class="profile-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
       <div>
         <h1>Edit Business Profile</h1>
-        <p class="section-sub">Each section saves independently — complete all sections to maximize visibility.</p>
+        <p class="section-sub">Edit any section, then use Save all changes at the bottom. View my profile shows what other members see.</p>
       </div>
-      <a href="/business/dashboard" class="btn-sm btn-secondary">&larr; Dashboard</a>
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+        <a href="/directory/business/<%= locals.business?.id %>" class="btn-sm btn-primary profile-action">View my profile</a>
+        <a href="/business/dashboard" class="btn-sm btn-secondary profile-action">&larr; Dashboard</a>
+      </div>
     </div>
 
     <%- include('../partials/flash') %>
@@ -104,8 +107,7 @@
         <div class="statement-suggestion" id="statement-description" style="margin-top:.75rem;padding:.85rem 1rem;border:1px solid #BAE6FD;background:#F0F9FF;border-radius:8px;font-size:.9rem;color:#0F172A;">
           <strong style="display:block;margin-bottom:.35rem;">From your capability statement</strong>
           <p id="statement-description-text" style="margin:0 0 .6rem;white-space:pre-line;"><%= locals.statementDescription %></p>
-          <button type="button" class="btn-sm btn-secondary" id="use-statement-description">Use this description</button>
-          <span style="margin-left:.5rem;color:#475569;">Then click Save.</span>
+          <button type="button" class="btn-sm btn-secondary profile-action" id="use-statement-description">Use and save this description</button>
         </div>
         <% } %>
       </div>
@@ -228,59 +230,132 @@
       </div>
     </form>
 
+    <div class="profile-save-bar">
+      <span id="profile-save-state" role="status">All changes saved</span>
+      <div>
+        <a href="/directory/business/<%= locals.business?.id %>" class="btn-sm btn-secondary profile-action">View my profile</a>
+        <button type="button" class="btn-sm btn-primary profile-action" id="save-all">Save all changes</button>
+      </div>
+    </div>
+
   </div>
 </section>
 
+<style>
+  .profile-action { display:inline-flex; align-items:center; justify-content:center; min-height:44px; }
+  .profile-save-bar { position:sticky; bottom:0; z-index:20; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding:.75rem 1rem; background:#fff; color:#0F172A; border:1px solid #E2E8F0; border-radius:12px; box-shadow:0 -4px 16px rgba(15,23,42,.12); }
+  .profile-save-bar > div { display:flex; gap:.5rem; }
+  #profile-save-state { font-weight:600; font-size:.9rem; }
+  @media (max-width:560px) {
+    .profile-save-bar > div { width:100%; }
+    .profile-save-bar > div > * { flex:1; }
+  }
+</style>
+
 <script src="/js/naics-autocomplete.js?v=1"></script>
 <script>
-// Copy the statement's description into the Service Description box for review.
+// Saving. Each section posts on its own; "Save all changes" posts every edited one.
+var sectionForms = Array.from(document.querySelectorAll('.section-form-card'));
+var savedState = new Map();
+var reloading = false;
+var saveState = document.getElementById('profile-save-state');
+
+function snapshot(form) { return new URLSearchParams(new FormData(form)).toString(); }
+function isDirty(form) { return snapshot(form) !== savedState.get(form); }
+function refreshSaveState() {
+  var count = sectionForms.filter(isDirty).length;
+  saveState.textContent = count
+    ? count + (count === 1 ? ' section has' : ' sections have') + ' unsaved changes'
+    : 'All changes saved';
+}
+
+async function saveSection(form) {
+  var section = form.dataset.section;
+  var btn     = form.querySelector('button[type="submit"]');
+  var status  = document.getElementById('status-' + section);
+
+  btn.disabled    = true;
+  btn.textContent = 'Saving…';
+  if (status) status.classList.remove('visible');
+
+  var sent = snapshot(form);
+  var body = new URLSearchParams(sent);
+  body.append('section', section);
+
+  var ok = false;
+  try {
+    var res  = await fetch(form.dataset.post, { method: 'POST', headers: { 'Accept': 'application/json' }, body: body });
+    var data = await res.json();
+    if (data.success) {
+      ok = true;
+      savedState.set(form, sent);
+      updateProgressBar(data.pct, data.missing);
+      if (status) { status.classList.add('visible'); setTimeout(function() { status.classList.remove('visible'); }, 3000); }
+    } else {
+      alert('Save failed: ' + (data.error || 'Unknown error'));
+    }
+  } catch (err) {
+    alert('Could not save. Check your connection, then refresh and sign in again if needed.');
+  }
+  btn.disabled    = false;
+  btn.textContent = 'Save';
+  refreshSaveState();
+  return ok;
+}
+
+// Reload to refresh NAICS matches, but never while another section has unsaved edits.
+function reloadForMatches() {
+  if (sectionForms.some(isDirty)) return;
+  reloading = true;
+  try { sessionStorage.setItem('saved-profile-section', location.pathname); } catch {}
+  window.location.reload();
+}
+
+sectionForms.forEach(function(form) {
+  savedState.set(form, snapshot(form));
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    if (await saveSection(form) && form.dataset.section === 'naics') reloadForMatches();
+  });
+  ['input', 'change', 'click', 'keyup'].forEach(function(type) {
+    form.addEventListener(type, function() { setTimeout(refreshSaveState, 0); });
+  });
+});
+
+document.getElementById('save-all').addEventListener('click', async function() {
+  var btn = this;
+  var dirty = sectionForms.filter(isDirty);
+  if (!dirty.length) { refreshSaveState(); return; }
+  btn.disabled = true;
+  var naicsSaved = false;
+  for (var form of dirty) {
+    var ok = await saveSection(form);
+    if (ok && form.dataset.section === 'naics') naicsSaved = true;
+  }
+  btn.disabled = false;
+  if (naicsSaved) reloadForMatches();
+});
+
+window.addEventListener('beforeunload', function(e) {
+  if (!reloading && sectionForms.some(isDirty)) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// One click: put the statement's description in the box and save it.
 (function() {
   var btn = document.getElementById('use-statement-description');
   if (!btn) return;
-  btn.addEventListener('click', function() {
+  btn.addEventListener('click', async function() {
     var box = document.getElementById('service_description');
     box.value = document.getElementById('statement-description-text').textContent.trim();
-    box.focus();
+    btn.disabled = true;
+    if (await saveSection(box.form)) {
+      document.getElementById('statement-description').remove();
+      box.focus();
+    } else {
+      btn.disabled = false;
+    }
   });
 })();
-
-// Section AJAX saves
-document.querySelectorAll('.section-form-card').forEach(function(form) {
-  form.addEventListener('submit', async function(e) {
-    e.preventDefault();
-    var section = form.dataset.section;
-    var url     = form.dataset.post;
-    var btn     = form.querySelector('button[type="submit"]');
-    var status  = document.getElementById('status-' + section);
-
-    btn.disabled    = true;
-    btn.textContent = 'Saving…';
-    if (status) status.classList.remove('visible');
-
-    var formData = new FormData(form);
-    formData.append('section', section);
-
-    try {
-      var res  = await fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
-      var data = await res.json();
-      if (data.success) {
-        updateProgressBar(data.pct, data.missing);
-        if (section === 'naics') {
-          try { sessionStorage.setItem('saved-profile-section', location.pathname); } catch {}
-          window.location.reload();
-          return;
-        }
-        if (status) { status.classList.add('visible'); setTimeout(function() { status.classList.remove('visible'); }, 3000); }
-      } else {
-        alert('Save failed: ' + (data.error || 'Unknown error'));
-      }
-    } catch(err) {
-      alert('Network error — please try again.');
-    }
-    btn.disabled    = false;
-    btn.textContent = 'Save';
-  });
-});
 
 // The code editor reloads to refresh matches. Restore feedback after that save.
 try {
@@ -300,7 +375,7 @@ function updateProgressBar(pct, missing) {
   if (text)  { text.textContent = pct + '%'; text.style.color = color; }
   if (label) {
     label.textContent = pct >= 100
-      ? 'Profile 100% complete — your business is visible to prime contractors'
+      ? 'Profile 100% complete: your business is visible to prime contractors'
       : (Array.isArray(missing) && missing.length ? 'Remaining to reach 100%: ' + missing.join(', ') : 'Complete all sections to maximize visibility');
   }
 }
