@@ -48,6 +48,7 @@ const NAV_CONFIG = {
         messagesHref: '/labor/messages',
         items: [
             { label: 'Dashboard',                href: '/labor/dashboard',          icon: 'home' },
+            { label: 'Opportunity Report', href: '/labor/report', icon: 'chart' },
             { group: 'Jobs', label: 'Find Jobs',         href: '/labor/search',     icon: 'search' },
             { group: 'Jobs', label: 'Automatic Matches', href: '/labor/matches',    icon: 'target' },
             { group: 'Jobs', label: 'Saved Opportunities', href: '/labor/saved',    icon: 'star' },
@@ -70,6 +71,7 @@ const NAV_CONFIG = {
         messagesHref: '/business/messages',
         items: [
             { label: 'Dashboard',                href: '/business/dashboard',       icon: 'home' },
+            { label: 'Opportunity Report', href: '/business/report', icon: 'chart' },
             { group: 'Opportunities', label: 'Search Opportunities', href: '/business/search', icon: 'search' },
             { group: 'Opportunities', label: 'Automatic Matches', href: '/business/matches', icon: 'target' },
             { group: 'Opportunities', label: 'Saved Opportunities', href: '/business/saved', icon: 'star' },
@@ -96,6 +98,7 @@ const NAV_CONFIG = {
         messagesHref: '/prime/messages',
         items: [
             { label: 'Dashboard',                href: '/prime/dashboard',          icon: 'home' },
+            { label: 'Opportunity Report', href: '/prime/report', icon: 'chart' },
             { group: 'RFQs', label: 'Post RFQ',         href: '/prime/post-rfq',       icon: 'plus' },
             { group: 'RFQs', label: 'Manage RFQs',      href: '/prime/opportunities',  icon: 'folder' },
             { group: 'RFQs', label: 'View Applications', href: '/prime/applications',  icon: 'review' },
@@ -166,6 +169,9 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
     <link rel="stylesheet" href="/css/partners.css?v=4">
     <link rel="stylesheet" href="/css/portal-system.css?v=2">
     <link rel="stylesheet" href="/css/live-board.css?v=7">
+    <% if (locals.report && locals.title === 'Opportunity Report') { %>
+    <link rel="stylesheet" href="/css/member-report.css?v=1">
+    <% } %>
 </head>
 <body class="dashboard-v2">
     <a href="#main-content" class="skip-link">Skip to main content</a>

@@ -47,6 +47,15 @@ async function opportunity(req) {
 const open = lifecycle.isOpen;
 function publisher(req, res, next) { return ['prime','business','admin'].includes(req.user.type) ? next() : res.status(403).send('Only posting owners and administrators can manage listings.'); }
 
+router.get('/:portal(labor|business|prime)/report', ...portalAuth, wrap(async (req,res) => {
+    const report = await require('../services/member-report').load(getDb(),req.user,req.account,req.query);
+    res.set('Cache-Control','private, no-store');
+    res.render('shared/member-report', {
+        title:'Opportunity Report', basePath:'/'+req.params.portal, report,
+        memberName:req.account.company_name || req.account.full_name || 'Member'
+    });
+}));
+
 // Matches are recomputed from current codes and publication state on every request.
 router.get('/:portal(labor|business)/matches', ...portalAuth, wrap(async(req,res)=>{
     const result = await matching.opportunities(getDb(),req.user.type,req.user.id);

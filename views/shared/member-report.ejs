@@ -1,0 +1,78 @@
+<%
+const r = report;
+const scope = r.personal ? 'personal' : 'market';
+const link = (filter='all',page=1) => basePath+'/report?scope='+scope+'&filter='+filter+'&page='+page+'#report-list';
+const jobs = basePath === '/labor';
+const metrics = [['all','Open now',r.total],['recent','Added in 7 days',r.recent],['closing','Due in 7 days',r.closing]];
+const n = value => value.toLocaleString('en-US');
+%>
+<article class="member-report">
+  <header>
+    <div class="mr-meta"><span>EVOGOVCON &nbsp; / &nbsp; <%= jobs ? 'Trade jobs' : 'Procurement' %></span><time><%= r.date %> UTC</time></div>
+    <h1>Opportunity report</h1>
+    <p><strong><%= memberName %></strong> &nbsp; · &nbsp; <%= r.states.join(', ') || 'Nationwide' %></p>
+    <div class="mr-tools">
+      <% if(r.profile.length) { %>
+        <a href="?scope=personal" aria-current="<%= r.personal %>">My matches (<%= n(r.matches) %>)</a>
+      <% } %>
+      <a href="?scope=market" aria-current="<%= !r.personal %>">All in coverage (<%= n(r.market) %>)</a>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+  <div class="mr-note">
+    <% if (!r.profile.length) { %>
+      Showing all open listings in your area. Add NAICS codes to personalize this report.
+    <% } else if (r.personal) { %>
+      Listings match <%= r.profile.length === 1 ? "your NAICS code " + r.profile[0] : "at least one of your " + r.profile.length + " NAICS codes" %>. Check eligibility before applying.
+    <% } else { %>
+      Showing all open listings in your coverage area, including those outside your NAICS codes.
+    <% } %>
+    <% if (!locals.user?.seat) { %><a href="<%= basePath %>/profile">Edit profile</a><% } %>
+    <% if (basePath !== '/prime') { %><a href="<%= basePath %>/matches">Edit work states</a><% } %>
+  </div>
+  <nav class="mr-stats" aria-label="Filter the opportunity list">
+    <% for (const [key,label,value] of metrics) { %>
+      <a href="<%= link(key) %>" aria-current="<%= r.filter===key %>"><span><%= label %></span><strong><%= n(value) %></strong></a>
+    <% } %>
+  </nav>
+  <% if (r.total) { %>
+    <div class="mr-charts">
+      <% for(const [heading,rows] of [[jobs?'Top employers':'Top buyers',r.buyers],['Leading trades',r.trades]]) { %>
+        <section>
+          <h2><%= heading %></h2>
+          <small>Share of <%= n(r.total) %> open listings</small>
+          <% for(const [label,value] of rows) { %>
+            <div class="mr-bar"><span><%= label %></span><b><%= n(value) %></b></div>
+            <progress value="<%= value %>" max="<%= r.total %>" aria-label="<%= label %>"></progress>
+          <% } %>
+          <% if(!rows.length) { %><p>No breakdown available for these listings.</p><% } %>
+        </section>
+      <% } %>
+    </div>
+  <% } %>
+  <section id="report-list">
+    <h2><%= metrics.find(([key])=>key===r.filter)[1] %> · <%= n(r.count) %></h2>
+    <small><%= r.filter==='recent' ? 'Newest additions to EVOGOVCON first' : 'Earliest deadlines first' %> · Page <%= r.page %> of <%= r.pages %></small>
+    <% for(const item of r.items) { %>
+      <div class="mr-row">
+        <div>
+          <a href="/opportunities/<%= encodeURIComponent(item.id) %>"><%= item.title %></a>
+          <p><%= [item.posted_by_name,item.district_name].filter(Boolean).join(' · ') %></p>
+          <% if(item.matched.length) { %><small>Matching NAICS · <%= item.matched.join(', ') %></small><% } %>
+        </div>
+        <div class="mr-date"><b><%= item.remaining %></b><small><%= item.when %></small></div>
+      </div>
+    <% } %>
+    <% if (!r.count) { %>
+      <p>No listings meet these criteria.
+        <% if(r.filter!=='all') { %><a href="<%= link() %>">View all open listings in this report</a>
+        <% } else if (r.personal) { %><a href="?scope=market">See all listings in your area</a><% } %>
+      </p>
+    <% } %>
+    <nav aria-label="Report pages">
+      <% if(r.page>1) { %><a href="<%= link(r.filter,r.page-1) %>">← Previous</a><% } %>
+      <% if(r.page<r.pages) { %><a href="<%= link(r.filter,r.page+1) %>">Next page →</a><% } %>
+    </nav>
+  </section>
+  <p class="mr-note">Based on open EVOGOVCON listings. Counts exclude your own posts. “Added” uses the date a listing entered EVOGOVCON. Confirm deadlines with the publisher. Printing includes the current page.</p>
+</article>

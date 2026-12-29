@@ -1080,3 +1080,16 @@ test('public board sorts same-day deadlines before paging and locates deep links
         await db.execute('DELETE FROM opportunities WHERE id LIKE ?', [prefix+'-%']);
     }
 });
+
+test('opportunity reports are private to active members of each portal', async () => {
+    for (const [role,portal] of [['worker','labor'],['business','business'],['prime','prime']]) {
+        const {res,text} = await clients[role].page('/'+portal+'/report');
+        assert.equal(res.status,200);
+        assert.match(res.headers.get('cache-control'),/no-store/);
+        assert.match(text,/member-report.css/);
+        assert.match(text,/id="report-list"/);
+        assert.match(text,new RegExp('href="/'+portal+'/report"'));
+    }
+    assert.equal((await clients.worker.request('/business/report')).status,403);
+    assert.notEqual((await fetch(base+'/business/report',{redirect:'manual'})).status,200);
+});
