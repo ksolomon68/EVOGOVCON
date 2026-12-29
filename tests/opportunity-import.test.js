@@ -4,9 +4,15 @@ const assert = require('node:assert/strict');
 const mysql = require('mysql2/promise');
 const { inDfw } = require('../server/services/opportunity-import/dfw');
 const regions = require('../server/services/opportunity-import/regions');
-const { categorize } = require('../server/services/opportunity-import/categories');
+const { categorize, classifyText } = require('../server/services/opportunity-import/categories');
 const sam = require('../server/services/opportunity-import/samgov');
 const txdot = require('../server/services/opportunity-import/txdot');
+const caltrans = require('../server/services/opportunity-import/caltrans');
+const laramp = require('../server/services/opportunity-import/laramp');
+const nyccrol = require('../server/services/opportunity-import/nyccrol');
+const njstart = require('../server/services/opportunity-import/njstart');
+const fdot = require('../server/services/opportunity-import/fdot');
+const bonfire = require('../server/services/opportunity-import/bonfire');
 const importer = require('../server/services/opportunity-import');
 
 test('DFW filter uses ZIP prefixes, then city names, and rejects other states', () => {
@@ -93,6 +99,182 @@ test('5-state coverage imports SAM.gov across TX, CA, NY, NJ, FL and statewide T
     assert.deepEqual(txItems.map(i => i.district_name), ['Harris County, TX', 'Travis County, TX', 'El Paso County, TX']);
 });
 
+test('dedicated CA, NY, NJ, FL, and regional open-data importers parse and classify real agency payloads', async () => {
+    // 1. California Statewide: Caltrans CCOP HTML table
+    const calHtml = `
+      <table id="projectsTable" class="responsive-table table small-text">
+        <tbody>
+          <tr>
+            <td data-label="Project ID"><a href="https://cdotprod.service-now.com/cc?id=cc_advertisement_details&ad_id=07-354904&active=true">07-354904</a></td>
+            <td data-label="Project Title">Install fiber optic cable, traffic signal and electrical lighting systems.</td>
+            <td data-label="County">Los Angeles</td>
+            <td data-label="License">A, C-10</td>
+            <td data-label="Advertise Date">2026-12-01</td>
+            <td data-label="Bid Date">2027-02-11</td>
+            <td data-label="Status">Advertised</td>
+          </tr>
+        </tbody>
+      </table>`;
+    const calItems = await caltrans.fetchAll({ fetch: async () => ({ ok: true, text: async () => calHtml }) });
+    assert.equal(calItems.length, 1);
+    assert.equal(calItems[0].id, 'caltrans-07-354904');
+    assert.equal(calItems[0].district, 'ca');
+    assert.equal(calItems[0].district_name, 'Los Angeles County, CA');
+    assert.equal(calItems[0].category, 'fiber-broadband');
+    assert.equal(calItems[0].naics_codes, '["237130"]');
+    assert.equal(calItems[0].due_date, '2027-02-11');
+    assert.equal(calItems[0].due_time, '22:00'); // 2:00 PM PST -> 22:00 UTC
+
+    // 2. California Municipal: Los Angeles RAMP Socrata JSON
+    const laItems = await laramp.fetchAll({
+        fetch: async () => ({
+            ok: true,
+            json: async () => [{
+                rampid: '233668',
+                title: 'Substation Transformer & Medium Voltage Switchgear Upgrade',
+                stagename: 'Open',
+                category: 'Construction',
+                type: 'IFB - Invitation for Bid',
+                bidpost: '2026-12-28T23:00:00.000',
+                closedate: '2027-01-20T19:00:00.000',
+                department: 'Water & Power',
+                url: { url: 'https://www.rampla.org/s/opportunity-details?id=006Ql00000qTPwLIAW' }
+            }]
+        })
+    });
+    assert.equal(laItems.length, 1);
+    assert.equal(laItems[0].id, 'laramp-233668');
+    assert.equal(laItems[0].district, 'ca');
+    assert.equal(laItems[0].category, 'electrical');
+    assert.equal(laItems[0].naics_codes, '["238210"]');
+    assert.equal(laItems[0].external_url, 'https://www.rampla.org/s/opportunity-details?id=006Ql00000qTPwLIAW');
+
+    // 3. New York Municipal: NYC City Record Online Socrata JSON
+    const nycItems = await nyccrol.fetchAll({
+        fetch: async () => ({
+            ok: true,
+            json: async () => [{
+                request_id: '20261028024',
+                agency_name: 'Environmental Protection',
+                type_of_notice_description: 'Solicitation',
+                category_description: 'Construction/Construction Services',
+                short_title: 'HVAC & Boiler Replacement at Wastewater Facility',
+                selection_method_description: 'Competitive Sealed Bids',
+                section_name: 'Procurement',
+                pin: '82627B0020',
+                due_date: '2027-01-15T11:00:00.000',
+                contract_amount: '2450000',
+                additional_description_1: '<p>Includes Minority/Women Business Enterprise goals &amp; mechanical piping.</p>'
+            }]
+        })
+    });
+    assert.equal(nycItems.length, 1);
+    assert.equal(nycItems[0].id, 'nyccrol-20261028024');
+    assert.equal(nycItems[0].district, 'ny');
+    assert.equal(nycItems[0].district_name, 'New York, NY');
+    assert.equal(nycItems[0].category, 'plumbing-hvac');
+    assert.equal(nycItems[0].naics_codes, '["238220"]');
+    assert.equal(nycItems[0].estimated_value, '$2,450,000');
+    assert.equal(nycItems[0].due_time, '16:00'); // 11:00 AM EST -> 16:00 UTC
+
+    // 4. New Jersey Statewide: NJSTART Open Bids HTML grid
+    const njsHtml = `
+      <tr data-ri="0">
+        <td role="gridcell"><a href="/bso/external/bidDetail.sda?docId=27DPP01359&amp;external=true">27DPP01359</a></td>
+        <td role="gridcell" style="display:none">27DPP01359</td>
+        <td role="gridcell">Division of Purchase and Property</td>
+        <td role="gridcell"></td>
+        <td role="gridcell" style="display:none"></td>
+        <td role="gridcell">Colleen Luckie</td>
+        <td role="gridcell">T1954 - Statewide Asphalt Paving and Roadway Resurfacing</td>
+        <td role="gridcell">09/24/2026 9:00 AM</td>
+        <td role="gridcell">01/08/2027 2:00 PM</td>
+        <td role="gridcell"></td>
+        <td role="gridcell">Sent</td>
+      </tr>`;
+    const njsItems = await njstart.fetchAll({ fetch: async () => ({ ok: true, text: async () => njsHtml }) });
+    assert.equal(njsItems.length, 1);
+    assert.equal(njsItems[0].id, 'njstart-27DPP01359');
+    assert.equal(njsItems[0].district, 'nj');
+    assert.equal(njsItems[0].category, 'concrete-cement');
+    assert.equal(njsItems[0].naics_codes, '["237310"]');
+    assert.equal(njsItems[0].due_date, '2027-01-08');
+    assert.equal(njsItems[0].due_time, '19:00'); // 2:00 PM EST -> 19:00 UTC
+    assert.match(njsItems[0].external_url, /^https:\/\/www\.njstart\.gov\/bso\/external\/bidDetail\.sda\?docId=27DPP01359/);
+
+    // 5. Florida Statewide: FDOT Central Office Lettings HTML accordion
+    const fdotHtml = `
+      <a href="javascript:void(0)" data-sf-role="toggleLink">January 27, 2027</a>
+      <div class="sf-Long-text" style="display:none;">
+        <table class="table k-table table-hover table-striped">
+          <tbody>
+            <tr><td><strong>Proposal ID</strong></td><td><strong>County</strong></td><td><strong>Major Work Type</strong></td><td><strong>Addendum</strong></td></tr>
+            <tr>
+              <td><a href="https://ftp.fdot.gov/public/file/abc/T2A85BSN.pdf">T2A85</a></td>
+              <td>Duval</td>
+              <td><div>Resurfacing / Drainage</div></td>
+              <td>&nbsp;</td>
+            </tr>
+            <tr>
+              <td><a href="https://ftp.fdot.gov/public/file/def/T3957BSN.pdf">T3957</a></td>
+              <td>Walton</td>
+              <td>Bridge Replacement</td>
+              <td>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+    const fdotItems = await fdot.fetchAll({ fetch: async () => ({ ok: true, text: async () => fdotHtml }) });
+    assert.equal(fdotItems.length, 2);
+    assert.equal(fdotItems[0].id, 'fdot-2027-01-27-T2A85');
+    assert.equal(fdotItems[0].district, 'fl');
+    assert.equal(fdotItems[0].district_name, 'Duval County, FL');
+    assert.equal(fdotItems[0].category, 'concrete-cement');
+    assert.equal(fdotItems[0].naics_codes, '["237310"]');
+    assert.equal(fdotItems[0].due_time, '15:30'); // 10:30 AM EST -> 15:30 UTC
+
+    // 6. Regional & Municipal Bonfire JSON (bi-state PANYNJ + Florida County)
+    const bonfireItems = await bonfire.fetchAll({
+        fetch: async (url) => {
+            if (url.includes('panynj.bonfirehub.com')) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        success: 1,
+                        payload: {
+                            projects: {
+                                '266083': { ProjectID: '266083', ReferenceID: 'EWR-2027-1', ProjectName: 'Newark Airport Structural Steel & Welding Rehab', DateClose: '2027-02-10 19:00:00', DepartmentID: '1' }
+                            }
+                        }
+                    })
+                };
+            }
+            if (url.includes('marionfl.bonfirehub.com')) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        success: 1,
+                        payload: {
+                            projects: {
+                                '252831': { ProjectID: '252831', ReferenceID: '27-017', ProjectName: '27Q-017 Electrical Trades Contract Services', DateClose: '2027-01-05 20:00:00', DepartmentID: '1' }
+                            }
+                        }
+                    })
+                };
+            }
+            return { ok: true, json: async () => ({ success: 1, payload: { projects: {} } }) };
+        }
+    });
+    assert.equal(bonfireItems.length, 2);
+    const ewr = bonfireItems.find(i => i.id === 'bonfire-panynj-266083');
+    const marion = bonfireItems.find(i => i.id === 'bonfire-marionfl-252831');
+    assert.equal(ewr.district, 'nj'); // Newark Airport inferred as NJ on bi-state PANYNJ
+    assert.equal(ewr.naics_codes, '["332312"]');
+    assert.equal(marion.district, 'fl');
+    assert.equal(marion.naics_codes, '["238210"]');
+    assert.equal(classifyText('Roof Replacement Project').naics[0], '238160');
+});
+
 test('import upserts, archives dropped TxDOT lettings, and respects admin changes', async t => {
     const cfg = { host: process.env.DB_HOST || '127.0.0.1', user: process.env.DB_USER || 'dev', password: process.env.DB_PASSWORD };
     let admin;
@@ -110,7 +292,16 @@ test('import upserts, archives dropped TxDOT lettings, and respects admin change
         const row = csj => ({ control_section_job_csj: csj, project_name: `Project ${csj}`, county: 'Dallas', let_type_description: 'Statewide Let',
             project_type: 'Construction', project_sub_type_description: 'Roadway', bid_received_until_date_and: '2099-01-06T13:00:00.000', sealed_engineer_s_estimate_1: '1000000' });
         let feed = [row('A'), row('B')];
-        const fetch = async url => ({ ok: true, json: async () => (url.includes('sam.gov') ? { totalRecords: 0, opportunitiesData: [] } : feed) });
+        const fetch = async url => ({
+            ok: true,
+            text: async () => '',
+            json: async () => {
+                if (url.includes('sam.gov')) return { totalRecords: 0, opportunitiesData: [] };
+                if (url.includes('data.texas.gov')) return feed;
+                if (url.includes('bonfirehub.com')) return { success: 1, payload: { projects: {} } };
+                return [];
+            }
+        });
         process.env.SAM_API_KEY = 'test';
         await importer.runAll(db, { fetch });
         await importer.runAll(db, { fetch });

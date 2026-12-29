@@ -48,10 +48,14 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             }
         }
 
+        const STATE_SOURCES = ['txdot', 'caltrans', 'laramp', 'nyccrol', 'njstart', 'fdot', 'bonfire'];
         if (source === 'sam') {
             conditions.push("source = 'sam'");
-        } else if (source === 'txdot') {
-            conditions.push("source = 'txdot'");
+        } else if (source === 'state') {
+            conditions.push(`source IN (${STATE_SOURCES.map(s => `'${s}'`).join(',')})`);
+        } else if (STATE_SOURCES.includes(source)) {
+            conditions.push('source = ?');
+            params.push(source);
         } else if (source === 'prime') {
             conditions.push("(source IS NULL OR source = '')");
         }

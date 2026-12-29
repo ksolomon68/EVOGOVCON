@@ -7,7 +7,16 @@
 // opportunity, so search, NAICS matching and automatic archiving treat them
 // the same way.
 
-const SOURCES = [require('./samgov'), require('./txdot')];
+const SOURCES = [
+    require('./samgov'),
+    require('./txdot'),
+    require('./caltrans'),
+    require('./laramp'),
+    require('./nyccrol'),
+    require('./njstart'),
+    require('./fdot'),
+    require('./bonfire')
+];
 
 async function hasColumn(db, column) {
     const [rows] = await db.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND COLUMN_NAME = ?", [column]);
@@ -87,7 +96,8 @@ async function runAll(db, opts = {}) {
     running = true;
     try {
         const results = [];
-        for (const src of SOURCES) results.push(await runSource(db, src, opts));
+        const list = Array.isArray(opts.sources) ? opts.sources : SOURCES;
+        for (const src of list) results.push(await runSource(db, src, opts));
         try { require('../live-board').invalidate(); } catch {}
         return results;
     } finally {

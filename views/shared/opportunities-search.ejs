@@ -40,7 +40,7 @@ function sourceUrl(srcVal) {
     <p class="opp-board-subtitle">
       <%= jobs
         ? 'Browse open field trade positions across Texas, California, New York, New Jersey, and Florida — filter by state, NAICS classification, and apply directly.'
-        : 'Filter federal SAM.gov solicitations, statewide TxDOT lettings, and Prime Contractor RFQs across Texas, California, New York, New Jersey, and Florida.' %>
+        : 'Filter federal SAM.gov solicitations, state & municipal open-data feeds (TxDOT, Caltrans, LA RAMP, NYC City Record, NJSTART, FDOT, regional portals), and Prime Contractor RFQs across Texas, California, New York, New Jersey, and Florida.' %>
     </p>
 
     <form method="get" action="<%= path %>" class="opp-filter-form">
@@ -99,11 +99,12 @@ function sourceUrl(srcVal) {
 
       <div class="opp-filter-toolbar">
         <% if (!jobs) { %>
+        <% const isStateSource = ['state','txdot','caltrans','laramp','nyccrol','njstart','fdot','bonfire'].includes(f.source); %>
         <nav class="opp-source-tabs" aria-label="Filter by source">
           <a href="<%= sourceUrl('') %>" class="opp-source-tab <%= !f.source ? 'is-active' : '' %>">All Sources</a>
           <a href="<%= sourceUrl('prime') %>" class="opp-source-tab <%= f.source === 'prime' ? 'is-active' : '' %>">Prime RFQs</a>
           <a href="<%= sourceUrl('sam') %>" class="opp-source-tab <%= f.source === 'sam' ? 'is-active' : '' %>">SAM.gov Federal</a>
-          <a href="<%= sourceUrl('txdot') %>" class="opp-source-tab <%= f.source === 'txdot' ? 'is-active' : '' %>">TxDOT (TX)</a>
+          <a href="<%= sourceUrl('state') %>" class="opp-source-tab <%= isStateSource ? 'is-active' : '' %>">State &amp; Local Open Data</a>
         </nav>
         <% } %>
 
@@ -148,15 +149,21 @@ function sourceUrl(srcVal) {
         query.set('view', id);
         const url = path + '?' + query;
         const isSam = opp.source === 'sam';
-        const isTxdot = opp.source === 'txdot';
+        const SOURCE_BADGES = {
+          sam:      { label: 'SAM.gov Federal',     cls: 'src-sam',   fallbackAgency: 'U.S. Federal Agency (SAM.gov)' },
+          txdot:    { label: 'TxDOT Letting (TX)',  cls: 'src-txdot', fallbackAgency: 'Texas Department of Transportation' },
+          caltrans: { label: 'Caltrans (CA)',       cls: 'src-txdot', fallbackAgency: 'California Department of Transportation' },
+          laramp:   { label: 'LA RAMP (CA)',        cls: 'src-txdot', fallbackAgency: 'City of Los Angeles' },
+          nyccrol:  { label: 'NYC City Record (NY)',cls: 'src-txdot', fallbackAgency: 'City of New York' },
+          njstart:  { label: 'NJSTART (NJ)',        cls: 'src-txdot', fallbackAgency: 'State of New Jersey' },
+          fdot:     { label: 'FDOT Letting (FL)',   cls: 'src-txdot', fallbackAgency: 'Florida Department of Transportation' },
+          bonfire:  { label: 'State & Local Portal',cls: 'src-txdot', fallbackAgency: 'Regional Government Agency' }
+        };
+        const mappedSource = SOURCE_BADGES[opp.source];
         const sourceBadge = jobs
           ? { label: 'Trade Job', cls: 'src-job' }
-          : isSam
-            ? { label: 'SAM.gov Federal', cls: 'src-sam' }
-            : isTxdot
-              ? { label: 'TxDOT Letting', cls: 'src-txdot' }
-              : { label: 'Prime RFQ', cls: 'src-prime' };
-        const agency = opp.posted_by_name || (isSam ? 'U.S. Federal Agency (SAM.gov)' : isTxdot ? 'Texas Department of Transportation' : 'EVOGOVCON Contracting');
+          : (mappedSource || { label: 'Prime RFQ', cls: 'src-prime' });
+        const agency = opp.posted_by_name || (mappedSource ? mappedSource.fallbackAgency : 'EVOGOVCON Contracting');
         const location = opp.district_name || opp.location || '';
         const codes = Array.isArray(opp.codes) ? opp.codes : [];
         const rawValue = String(opp.estimated_value ?? '').trim();

@@ -7,7 +7,8 @@
 // No key needed. Set SOCRATA_APP_TOKEN to raise the anonymous rate limit.
 // Optional IMPORT_COUNTIES="Dallas,Tarrant,..." restricts counties if explicitly set.
 
-const { categorize } = require('./categories');
+const { getImportStates } = require('./regions');
+const { categorize, classifyText } = require('./categories');
 
 const RESOURCE = 'https://data.texas.gov/resource/drau-zphx.json';
 const DATASET_PAGE = 'https://data.texas.gov/dataset/Project-Information/drau-zphx';
@@ -34,8 +35,11 @@ function map(p) {
     const hasBidDeadline = !!p.bid_received_until_date_and;
     const due = hasBidDeadline ? centralToUtc(p.bid_received_until_date_and) : { date: String(p.project_estimated_let_date || '').slice(0, 10) || null, time: null };
     const roadWork = /roadway|bridge/i.test(`${p.project_sub_type_description} ${p.type_of_work}`) && p.project_type === 'Construction';
-    const naics = roadWork ? ['237310'] : [];
-    const { category, category_name } = roadWork ? categorize('237310') : categorize(null, 'Transportation Project');
+    const fallbackClassified = !roadWork ? classifyText(`${p.project_name || ''} ${p.project_sub_type_description || ''} ${p.type_of_work || ''}`, 'Transportation Project') : null;
+    const naics = roadWork ? ['237310'] : (fallbackClassified?.naics || []);
+    const { category, category_name } = roadWork
+        ? categorize('237310')
+        : { category: fallbackClassified.category, category_name: fallbackClassified.category_name };
     const letDate = String(p.project_estimated_let_date || '').slice(0, 10);
     const lines = [
         `${p.type_of_work || p.short_description || 'Transportation project'}${p.highway ? ` on ${p.highway}` : ''}.`,
@@ -72,6 +76,7 @@ function map(p) {
 }
 
 async function fetchAll({ fetch = globalThis.fetch, now = new Date() } = {}) {
+    if (!getImportStates().includes('TX')) return [];
     const today = now.toISOString().slice(0, 10);
     const until = new Date(now.getTime() + WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
     const explicitCounties = String(process.env.IMPORT_COUNTIES || '').split(',').map(s => s.trim()).filter(Boolean);

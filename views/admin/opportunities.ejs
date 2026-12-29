@@ -19,8 +19,8 @@
     <div class="spotlight-card" style="padding:1.25rem 1.5rem;margin-bottom:1.5rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
             <div>
-                <h3 style="margin:0 0 0.35rem;">Imported Regional Opportunities (TX &middot; CA &middot; NY &middot; NJ &middot; FL)</h3>
-                <p style="margin:0;font-size:0.9rem;">Pulled automatically every few hours from SAM.gov across All of Texas, California, New York, New Jersey, and Florida, plus statewide TxDOT lettings.</p>
+                <h3 style="margin:0 0 0.35rem;">Imported Federal, State &amp; Municipal Opportunities (TX &middot; CA &middot; NY &middot; NJ &middot; FL)</h3>
+                <p style="margin:0;font-size:0.9rem;">Pulled automatically every few hours from SAM.gov, TxDOT (TX), Caltrans &amp; Los Angeles RAMP (CA), NYC City Record (NY), NJSTART (NJ), FDOT Lettings (FL), and regional municipal/county procurement portals.</p>
             </div>
             <form method="POST" action="/admin/opportunities/import">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -56,7 +56,8 @@
                     <% oppList.forEach(function(opp) { %>
                     <tr>
                         <td data-label="Ref"><code><%= opp.project_ref || ('OPP-' + opp.id) %></code></td>
-                        <td title="<%= opp.title %>" data-label="Title" class="data-table-title"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>"><strong><%= opp.title %></strong></a><% if (opp.source) { %><br><small style="color:#0369A1;font-weight:600;">Imported from <%= opp.source === 'sam' ? 'SAM.gov' : opp.source === 'txdot' ? 'TxDOT' : opp.source %></small><% } %></td>
+                        <% const SOURCE_LABELS = { sam: 'SAM.gov', txdot: 'TxDOT (TX)', caltrans: 'Caltrans (CA)', laramp: 'LA RAMP (CA)', nyccrol: 'NYC City Record (NY)', njstart: 'NJSTART (NJ)', fdot: 'FDOT (FL)', bonfire: 'Municipal / Regional Portal' }; %>
+                        <td title="<%= opp.title %>" data-label="Title" class="data-table-title"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>"><strong><%= opp.title %></strong></a><% if (opp.source) { %><br><small style="color:#0369A1;font-weight:600;">Imported from <%= SOURCE_LABELS[opp.source] || opp.source %></small><% } %></td>
                         <td data-label="Prime / Agency"><%= opp.posted_by_name || 'Prime Contractor' %></td>
                         <td data-label="Category"><%= opp.category || 'General' %></td>
                         <td data-label="Value"><%= opp.estimated_value || 'TBD' %></td>

@@ -300,6 +300,7 @@ test('opportunities-search renders full-width card feed, source pills, NAICS mat
     assert.match(html, /opp-naics-chip is-match">NAICS 237130/);
     assert.match(html, /id="opp-drawer"/);
     assert.match(html, /opp-source-tabs/);
+    assert.match(html, /State &amp; Local Open Data/);
     assert.match(html, /name="state"/);
     assert.match(html, /Texas \(Statewide\)/);
     assert.match(html, /California/);
