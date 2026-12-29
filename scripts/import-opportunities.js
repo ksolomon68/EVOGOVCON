@@ -1,5 +1,5 @@
 'use strict';
-// Run the DFW opportunity import once: node scripts/import-opportunities.js
+// Run the regional opportunity import (TX, CA, NY, NJ, FL) once: node scripts/import-opportunities.js
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { initDatabase, getDb } = require('../server/database');

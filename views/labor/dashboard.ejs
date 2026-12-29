@@ -10,12 +10,49 @@ const federalChecklist = [
   {key:'annual_renewal', label:'Set reminder for annual SAM.gov renewal',                track:'federal'},
   {key:'naics_verify',   label:'Verify your NAICS codes are correct in SAM.gov',         track:'federal'}
 ];
-const stateChecklist = [
-  {key:'hub_eligibility', label:'Check HUB certification eligibility',                   track:'state'},
-  {key:'hub_apply',       label:'Apply for Texas HUB certification',                     track:'state'},
-  {key:'hub_approved',    label:'HUB certification approved',                            track:'state'},
-  {key:'state_vendor',    label:'Register on Texas SmartBuy vendor portal',              track:'state'},
-  {key:'comptroller',     label:'Check Texas Comptroller vendor list',                   track:'state'}
+const LABOR_STATE_ITEMS = {
+  TX: [
+    {key:'hub_eligibility', label:'Check Texas HUB certification eligibility', track:'state'},
+    {key:'hub_apply',       label:'Apply for Texas HUB certification', track:'state'},
+    {key:'hub_approved',    label:'Texas HUB certification approved', track:'state'},
+    {key:'state_vendor',    label:'Register on Texas SmartBuy vendor portal', track:'state'},
+    {key:'comptroller',     label:'Check Texas Comptroller / CMBL vendor list', track:'state'}
+  ],
+  CA: [
+    {key:'hub_eligibility', label:'Check California SB / DVBE certification eligibility', track:'state'},
+    {key:'hub_apply',       label:'Apply for California SB / DVBE certification', track:'state'},
+    {key:'hub_approved',    label:'California SB / DVBE certification approved', track:'state'},
+    {key:'state_vendor',    label:'Register on Cal eProcure vendor portal', track:'state'},
+    {key:'comptroller',     label:'Verify CA DIR public works & Cal eProcure profile', track:'state'}
+  ],
+  NY: [
+    {key:'hub_eligibility', label:'Check NYS MWBE / SDVOB certification eligibility', track:'state'},
+    {key:'hub_apply',       label:'Apply for NYS MWBE or SDVOB certification', track:'state'},
+    {key:'hub_approved',    label:'NYS MWBE / SDVOB certification approved', track:'state'},
+    {key:'state_vendor',    label:'Register on NYS Contract Reporter (NYSCR)', track:'state'},
+    {key:'comptroller',     label:'Verify NYS DOL prevailing wage & vendor registry', track:'state'}
+  ],
+  NJ: [
+    {key:'hub_eligibility', label:'Check NJ SBE / MWBE / VOB certification eligibility', track:'state'},
+    {key:'hub_apply',       label:'Apply for NJ SBE / MWBE certification (NJSAVI)', track:'state'},
+    {key:'hub_approved',    label:'NJ SBE / MWBE certification approved', track:'state'},
+    {key:'state_vendor',    label:'Register on NJSTART state procurement portal', track:'state'},
+    {key:'comptroller',     label:'Verify NJ Public Works Contractor Registration', track:'state'}
+  ],
+  FL: [
+    {key:'hub_eligibility', label:'Check Florida MBE / WBE / VBE certification eligibility', track:'state'},
+    {key:'hub_apply',       label:'Apply for Florida OSD state certification', track:'state'},
+    {key:'hub_approved',    label:'Florida state certification approved', track:'state'},
+    {key:'state_vendor',    label:'Register on MyFloridaMarketPlace (MFMP) VIP', track:'state'},
+    {key:'comptroller',     label:'Verify Florida DBPR license & MFMP vendor status', track:'state'}
+  ]
+};
+const stateChecklist = LABOR_STATE_ITEMS[String(worker.state || '').toUpperCase()] || [
+  {key:'hub_eligibility', label:'Check state small/diverse business certification eligibility', track:'state'},
+  {key:'hub_apply',       label:'Apply for state certification (HUB, SB/DVBE, MWBE, SBE, MBE)', track:'state'},
+  {key:'hub_approved',    label:'State certification approved', track:'state'},
+  {key:'state_vendor',    label:'Register on your state procurement portal', track:'state'},
+  {key:'comptroller',     label:'Verify your state vendor & trade registration', track:'state'}
 ];
 const subChecklist = [
   {key:'business_entity', label:'Form a business entity (LLC, Sole Prop, etc.)',         track:'subcontractor'},

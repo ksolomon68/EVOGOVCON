@@ -6,7 +6,7 @@
             <span><%= isWorker ? 'Trade Workforce' : profile.type === 'prime' ? 'Prime Contractor Profile' : 'Certified Small Business' %></span>
         </div>
         <h1><%= profile.name %></h1>
-        <p><%= isWorker ? 'Skilled Labor & Subcontractor' : profile.type === 'prime' ? 'Prime General Contractor' : 'Small Business Enterprise' %> · <%= [profile.city, profile.state].filter(Boolean).join(', ') || 'Texas' %> · Directory Member</p>
+        <p><%= isWorker ? 'Skilled Labor & Subcontractor' : profile.type === 'prime' ? 'Prime General Contractor' : 'Small Business Enterprise' %> · <%= [profile.city, profile.state].filter(Boolean).join(', ') || 'United States' %> · Directory Member</p>
     </div>
 </section>
 

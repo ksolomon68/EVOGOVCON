@@ -1,10 +1,11 @@
 'use strict';
 
 // Federal contract opportunities from the official SAM.gov Opportunities API
-// (https://open.gsa.gov/api/get-opportunities-public-api/), limited to notices
-// whose place of performance is in the DFW area. Needs SAM_API_KEY.
+// (https://open.gsa.gov/api/get-opportunities-public-api/), covering all of
+// Texas, California, New York, New Jersey, and Florida (configurable via
+// IMPORT_STATES). Needs SAM_API_KEY.
 
-const { inDfw } = require('./dfw');
+const { STATE_NAMES, normalizeStateCode, getImportStates } = require('./regions');
 const { categorize } = require('./categories');
 
 const API = 'https://api.sam.gov/opportunities/v2/search';
@@ -24,9 +25,10 @@ function utcParts(value) {
     return { date: d.toISOString().slice(0, 10), time: d.toISOString().slice(11, 16) };
 }
 
-function map(n) {
+function map(n, fallbackState = 'TX') {
     const pop = n.placeOfPerformance || {};
     const city = pop.city?.name || '';
+    const stateCode = normalizeStateCode(pop.state?.code || pop.state?.name) || fallbackState;
     const due = utcParts(n.responseDeadLine || n.archiveDate);
     const agency = String(n.fullParentPathName || n.department || 'Federal agency').split('.').filter(Boolean);
     const { category, category_name } = categorize(n.naicsCode, 'Federal Solicitation');
@@ -43,8 +45,8 @@ function map(n) {
         id: `sam-${n.noticeId}`,
         title: String(n.title || 'Federal opportunity').slice(0, 255),
         scope_summary: lines.join('\n'),
-        district: 'dfw',
-        district_name: [city, pop.state?.code || 'TX', /^\d{5}/.test(pop.zip || '') ? pop.zip : ''].filter(Boolean).join(', ') || 'Dallas–Fort Worth, TX',
+        district: stateCode.toLowerCase(),
+        district_name: [city, stateCode, /^\d{5}/.test(pop.zip || '') ? pop.zip : ''].filter(Boolean).join(', ') || STATE_NAMES[stateCode] || stateCode,
         category, category_name,
         estimated_value: null,
         due_date: due.date,
@@ -59,27 +61,43 @@ function map(n) {
     };
 }
 
-async function fetchAll({ fetch = globalThis.fetch, now = new Date() } = {}) {
-    const key = process.env.SAM_API_KEY;
-    if (!key) throw new Error('SAM_API_KEY is not set; skipping SAM.gov.');
-    const from = new Date(now.getTime() - LOOKBACK_DAYS * 864e5);
-    const out = [];
+async function fetchState(stateCode, { fetch, key, fromStr, toStr, allowedSet, seen, out }) {
     for (let offset = 0; ; offset += 1000) {
-        const url = `${API}?${new URLSearchParams({ limit: '1000', offset: String(offset), state: 'TX', postedFrom: mdy(from), postedTo: mdy(now) })}`;
+        const url = `${API}?${new URLSearchParams({ limit: '1000', offset: String(offset), state: stateCode, postedFrom: fromStr, postedTo: toStr })}`;
         const res = await fetch(url, { headers: { 'X-Api-Key': key, Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
         if (!res.ok) {
             const detail = await res.text().then(t => { try { return JSON.parse(t).errorMessage || JSON.parse(t).error?.message || ''; } catch { return ''; } }).catch(() => '');
-            throw new Error(`SAM.gov responded ${res.status}${detail ? `: ${detail}` : ''}${res.status === 403 ? ' (check SAM_API_KEY)' : ''}`);
+            throw new Error(`SAM.gov [${stateCode}] responded ${res.status}${detail ? `: ${detail}` : ''}${res.status === 403 ? ' (check SAM_API_KEY)' : ''}`);
         }
         const body = await res.json();
         const page = body.opportunitiesData || [];
         for (const n of page) {
+            if (!n || !n.noticeId || seen.has(n.noticeId)) continue;
             const pop = n.placeOfPerformance || {};
-            if (n.active === 'Yes' && TYPES.has(n.type) && inDfw({ zip: pop.zip, city: pop.city?.name, state: pop.state?.code })) out.push(map(n));
+            const popState = normalizeStateCode(pop.state?.code || pop.state?.name) || stateCode;
+            if (n.active === 'Yes' && TYPES.has(n.type) && allowedSet.has(popState)) {
+                seen.add(n.noticeId);
+                out.push(map(n, stateCode));
+            }
         }
         if (page.length < 1000 || offset + 1000 >= (body.totalRecords || 0)) break;
+    }
+}
+
+async function fetchAll({ fetch = globalThis.fetch, now = new Date(), states } = {}) {
+    const key = process.env.SAM_API_KEY;
+    if (!key) throw new Error('SAM_API_KEY is not set; skipping SAM.gov.');
+    const targetStates = getImportStates(states);
+    const allowedSet = new Set(targetStates);
+    const from = new Date(now.getTime() - LOOKBACK_DAYS * 864e5);
+    const fromStr = mdy(from);
+    const toStr = mdy(now);
+    const seen = new Set();
+    const out = [];
+    for (const stateCode of targetStates) {
+        await fetchState(stateCode, { fetch, key, fromStr, toStr, allowedSet, seen, out });
     }
     return out;
 }
 
-module.exports = { source: 'sam', label: 'SAM.gov', fetchAll, map, complete: false };
+module.exports = { source: 'sam', label: 'SAM.gov (TX, CA, NY, NJ, FL)', fetchAll, map, complete: false };

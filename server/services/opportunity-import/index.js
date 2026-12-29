@@ -1,10 +1,11 @@
 'use strict';
 
-// Imports DFW-area opportunities from public sources into the opportunities
-// table. Imported rows have posted_by_type='external', a `source`, and an
-// `external_url` pointing at the official posting; deadlines are stored in
-// UTC like every other opportunity, so search, NAICS matching and automatic
-// archiving treat them the same way.
+// Imports opportunities across All of Texas, California, New York, New Jersey,
+// and Florida from public sources into the opportunities table. Imported rows
+// have posted_by_type='external', a `source`, and an `external_url` pointing
+// at the official posting; deadlines are stored in UTC like every other
+// opportunity, so search, NAICS matching and automatic archiving treat them
+// the same way.
 
 const SOURCES = [require('./samgov'), require('./txdot')];
 
@@ -87,6 +88,7 @@ async function runAll(db, opts = {}) {
     try {
         const results = [];
         for (const src of SOURCES) results.push(await runSource(db, src, opts));
+        try { require('../live-board').invalidate(); } catch {}
         return results;
     } finally {
         running = false;

@@ -31,6 +31,11 @@ const NAICS_SECTORS = new Set([
     '51','52','53','54','55','56','61','62','71','72','81','92'
 ]);
 
+const FULL_STATE_REGEX = new RegExp(
+    `([A-Z][A-Za-z .'-]{1,42}),\\s*(${Object.keys(STATE_NAME_TO_CODE).join('|')})(?:\\s+(\\d{5}(?:-\\d{4})?))?\\b`,
+    'i'
+);
+
 const WIN_ANSI_EXTRAS = {
     0x80: '€', 0x82: '‚', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡',
     0x89: '‰', 0x8b: '‹', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”',
@@ -464,11 +469,105 @@ function parseHexPdfBytes(str, startIdx) {
     return { bytes: Buffer.from(hex, 'hex'), nextIdx: i };
 }
 
-function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
+function decodeUtf16BeBytes(bytes, offset = 0) {
+    let str = '';
+    for (let i = offset; i + 1 < bytes.length; i += 2) {
+        const code = (bytes[i] << 8) | bytes[i + 1];
+        if (code !== 0) str += String.fromCharCode(code);
+    }
+    return str;
+}
+
+function parsePdfDictBlock(str, startIdx) {
+    // str[startIdx..startIdx+1] === '<<'
+    let i = startIdx + 2;
+    let depth = 1;
+    const len = str.length;
+    while (i < len && depth > 0) {
+        const ch = str[i];
+        if (ch === '%') {
+            while (i < len && str[i] !== '\n' && str[i] !== '\r') i++;
+        } else if (ch === '(') {
+            i = parseLiteralPdfBytes(str, i).nextIdx;
+        } else if (ch === '<' && str[i + 1] === '<') {
+            depth++;
+            i += 2;
+        } else if (ch === '>' && str[i + 1] === '>') {
+            depth--;
+            i += 2;
+        } else if (ch === '<') {
+            i = parseHexPdfBytes(str, i).nextIdx;
+        } else {
+            i++;
+        }
+    }
+    return { raw: str.slice(startIdx + 2, Math.max(startIdx + 2, i - 2)), nextIdx: i };
+}
+
+function extractActualTextFromDict(dictBody) {
+    const idx = dictBody.indexOf('/ActualText');
+    if (idx === -1) return null;
+    let i = idx + 11;
+    while (i < dictBody.length && dictBody[i] <= ' ') i++;
+    let bytes = null;
+    if (dictBody[i] === '(') {
+        bytes = parseLiteralPdfBytes(dictBody, i).bytes;
+    } else if (dictBody[i] === '<' && dictBody[i + 1] !== '<') {
+        bytes = parseHexPdfBytes(dictBody, i).bytes;
+    }
+    if (!bytes || !bytes.length) return null;
+    if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+        return decodeUtf16BeBytes(bytes, 2);
+    }
+    return decodeBytesWithCMap(bytes, null);
+}
+
+function skipInlineImage(str, afterBiIdx) {
+    const len = str.length;
+    let i = afterBiIdx;
+    let dataStart = -1;
+    while (i < len) {
+        if (str[i] === '(') {
+            i = parseLiteralPdfBytes(str, i).nextIdx;
+            continue;
+        }
+        if (
+            str[i] === 'I' &&
+            str[i + 1] === 'D' &&
+            (i === afterBiIdx || str[i - 1] <= ' ' || '/>]'.includes(str[i - 1])) &&
+            (i + 2 >= len || str[i + 2] <= ' ')
+        ) {
+            dataStart = Math.min(len, i + 3);
+            break;
+        }
+        i++;
+    }
+    if (dataStart === -1) return len;
+    let j = dataStart;
+    while (j < len) {
+        if (
+            str[j] === 'E' &&
+            str[j + 1] === 'I' &&
+            (j === 0 || str[j - 1] <= ' ') &&
+            (j + 2 >= len || str[j + 2] <= ' ' || '/<([]%'.includes(str[j + 2]))
+        ) {
+            return j + 2;
+        }
+        j++;
+    }
+    return len;
+}
+
+function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap, globalFontMap = null) {
     let out = '';
     let currentFont = null;
+    let currentFontSize = 10;
+    let tmScale = 1;
+    let lastX = null;
+    let lastEndX = null;
     let lastY = null;
     const operands = [];
+    const markedStack = [];
 
     const appendBreak = () => {
         if (out && !out.endsWith('\n')) out += '\n';
@@ -476,12 +575,38 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
     const appendSpace = () => {
         if (out && !/[\s\n]$/.test(out)) out += ' ';
     };
-    const activeCMap = () => (currentFont && fontCMaps.get(currentFont)) || fallbackCMap || null;
+    const emitText = (txt) => {
+        if (!txt) return;
+        out += txt;
+        const effSize = Math.max(4, currentFontSize * tmScale);
+        if (lastEndX !== null) {
+            lastEndX += txt.length * effSize * 0.44;
+        }
+        for (let m = markedStack.length - 1; m >= 0; m--) {
+            markedStack[m].emitted = true;
+        }
+    };
+    const decodeOperandBytes = (bytes, cmap) => {
+        if (!cmap && bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+            return decodeUtf16BeBytes(bytes, 2);
+        }
+        return decodeBytesWithCMap(bytes, cmap);
+    };
+    const activeCMap = () => {
+        if (currentFont && fontCMaps && fontCMaps.has(currentFont)) {
+            return fontCMaps.get(currentFont);
+        }
+        if (currentFont && globalFontMap && globalFontMap.has(currentFont)) {
+            return globalFontMap.get(currentFont);
+        }
+        return fallbackCMap || null;
+    };
 
     let i = 0;
     const len = contentStr.length;
 
     while (i < len) {
+        const outerStart = i;
         const ch = contentStr[i];
         if (ch <= ' ') { i++; continue; }
         if (ch === '%') {
@@ -491,11 +616,14 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
         if (ch === '(') {
             const parsed = parseLiteralPdfBytes(contentStr, i);
             operands.push({ type: 'bytes', value: parsed.bytes });
-            i = parsed.nextIdx;
+            i = parsed.nextIdx > outerStart ? parsed.nextIdx : outerStart + 1;
             continue;
         }
         if (ch === '<' && contentStr[i + 1] === '<') {
-            i += 2;
+            const dictParsed = parsePdfDictBlock(contentStr, i);
+            const actualText = extractActualTextFromDict(dictParsed.raw);
+            operands.push({ type: 'dict', actualText });
+            i = dictParsed.nextIdx > outerStart ? dictParsed.nextIdx : outerStart + 2;
             continue;
         }
         if (ch === '>' && contentStr[i + 1] === '>') {
@@ -505,38 +633,66 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
         if (ch === '<') {
             const parsed = parseHexPdfBytes(contentStr, i);
             operands.push({ type: 'bytes', value: parsed.bytes });
-            i = parsed.nextIdx;
+            i = parsed.nextIdx > outerStart ? parsed.nextIdx : outerStart + 1;
             continue;
         }
         if (ch === '[') {
             const arr = [];
+            let depth = 1;
             i++;
-            while (i < len && contentStr[i] !== ']') {
+            while (i < len && depth > 0) {
+                const innerStart = i;
                 const c = contentStr[i];
                 if (c <= ' ') { i++; continue; }
                 if (c === '%') {
                     while (i < len && contentStr[i] !== '\n' && contentStr[i] !== '\r') i++;
                     continue;
                 }
-                if (c === '(') {
+                if (c === '[') {
+                    depth++;
+                    i++;
+                } else if (c === ']') {
+                    depth--;
+                    i++;
+                } else if (c === '(') {
                     const p = parseLiteralPdfBytes(contentStr, i);
-                    arr.push({ type: 'bytes', value: p.bytes });
+                    if (depth === 1) arr.push({ type: 'bytes', value: p.bytes });
                     i = p.nextIdx;
-                } else if (c === '<' && contentStr[i + 1] !== '<') {
+                } else if (c === '<' && contentStr[i + 1] === '<') {
+                    const dp = parsePdfDictBlock(contentStr, i);
+                    i = dp.nextIdx;
+                } else if (c === '>' && contentStr[i + 1] === '>') {
+                    i += 2;
+                } else if (c === '<') {
                     const p = parseHexPdfBytes(contentStr, i);
-                    arr.push({ type: 'bytes', value: p.bytes });
+                    if (depth === 1) arr.push({ type: 'bytes', value: p.bytes });
                     i = p.nextIdx;
+                } else if (c === '/') {
+                    i++;
+                    let name = '';
+                    while (i < len && contentStr[i] > ' ' && !'()<>[]/%'.includes(contentStr[i])) {
+                        name += contentStr[i++];
+                    }
+                    if (depth === 1) arr.push({ type: 'name', value: name });
+                } else if ('()>'.includes(c)) {
+                    i++;
                 } else {
                     let tok = '';
                     while (i < len && contentStr[i] > ' ' && !'()<>[]/%'.includes(contentStr[i])) {
                         tok += contentStr[i++];
                     }
-                    const num = Number(tok);
-                    if (!Number.isNaN(num)) arr.push({ type: 'num', value: num });
+                    if (depth === 1 && tok) {
+                        const num = Number(tok);
+                        if (!Number.isNaN(num)) arr.push({ type: 'num', value: num });
+                    }
                 }
+                if (i <= innerStart) i = innerStart + 1;
             }
-            if (contentStr[i] === ']') i++;
             operands.push({ type: 'array', value: arr });
+            continue;
+        }
+        if (ch === ']' || ch === ')' || ch === '>') {
+            i++;
             continue;
         }
         if (ch === '/') {
@@ -553,7 +709,10 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
         while (i < len && contentStr[i] > ' ' && !'()<>[]/%'.includes(contentStr[i])) {
             token += contentStr[i++];
         }
-        if (!token) { i++; continue; }
+        if (!token) {
+            i = outerStart + 1;
+            continue;
+        }
 
         const num = Number(token);
         if (!Number.isNaN(num) && /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(token)) {
@@ -561,58 +720,120 @@ function extractTextFromContentStream(contentStr, fontCMaps, fallbackCMap) {
             continue;
         }
 
+        if (token === 'BI') {
+            operands.length = 0;
+            i = skipInlineImage(contentStr, i);
+            if (i <= outerStart) i = outerStart + 2;
+            continue;
+        }
+
         // Operator handling
         const cmap = activeCMap();
         if (token === 'Tf') {
+            for (let k = operands.length - 1; k >= 0; k--) {
+                if (operands[k].type === 'num' && operands[k].value !== 0) {
+                    currentFontSize = Math.abs(operands[k].value);
+                    break;
+                }
+            }
             for (let k = operands.length - 1; k >= 0; k--) {
                 if (operands[k].type === 'name') {
                     currentFont = operands[k].value;
                     break;
                 }
             }
+        } else if (token === 'BDC' || token === 'BMC') {
+            let actualText = null;
+            for (let k = operands.length - 1; k >= 0; k--) {
+                if (operands[k].type === 'dict' && operands[k].actualText) {
+                    actualText = operands[k].actualText;
+                    break;
+                }
+            }
+            markedStack.push({ actualText, emitted: false });
+        } else if (token === 'EMC') {
+            const top = markedStack.pop();
+            if (top && top.actualText && !top.emitted) {
+                emitText(top.actualText);
+            }
         } else if (token === 'BT') {
+            lastX = null;
+            lastEndX = null;
             lastY = null;
+            tmScale = 1;
         } else if (token === 'ET' || token === 'T*') {
             appendBreak();
+            lastX = null;
+            lastEndX = null;
             lastY = null;
         } else if (token === 'Td' || token === 'TD') {
             const ty = operands.length >= 1 && operands[operands.length - 1].type === 'num' ? operands[operands.length - 1].value : 0;
             const tx = operands.length >= 2 && operands[operands.length - 2].type === 'num' ? operands[operands.length - 2].value : 0;
-            if (Math.abs(ty) > 0.2) appendBreak();
-            else if (tx > 0.25) appendSpace();
+            if (Math.abs(ty) > 0.2) {
+                appendBreak();
+                lastX = null;
+                lastEndX = null;
+                if (lastY !== null) lastY += ty * tmScale;
+            } else if (tx < -8) {
+                appendBreak();
+                lastX = null;
+                lastEndX = null;
+            } else if (tx > 0.22) {
+                appendSpace();
+            }
         } else if (token === 'Tm') {
             if (operands.length >= 6) {
+                const a = operands[operands.length - 6].type === 'num' ? operands[operands.length - 6].value : 1;
+                const d = operands[operands.length - 3].type === 'num' ? operands[operands.length - 3].value : 1;
+                const e = operands[operands.length - 2].type === 'num' ? operands[operands.length - 2].value : null;
                 const f = operands[operands.length - 1].type === 'num' ? operands[operands.length - 1].value : null;
+                const scale = Math.max(Math.abs(a) || 0, Math.abs(d) || 0) || 1;
+                const effSize = Math.max(4, currentFontSize * scale);
                 if (f !== null) {
-                    if (lastY !== null && Math.abs(f - lastY) > 2.5) appendBreak();
-                    else if (lastY !== null) appendSpace();
+                    if (lastY !== null && Math.abs(f - lastY) > Math.max(2.5, effSize * 0.35)) {
+                        appendBreak();
+                    } else if (lastY !== null && e !== null) {
+                        if (lastX !== null && e < lastX - Math.max(15, effSize * 1.5)) {
+                            appendBreak();
+                        } else if (lastEndX !== null) {
+                            if (e - lastEndX > Math.max(1.8, effSize * 0.18)) appendSpace();
+                        } else {
+                            appendSpace();
+                        }
+                    }
                     lastY = f;
                 }
+                if (e !== null) {
+                    lastX = e;
+                    lastEndX = e;
+                }
+                tmScale = scale;
             }
         } else if (token === 'Tj') {
             const last = operands[operands.length - 1];
             if (last && last.type === 'bytes') {
-                out += decodeBytesWithCMap(last.value, cmap);
+                emitText(decodeOperandBytes(last.value, cmap));
             }
         } else if (token === "'" || token === '"') {
             appendBreak();
             const last = operands[operands.length - 1];
             if (last && last.type === 'bytes') {
-                out += decodeBytesWithCMap(last.value, cmap);
+                emitText(decodeOperandBytes(last.value, cmap));
             }
         } else if (token === 'TJ') {
             const last = operands[operands.length - 1];
             if (last && last.type === 'array') {
                 for (const item of last.value) {
                     if (item.type === 'bytes') {
-                        out += decodeBytesWithCMap(item.value, cmap);
-                    } else if (item.type === 'num' && item.value <= -120) {
+                        emitText(decodeOperandBytes(item.value, cmap));
+                    } else if (item.type === 'num' && item.value <= -80) {
                         appendSpace();
                     }
                 }
             }
         }
         operands.length = 0;
+        if (i <= outerStart) i = outerStart + 1;
     }
 
     return out;
@@ -718,36 +939,96 @@ function extractPdfText(buffer) {
         }
     }
 
+    const extractDictValueBlock = (sourceStr, keyName) => {
+        const rx = new RegExp(`\\/${keyName}\\b\\s*`);
+        const m = rx.exec(sourceStr);
+        if (!m) return '';
+        const afterIdx = m.index + m[0].length;
+        const refMatch = /^(\d+)\s+\d+\s+R\b/.exec(sourceStr.slice(afterIdx));
+        if (refMatch) {
+            const refObj = objects.get(Number(refMatch[1]));
+            return refObj ? refObj.dict : '';
+        }
+        if (sourceStr.slice(afterIdx, afterIdx + 2) === '<<') {
+            return parsePdfDictBlock(sourceStr, afterIdx).raw;
+        }
+        return '';
+    };
+
+    const resolveResourcesBlock = (dictStr) => {
+        const resBlock = extractDictValueBlock(dictStr, 'Resources');
+        return resBlock ? `${resBlock}\n${dictStr}` : dictStr;
+    };
+
     const resolveFontDict = (dictStr) => {
         const localMap = new Map();
-        const fontDictRef = dictStr.match(/\/Font\s+(\d+)\s+\d+\s+R/);
-        let fontBlock = '';
-        if (fontDictRef && objects.has(Number(fontDictRef[1]))) {
-            fontBlock = objects.get(Number(fontDictRef[1])).dict;
-        } else {
-            const inline = dictStr.match(/\/Font\s*<<([\s\S]*?)>>/);
-            if (inline) fontBlock = inline[1];
-        }
+        const scope = resolveResourcesBlock(dictStr);
+        const fontBlock = extractDictValueBlock(scope, 'Font');
         if (fontBlock) {
-            for (const fm of fontBlock.matchAll(/\/([A-Za-z0-9_+-]+)\s+(\d+)\s+\d+\s+R/g)) {
-                const cmap = fontObjToCMap.get(Number(fm[2]));
-                if (cmap) localMap.set(fm[1], cmap);
+            for (const fm of fontBlock.matchAll(/\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+\d+\s+R\b/g)) {
+                const fontObjNum = Number(fm[2]);
+                if (fontObjToCMap.has(fontObjNum)) {
+                    localMap.set(fm[1], fontObjToCMap.get(fontObjNum));
+                } else if (objects.has(fontObjNum)) {
+                    localMap.set(fm[1], null);
+                }
             }
         }
         return localMap;
     };
 
+    const resolveXObjectRefs = (dictStr) => {
+        const refs = [];
+        const scope = resolveResourcesBlock(dictStr);
+        const xobjBlock = extractDictValueBlock(scope, 'XObject');
+        if (xobjBlock) {
+            for (const xm of xobjBlock.matchAll(/\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+\d+\s+R\b/g)) {
+                refs.push(Number(xm[2]));
+            }
+        }
+        return refs;
+    };
+
     const globalFontMap = new Map();
     for (const [, obj] of objects) {
         for (const [k, v] of resolveFontDict(obj.dict)) {
-            if (!globalFontMap.has(k)) globalFontMap.set(k, v);
+            if (v && !globalFontMap.has(k)) globalFontMap.set(k, v);
         }
     }
     const singleFallbackCMap = cmapsByObj.size === 1 ? [...cmapsByObj.values()][0] : null;
 
-    // 3. Collect content streams from /Type /Page objects in order
+    const isBinaryNonTextStream = (dictStr) => (
+        /\/Subtype\s*\/(?:Image|XML)\b/.test(dictStr) ||
+        /\/Type\s*\/(?:XRef|ObjStm|Metadata|Font|FontDescriptor)\b/.test(dictStr) ||
+        /\/Length[123]\b/.test(dictStr) ||
+        /\/BitsPerComponent\b/.test(dictStr)
+    );
+
+    // 3. Collect content streams from /Type /Page objects (and their Form XObjects) in order
     const usedStreams = new Set();
     const chunks = [];
+
+    const extractFormXObjects = (ownerDict, inheritedFonts, depth = 0) => {
+        if (depth > 6) return;
+        for (const xNum of resolveXObjectRefs(ownerDict)) {
+            if (usedStreams.has(xNum)) continue;
+            const xObj = objects.get(xNum);
+            if (!xObj || !/\/Subtype\s*\/Form\b/.test(xObj.dict)) continue;
+            usedStreams.add(xNum);
+            const formFonts = new Map([...inheritedFonts, ...resolveFontDict(xObj.dict)]);
+            const decoded = getDecoded(xNum);
+            if (decoded) {
+                const extracted = extractTextFromContentStream(
+                    decoded.toString('latin1'),
+                    formFonts,
+                    singleFallbackCMap,
+                    globalFontMap
+                );
+                if (extracted.trim()) chunks.push(extracted);
+            }
+            extractFormXObjects(xObj.dict, formFonts, depth + 1);
+        }
+    };
 
     for (const [, obj] of objects) {
         if (!/\/Type\s*\/Page\b/.test(obj.dict)) continue;
@@ -769,21 +1050,24 @@ function extractPdfText(buffer) {
             const decoded = getDecoded(cNum);
             if (!decoded) continue;
             const streamStr = decoded.toString('latin1');
-            const extracted = extractTextFromContentStream(streamStr, pageFonts, singleFallbackCMap);
+            const extracted = extractTextFromContentStream(streamStr, pageFonts, singleFallbackCMap, globalFontMap);
             if (extracted.trim()) chunks.push(extracted);
             objects.get(cNum).decoded = undefined;
         }
+        extractFormXObjects(obj.dict, pageFonts, 0);
     }
 
-    // 4. Fallback: scan any remaining text streams (e.g., Form XObjects or non-standard pages)
-    for (const [num] of objects) {
+    // 4. Fallback: scan any remaining genuine content/Form streams (excluding images, fonts, XRefs, XML)
+    for (const [num, obj] of objects) {
         if (usedStreams.has(num) || cmapsByObj.has(num)) continue;
+        if (isBinaryNonTextStream(obj.dict)) continue;
         const decoded = getDecoded(num);
         if (!decoded) continue;
         objects.get(num).decoded = undefined;
         const streamStr = decoded.toString('latin1');
-        if (/\bBT\b/.test(streamStr) && /\bT[jJ]\b/.test(streamStr)) {
-            const extracted = extractTextFromContentStream(streamStr, globalFontMap, singleFallbackCMap);
+        if ((/\bBT\b/.test(streamStr) && /\bT[jJ]\b/.test(streamStr)) || /\/ActualText\b/.test(streamStr)) {
+            const streamFonts = new Map([...globalFontMap, ...resolveFontDict(obj.dict)]);
+            const extracted = extractTextFromContentStream(streamStr, streamFonts, singleFallbackCMap, globalFontMap);
             if (extracted.trim()) chunks.push(extracted);
         }
     }
@@ -837,11 +1121,19 @@ function extractNaicsCodes(text, knownNaics = new Set()) {
         }
     }
 
+    // 3. Valid-sector 6-digit NAICS codes paired with an explicit industry description ("541611 - Management Consulting")
+    const sectorDescRx = /\b((?:11|21|22|23|31|32|33|42|44|45|48|49|51|52|53|54|55|56|61|62|71|72|81|92)\d{4})\s*(?:[:\-–—•|]\s*|\s{2,})[A-Z][A-Za-z ,&/()-]{4,}/g;
+    for (const m of text.matchAll(sectorDescRx)) {
+        const before = text.slice(Math.max(0, m.index - 20), m.index);
+        if (/\b(?:zip|postal|tel|phone|fax|cage|ext|suite|ste|box)\s*[:#-]?\s*$/i.test(before)) continue;
+        found.add(m[1]);
+    }
+
     return [...found].sort();
 }
 
 function extractSamUei(text) {
-    const ueiRegex = /(?:SAM(?:\.gov)?\s*)?(?:UEI|Unique\s+Entity\s+ID(?:entifier)?)\s*(?:[:#\-–•|]|\s)\s*([A-Z0-9]{12})\b/gi;
+    const ueiRegex = /(?:SAM(?:\.gov)?\s*)?(?:UEI|Unique\s+Entity\s+ID(?:entifier)?)(?:\s*(?:No\.?|#))?(?:\s*[:#\-–—•|]|\s){1,4}([A-Z0-9]{12})\b/gi;
     const blacklist = new Set(['REGISTRATION', 'CAPABILITIES', 'CONSTRUCTION', 'ORGANIZATION', 'INCORPORATED', 'PROFESSIONAL', 'REQUIREMENTS']);
     for (const m of text.matchAll(ueiRegex)) {
         const candidate = m[1].toUpperCase();
@@ -867,16 +1159,20 @@ function extractSamStatus(text, hasUei) {
 
 function extractBusinessCertifications(text) {
     const certs = new Set();
-    if (/\bDBE\b|Disadvantaged\s+Business\s+Enterprise/i.test(text)) certs.add('dbe');
+    if (/\bDBE\b|Disadvantaged\s+Business\s+Enterprise|Small\s+Disadvantaged\s+Business|\bSDB\b/i.test(text)) certs.add('dbe');
+    if (/\bMWBE\b|Minority\s*(?:&|and|\/)\s*Women[- ]Owned/i.test(text)) {
+        certs.add('mbe');
+        certs.add('wbe');
+    }
     if (/\bMBE\b|Minority[- ]Owned\s+Business|Minority\s+Business\s+Enterprise/i.test(text)) certs.add('mbe');
     if (/\b(?:WBE|WOSB|EDWOSB)\b|Women[- ]Owned\s+Small\s+Business|Women\s+Business\s+Enterprise/i.test(text)) certs.add('wbe');
     if (/\bHUBZone\b|Historically\s+Underutilized\s+Business\s+Zone/i.test(text)) certs.add('hubzone');
     const withoutHubzone = text.replace(/\bHUBZone\b/gi, '').replace(/Historically\s+Underutilized\s+Business\s+Zone/gi, '');
     if (/\bHUB\b|Historically\s+Underutilized\s+Business/i.test(withoutHubzone)) certs.add('hub');
-    if (/\bSDVOSB\b|Service[- ]Disabled\s+Veteran/i.test(text)) certs.add('sdvosb');
+    if (/\b(?:SDVOSB|SDVOB|DVBE)\b|Service[- ]Disabled\s+Veteran|Disabled\s+Veteran\s+Business\s+Enterprise/i.test(text)) certs.add('sdvosb');
     if (/\b8\s*\(\s*a\s*\)|\bSBA\s+8a\b/i.test(text)) certs.add('8a');
-    const withoutSdvosb = text.replace(/\bSDVOSB\b/gi, '').replace(/Service[- ]Disabled\s+Veteran[- ]Owned(?:\s+Small\s+Business)?/gi, '');
-    if (/\bVOSB\b|Veteran[- ]Owned\s+Small\s+Business/i.test(withoutSdvosb)) certs.add('vosb');
+    const withoutSdvosb = text.replace(/\b(?:SDVOSB|SDVOB|DVBE)\b/gi, '').replace(/(?:Service[- ]Disabled|Disabled)\s+Veteran[- ]Owned(?:\s+Small\s+Business)?/gi, '');
+    if (/\b(?:VOSB|VBE)\b|Veteran[- ]Owned\s+Small\s+Business|Veteran\s+Business\s+Enterprise/i.test(withoutSdvosb)) certs.add('vosb');
     if (/\bSBE\b|Small\s+Business\s+Enterprise/i.test(text)) certs.add('sbe');
     if (/\bAABE\b|African[- ]American\s+Business\s+Enterprise/i.test(text)) certs.add('aabe');
     return [...certs];
@@ -941,11 +1237,7 @@ function extractLocation(text) {
                 };
             }
         }
-        const fullStatePattern = new RegExp(
-            `([A-Z][A-Za-z .'-]{1,42}),\\s*(${Object.keys(STATE_NAME_TO_CODE).join('|')})(?:\\s+(\\d{5}(?:-\\d{4})?))?\\b`,
-            'i'
-        );
-        const fullMatch = line.match(fullStatePattern);
+        const fullMatch = line.match(FULL_STATE_REGEX);
         if (fullMatch) {
             const stateCode = STATE_NAME_TO_CODE[fullMatch[2].toLowerCase()];
             const city = cleanExtractedCity(fullMatch[1]);
@@ -962,7 +1254,7 @@ function extractLocation(text) {
 }
 
 function extractEmail(text) {
-    const m = text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
+    const m = text.match(/\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,12}\b/);
     return m ? m[0].toLowerCase().slice(0, 180) : null;
 }
 
@@ -1060,7 +1352,7 @@ function extractServiceRadius(text) {
     if (/\b(?:Nationwide|National(?:\s+Coverage|\s+Service|\s+Deployment)?|All\s+50\s+States|CONUS)\b/i.test(text)) {
         return 'national';
     }
-    if (/\b(?:Statewide|Regional|Multi[- ]State|Across\s+Texas)\b/i.test(text)) {
+    if (/\b(?:Statewide|Regional|Multi[- ]State|Tri[- ]State|Across\s+(?:Texas|California|New\s+York|New\s+Jersey|Florida))\b/i.test(text)) {
         return 'regional';
     }
     return null;
@@ -1080,7 +1372,11 @@ function extractContractVehicles(text) {
         [/\bCIO-SP[34]\b/i, 'CIO-SP'],
         [/\bVETS\s*2\b/i, 'VETS 2'],
         [/\bTXMAS\b/i, 'TXMAS'],
-        [/\bTexas\s+DIR\b/i, 'Texas DIR']
+        [/\bTexas\s+DIR\b/i, 'Texas DIR'],
+        [/\bCMAS\b/i, 'California CMAS'],
+        [/\bNYS\s+OGS\b/i, 'NYS OGS'],
+        [/\bNJSTART\b/i, 'NJSTART'],
+        [/\bState\s+Term\s+Contract\b/i, 'State Term Contract']
     ];
     for (const [rx, label] of patterns) {
         if (rx.test(text)) vehicles.push(label);

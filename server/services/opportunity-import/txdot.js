@@ -1,11 +1,12 @@
 'use strict';
 
-// TxDOT state and local construction lettings in DFW counties, from the
-// Texas Open Data Portal "Project Information" dataset (refreshed hourly):
+// Statewide Texas TxDOT construction and local district/agency lettings across
+// all 254 Texas counties, from the Texas Open Data Portal "Project Information"
+// dataset (refreshed hourly):
 // https://data.texas.gov/dataset/Project-Information/drau-zphx
 // No key needed. Set SOCRATA_APP_TOKEN to raise the anonymous rate limit.
+// Optional IMPORT_COUNTIES="Dallas,Tarrant,..." restricts counties if explicitly set.
 
-const { COUNTIES } = require('./dfw');
 const { categorize } = require('./categories');
 
 const RESOURCE = 'https://data.texas.gov/resource/drau-zphx.json';
@@ -50,12 +51,13 @@ function map(p) {
         p.bidder_pre_qualification ? 'TxDOT bidder prequalification required' : '',
         p.maximum_number_of_working ? `Up to ${Number(p.maximum_number_of_working)} ${String(p.working_day_type_ccsj || 'working days').toLowerCase()}` : ''
     ].filter(Boolean);
+    const countyLabel = p.county ? `${p.county} County, TX` : 'Texas';
     return {
         id: `txdot-${p.control_section_job_csj}`,
         title: String(p.project_name || p.type_of_work || `TxDOT project ${p.control_section_job_csj}`).slice(0, 255),
         scope_summary: lines.join('\n'),
-        district: 'dfw',
-        district_name: `${p.city && p.city !== 'NA' ? `${p.city}, ` : ''}${p.county} County, TX`,
+        district: 'tx',
+        district_name: `${p.city && p.city !== 'NA' ? `${p.city}, ` : ''}${countyLabel}`,
         category, category_name,
         estimated_value: money(p.sealed_engineer_s_estimate_1) || money(p.a_b_estimate_amount),
         due_date: due.date,
@@ -72,15 +74,16 @@ function map(p) {
 async function fetchAll({ fetch = globalThis.fetch, now = new Date() } = {}) {
     const today = now.toISOString().slice(0, 10);
     const until = new Date(now.getTime() + WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
+    const explicitCounties = String(process.env.IMPORT_COUNTIES || '').split(',').map(s => s.trim()).filter(Boolean);
     const where = [
-        `county IN (${COUNTIES.map(q).join(',')})`,
+        ...(explicitCounties.length ? [`county IN (${explicitCounties.map(q).join(',')})`] : []),
         `let_type_description IN (${LET_TYPES.map(q).join(',')})`,
         "project_status = 'Active'",
         "(letting_status_description IS NULL OR letting_status_description != 'Bids Entered/Verified')",
         `project_estimated_let_date >= ${q(today)}`,
         `project_estimated_let_date <= ${q(until)}`
     ].join(' AND ');
-    const params = new URLSearchParams({ $where: where, $limit: '2000', $order: 'project_estimated_let_date' });
+    const params = new URLSearchParams({ $where: where, $limit: '5000', $order: 'project_estimated_let_date' });
     const headers = { Accept: 'application/json' };
     if (process.env.SOCRATA_APP_TOKEN) headers['X-App-Token'] = process.env.SOCRATA_APP_TOKEN;
     const res = await fetch(`${RESOURCE}?${params}`, { headers, signal: AbortSignal.timeout(60000) });
@@ -91,6 +94,6 @@ async function fetchAll({ fetch = globalThis.fetch, now = new Date() } = {}) {
     return [...seen.values()];
 }
 
-// complete: each run returns every currently open DFW letting, so listings
+// complete: each run returns every currently open Texas letting, so listings
 // that drop out (bid, cancelled, rescheduled out of window) can be archived.
-module.exports = { source: 'txdot', label: 'TxDOT (Texas Open Data)', fetchAll, map, centralToUtc, complete: true };
+module.exports = { source: 'txdot', label: 'TxDOT Statewide (All Texas Counties)', fetchAll, map, centralToUtc, complete: true };

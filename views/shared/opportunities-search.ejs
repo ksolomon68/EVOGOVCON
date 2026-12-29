@@ -8,7 +8,7 @@ const myCodeSet = new Set((locals.memberCodes || []).map(String));
 const query = new URLSearchParams();
 if (locals.contracts) query.set('board','contracts');
 const reset = path + (query.size ? '?' + query : '');
-for (const key of ['q','category','naics','source','sort','mine','closing']) {
+for (const key of ['q','category','naics','state','source','sort','mine','closing']) {
     if (f[key]) query.set(key, f[key] === true ? '1' : f[key]);
 }
 const selectedIdx = locals.selected ? rows.findIndex(row => String(row.id) === String(locals.selected)) : -1;
@@ -39,8 +39,8 @@ function sourceUrl(srcVal) {
     <h1 id="board-heading"><%= jobs ? 'Trade Jobs & Field Subcontracting' : 'Contract Opportunities' %></h1>
     <p class="opp-board-subtitle">
       <%= jobs
-        ? 'Browse open field trade positions posted by subcontractors, filter by NAICS classification, and apply directly.'
-        : 'Filter federal SAM.gov solicitations, TxDOT lettings, and Prime Contractor RFQs by six-digit NAICS code, trade, or deadline.' %>
+        ? 'Browse open field trade positions across Texas, California, New York, New Jersey, and Florida — filter by state, NAICS classification, and apply directly.'
+        : 'Filter federal SAM.gov solicitations, statewide TxDOT lettings, and Prime Contractor RFQs across Texas, California, New York, New Jersey, and Florida.' %>
     </p>
 
     <form method="get" action="<%= path %>" class="opp-filter-form">
@@ -49,8 +49,19 @@ function sourceUrl(srcVal) {
 
       <div class="board-fields">
         <label class="opp-field">
-          <span>Keyword or location</span>
-          <input name="q" value="<%= f.q || '' %>" placeholder="Fiber, Dallas, substation, TxDOT…">
+          <span>Keyword or city</span>
+          <input name="q" value="<%= f.q || '' %>" placeholder="Fiber, Houston, Los Angeles, NYC, Newark, Miami…">
+        </label>
+        <label class="opp-field">
+          <span>State</span>
+          <select name="state" onchange="this.form.requestSubmit()">
+            <option value="" <%= !f.state ? 'selected' : '' %>>All States (TX · CA · NY · NJ · FL)</option>
+            <option value="TX" <%= f.state === 'TX' ? 'selected' : '' %>>Texas (Statewide)</option>
+            <option value="CA" <%= f.state === 'CA' ? 'selected' : '' %>>California</option>
+            <option value="NY" <%= f.state === 'NY' ? 'selected' : '' %>>New York</option>
+            <option value="NJ" <%= f.state === 'NJ' ? 'selected' : '' %>>New Jersey</option>
+            <option value="FL" <%= f.state === 'FL' ? 'selected' : '' %>>Florida</option>
+          </select>
         </label>
         <label class="opp-field">
           <span>NAICS code(s)</span>
@@ -92,7 +103,7 @@ function sourceUrl(srcVal) {
           <a href="<%= sourceUrl('') %>" class="opp-source-tab <%= !f.source ? 'is-active' : '' %>">All Sources</a>
           <a href="<%= sourceUrl('prime') %>" class="opp-source-tab <%= f.source === 'prime' ? 'is-active' : '' %>">Prime RFQs</a>
           <a href="<%= sourceUrl('sam') %>" class="opp-source-tab <%= f.source === 'sam' ? 'is-active' : '' %>">SAM.gov Federal</a>
-          <a href="<%= sourceUrl('txdot') %>" class="opp-source-tab <%= f.source === 'txdot' ? 'is-active' : '' %>">TxDOT</a>
+          <a href="<%= sourceUrl('txdot') %>" class="opp-source-tab <%= f.source === 'txdot' ? 'is-active' : '' %>">TxDOT (TX)</a>
         </nav>
         <% } %>
 
@@ -107,7 +118,7 @@ function sourceUrl(srcVal) {
             <input type="checkbox" name="closing" value="1" <%= f.closing ? 'checked' : '' %>>
             <span>Closing in 7 days</span>
           </label>
-          <% if (f.q || f.category || f.naics || f.source || f.mine || f.closing || f.sort) { %>
+          <% if (f.q || f.category || f.naics || f.state || f.source || f.mine || f.closing || f.sort) { %>
           <a href="<%= reset %>" class="opp-reset-link">Clear all filters</a>
           <% } %>
         </div>

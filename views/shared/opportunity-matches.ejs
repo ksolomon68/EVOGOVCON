@@ -55,7 +55,7 @@
                             <a href="/directory/<%= partner.type %>/<%= partner.id %>" style="color:#0F172A;text-decoration:none;"><%= partner.name %></a>
                         </h2>
                         <div style="display:flex;gap:0.5rem;align-items:center;font-size:0.82rem;color:#64748B;">
-                            <span>📍 <%= [partner.city, partner.state].filter(Boolean).join(', ') || 'Texas' %></span>
+                            <span>📍 <%= [partner.city, partner.state].filter(Boolean).join(', ') || 'Location not specified' %></span>
                             <span>•</span>
                             <span><%= partner.type === 'worker' ? '👷 Skilled Worker' : '🏢 Small Business' %></span>
                         </div>

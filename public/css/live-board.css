@@ -183,9 +183,9 @@ body:not(.dashboard-v2) .live-board {
 
 .board-fields {
     display: grid;
-    grid-template-columns: 1.35fr .95fr 1.15fr .75fr auto;
+    grid-template-columns: 1.25fr .95fr .85fr 1.1fr .75fr auto;
     align-items: end;
-    gap: .8rem;
+    gap: .7rem;
 }
 .opp-field {
     display: block;

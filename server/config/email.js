@@ -221,7 +221,7 @@ async function sendConnectionAccepted({ to, recipientName }) {
 }
 
 async function sendChecklistMilestone({ to, name, track, pct }) {
-    const label = { federal: 'Federal (SAM.gov)', state: 'Texas State', subcontractor: 'Subcontractor Ready' }[track] || track;
+    const label = { federal: 'Federal (SAM.gov)', state: 'State Contracting', subcontractor: 'Subcontractor Ready' }[track] || track;
     return sendEmail({
         to, subject: `You're ${pct}% complete on your ${label} checklist`,
         html: wrap(`

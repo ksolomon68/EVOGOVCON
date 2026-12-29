@@ -10,13 +10,70 @@ const federalChecklist = [
   {key:'annual_renewal', label:'Set reminder for annual SAM.gov renewal'},
   {key:'naics_verify',   label:'Verify your NAICS codes are correct in SAM.gov'}
 ];
-const stateChecklist = [
-  {key:'hub_eligibility', label:'Check HUB certification eligibility'},
-  {key:'hub_apply',       label:'Apply for Texas HUB certification'},
-  {key:'hub_approved',    label:'HUB certification approved'},
-  {key:'state_vendor',    label:'Register on Texas SmartBuy vendor portal'},
-  {key:'comptroller',     label:'Check Texas Comptroller vendor list'}
-];
+const WORKER_STATE_CODE = String((locals.worker && worker.state) || (locals.user && user.state) || '').toUpperCase();
+const LABOR_CHECKLIST_TRACKS = {
+  TX: {
+    tab: 'Texas State',
+    items: [
+      {key:'hub_eligibility', label:'Check Texas HUB certification eligibility'},
+      {key:'hub_apply',       label:'Apply for Texas HUB certification'},
+      {key:'hub_approved',    label:'Texas HUB certification approved'},
+      {key:'state_vendor',    label:'Register on Texas SmartBuy vendor portal'},
+      {key:'comptroller',     label:'Check Texas Comptroller / CMBL vendor list'}
+    ]
+  },
+  CA: {
+    tab: 'California State',
+    items: [
+      {key:'hub_eligibility', label:'Check California SB / DVBE certification eligibility'},
+      {key:'hub_apply',       label:'Apply for California SB / DVBE certification'},
+      {key:'hub_approved',    label:'California SB / DVBE certification approved'},
+      {key:'state_vendor',    label:'Register on Cal eProcure vendor portal'},
+      {key:'comptroller',     label:'Verify CA DIR public works & Cal eProcure profile'}
+    ]
+  },
+  NY: {
+    tab: 'New York State',
+    items: [
+      {key:'hub_eligibility', label:'Check NYS MWBE / SDVOB certification eligibility'},
+      {key:'hub_apply',       label:'Apply for NYS MWBE or SDVOB certification'},
+      {key:'hub_approved',    label:'NYS MWBE / SDVOB certification approved'},
+      {key:'state_vendor',    label:'Register on NYS Contract Reporter (NYSCR)'},
+      {key:'comptroller',     label:'Verify NYS DOL prevailing wage & vendor registry'}
+    ]
+  },
+  NJ: {
+    tab: 'New Jersey State',
+    items: [
+      {key:'hub_eligibility', label:'Check NJ SBE / MWBE / VOB certification eligibility'},
+      {key:'hub_apply',       label:'Apply for NJ SBE / MWBE certification (NJSAVI)'},
+      {key:'hub_approved',    label:'NJ SBE / MWBE certification approved'},
+      {key:'state_vendor',    label:'Register on NJSTART state procurement portal'},
+      {key:'comptroller',     label:'Verify NJ Public Works Contractor Registration'}
+    ]
+  },
+  FL: {
+    tab: 'Florida State',
+    items: [
+      {key:'hub_eligibility', label:'Check Florida MBE / WBE / VBE certification eligibility'},
+      {key:'hub_apply',       label:'Apply for Florida OSD state certification'},
+      {key:'hub_approved',    label:'Florida state certification approved'},
+      {key:'state_vendor',    label:'Register on MyFloridaMarketPlace (MFMP) VIP'},
+      {key:'comptroller',     label:'Verify Florida DBPR license & MFMP vendor status'}
+    ]
+  }
+};
+const activeLaborState = LABOR_CHECKLIST_TRACKS[WORKER_STATE_CODE] || {
+  tab: 'State Track',
+  items: [
+    {key:'hub_eligibility', label:'Check state small/diverse business certification eligibility (TX, CA, NY, NJ, FL)'},
+    {key:'hub_apply',       label:'Apply for state certification (HUB, SB/DVBE, MWBE, SBE, MBE)'},
+    {key:'hub_approved',    label:'State certification approved'},
+    {key:'state_vendor',    label:'Register on your state procurement portal (SmartBuy, Cal eProcure, NYSCR, NJSTART, MFMP)'},
+    {key:'comptroller',     label:'Verify your state vendor & trade registration'}
+  ]
+};
+const stateChecklist = activeLaborState.items;
 const subChecklist = [
   {key:'business_entity', label:'Form a business entity (LLC, Sole Prop, etc.)'},
   {key:'ein',             label:'Obtain EIN from IRS.gov (free)'},
@@ -63,7 +120,7 @@ const subChecked   = Array.isArray(byTrack.subcontractor) ? Object.fromEntries(b
 
       <div class="checklist-tabs" role="tablist">
         <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-federal" id="btn-federal">Federal (SAM.gov)</button>
-        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-state" id="btn-state">Texas State</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-state" id="btn-state"><%= activeLaborState.tab %></button>
         <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-sub" id="btn-sub">Subcontractor Ready</button>
       </div>
 

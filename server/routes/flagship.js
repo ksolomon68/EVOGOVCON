@@ -153,6 +153,8 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
         autoFillNote = ` Auto-populated to your profile: ${popSummary.populatedFields.join(', ')}.`;
     } else if (isScannedPdf) {
         autoFillNote = ' No selectable text was detected in this PDF (scanned image) — please confirm your profile details and NAICS codes manually below.';
+    } else if (canAutoPopulate) {
+        autoFillNote = ' Your existing profile fields were kept as entered.';
     }
     if (req.session.statementDescription) autoFillNote += ' The services description from your statement is ready to use on your profile under Service Description.';
     const pctNote = popSummary.completion ? ` Profile is ${popSummary.completion.pct}% complete.` : '';
@@ -176,6 +178,64 @@ router.post('/:portal(labor|business|prime|admin)/documents', ...portalAuth, (re
         return res.redirect(profileDest);
     }
     res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
+}));
+router.post('/:portal(labor|business|prime|admin)/documents/autofill', ...portalAuth, csrf, wrap(async (req,res) => {
+    const isWorker = req.params.portal === 'labor' || req.user.type === 'worker';
+    const redirectBack = () => {
+        const returnTo = req.body?.return_to;
+        if (returnTo === 'documents') return res.redirect(`/${req.params.portal}/documents`);
+        if (returnTo === 'profile') return res.redirect(req.params.portal === 'prime' ? '/prime/profile/edit#capability-statement' : `/${req.params.portal}/profile#capability-statement`);
+        return res.redirect(req.params.portal === 'business' ? '/business/profile#capability-statement' : `/${req.params.portal}/documents`);
+    };
+
+    const canAutoPopulate = ['worker','business'].includes(req.user.type) || (req.user.type === 'prime' && !req.user.seat);
+    const [docs] = await getDb().execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', [req.user.type, req.user.id]);
+    if (!docs[0] || !canAutoPopulate) {
+        flash(req, isWorker ? 'Upload a resume PDF first to auto-fill your profile.' : 'Upload a capability statement PDF first to auto-fill your profile.');
+        return redirectBack();
+    }
+    const stored = await fileStorage.get('capabilities', docs[0].storage_name);
+    if (!stored || !stored.buffer) {
+        flash(req, 'Stored PDF could not be read. Please re-upload your PDF.');
+        return redirectBack();
+    }
+
+    let popSummary = { populatedFields: [], completion: null };
+    try {
+        popSummary = await capabilityParser.populateProfileFromPdf(getDb(), req.user.type, req.user.id, stored.buffer);
+    } catch (err) {
+        console.error('Capability on-demand auto-population warning:', err.message);
+        popSummary.completion = await capabilityParser.refreshProfileCompletion(getDb(), req.user.type, req.user.id).catch(() => null);
+    }
+
+    const statementDescription = req.user.type === 'business' && popSummary.extracted && popSummary.extracted.service_description;
+    if (statementDescription && !popSummary.populatedFields.includes('Core capabilities')) {
+        req.session.statementDescription = statementDescription;
+    } else if (req.user.type === 'business') {
+        delete req.session.statementDescription;
+    }
+
+    const isScannedPdf = popSummary.extracted && popSummary.extracted.hasText === false;
+    let leadMsg = '';
+    if (popSummary.populatedFields && popSummary.populatedFields.length) {
+        leadMsg = `Auto-populated from your PDF: ${popSummary.populatedFields.join(', ')}.`;
+    } else if (isScannedPdf) {
+        leadMsg = 'No selectable text was detected in this PDF (scanned image) — please enter your profile details and NAICS codes manually.';
+    } else {
+        leadMsg = 'Scanned your uploaded PDF — all detected fields on your profile were already filled in (existing values are never overwritten).';
+    }
+    if (req.session.statementDescription) leadMsg += ' The services description from your statement is ready to use on your profile under Service Description.';
+    const pctNote = popSummary.completion ? ` Profile is ${popSummary.completion.pct}% complete.` : '';
+    let matchNote = '';
+    if (['worker','business'].includes(req.user.type)) {
+        const result = await matching.opportunities(getDb(), req.user.type, req.user.id);
+        const noun = isWorker ? 'job' : 'opportunity';
+        const plural = isWorker ? 'jobs' : 'opportunities';
+        matchNote = !result.codes.length ? ' Add your NAICS codes to get automatic matches.'
+            : ` Automatic match complete: ${result.matches.length} open ${result.matches.length === 1 ? noun : plural} matched (${result.codes.join(', ')}).`;
+    }
+    flash(req, leadMsg + pctNote + matchNote);
+    return redirectBack();
 }));
 router.post('/:portal(labor|business|prime|admin)/documents/delete', ...portalAuth, csrf, wrap(async (req,res) => {
     const [docs] = await getDb().execute('SELECT * FROM capability_documents WHERE owner_type = ? AND owner_id = ?', [req.user.type,req.user.id]);

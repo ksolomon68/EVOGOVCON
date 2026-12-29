@@ -498,6 +498,91 @@ test('updated profile and document EJS templates render percentage complete and 
     assert.match(docsHtml, /Profile Completion:/);
     assert.match(docsHtml, /93%/);
     assert.match(docsHtml, /Regional Fiber Conduit RFQ/);
+    assert.match(docsHtml, /action="\/business\/documents\/autofill"/);
+});
+
+test('PDF parser handles name arrays, inline binary images, image streams, per-glyph Tm, Form XObjects, and ActualText without stalling', () => {
+    const pageStream = [
+        '[/PDF /Text /ImageC] [[1 2] /Nested] << /MCID 0 >> BDC',
+        'BT',
+        '/F1 12 Tf',
+        '1 0 0 1 72 740 Tm (Pacific Crest Solutions LLC) Tj',
+        // Per-glyph Tm positioning on the same Y coordinate (Canva / Illustrator style) must not split digits with spaces
+        '1 0 0 1 72 720 Tm (5) Tj 1 0 0 1 78 720 Tm (4) Tj 1 0 0 1 84 720 Tm (1) Tj 1 0 0 1 90 720 Tm (6) Tj 1 0 0 1 96 720 Tm (1) Tj 1 0 0 1 102 720 Tm (1) Tj',
+        '1 0 0 1 118 720 Tm (- Administrative Management Consulting) Tj',
+        'ET',
+        'EMC',
+        // Outlined vector text rescued via /ActualText
+        '/Span << /ActualText (UEI: K9M4P2R7T8W1) >> BDC 0 0 m 10 10 l S EMC',
+        // Inline binary image containing misleading delimiter bytes
+        'BI /W 2 /H 2 /CS /RGB /BPC 8 ID \x00[/<<TJ(999999)\xff EI',
+        '/Fm0 Do'
+    ].join('\n');
+
+    // Form XObject defines its own /F1 with a custom ToUnicode CMap (0x01 -> 'S', 0x02 -> 'a', 0x03 -> 'n')
+    const cmapStream = [
+        '/CIDInit /ProcSet findresource begin 12 dict begin begincmap',
+        '1 begincodespacerange <00> <FF> endcodespacerange',
+        '4 beginbfchar',
+        '<01> <004C>',
+        '<02> <0041>',
+        '<03> <002C>',
+        '<04> <0020>',
+        'endbfchar endcmap'
+    ].join('\n');
+    const formStream = [
+        'BT /F1 11 Tf 1 0 0 1 72 698 Tm <0102> Tj',
+        '/F2 11 Tf 1 0 0 1 72 680 Tm (Los Angeles, CA 90012 | DVBE | MWBE | CMAS | NYS OGS | NJSTART) Tj',
+        '1 0 0 1 72 660 Tm (Primary Contact: Elena Morales | Phone: (213) 555-0192 | elena@pacificcrest.example) Tj',
+        'ET'
+    ].join('\n');
+
+    // Binary image stream containing "BT ... Tj ... [/Trap] TJ" that would hang or pollute if scanned as text
+    const fakeImageStream = 'BT (921110 GARBAGE) Tj [/DeviceCMYK << /K 1 >>] TJ ET';
+
+    const rawPdf = [
+        '%PDF-1.7',
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        '3 0 obj << /Type /Page /Resources 4 0 R /Contents 5 0 R >> endobj',
+        '4 0 obj << /Font << /F1 6 0 R >> /XObject << /Fm0 7 0 R /Im0 11 0 R >> >> endobj',
+        `5 0 obj << /Length ${pageStream.length} >>\nstream\n${pageStream}\nendstream\nendobj`,
+        '6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+        `7 0 obj << /Type /XObject /Subtype /Form /Resources << /Font << /F1 8 0 R /F2 6 0 R >> >> /Length ${formStream.length} >>\nstream\n${formStream}\nendstream\nendobj`,
+        '8 0 obj << /Type /Font /Subtype /Type0 /ToUnicode 9 0 R >> endobj',
+        `9 0 obj << /Length ${cmapStream.length} >>\nstream\n${cmapStream}\nendstream\nendobj`,
+        `11 0 obj << /Type /XObject /Subtype /Image /Width 10 /Height 10 /BitsPerComponent 8 /Length ${fakeImageStream.length} >>\nstream\n${fakeImageStream}\nendstream\nendobj`,
+        '%%EOF'
+    ].join('\n');
+
+    const started = Date.now();
+    const extractedText = parser.extractPdfText(Buffer.from(rawPdf, 'latin1'));
+    const elapsedMs = Date.now() - started;
+
+    assert.ok(elapsedMs < 250, `PDF extraction took too long (${elapsedMs}ms)`);
+    assert.doesNotMatch(extractedText, /921110|GARBAGE/);
+    assert.match(extractedText, /Pacific Crest Solutions LLC/);
+    assert.match(extractedText, /541611 - Administrative Management Consulting/);
+    assert.match(extractedText, /UEI: K9M4P2R7T8W1/);
+    assert.match(extractedText, /LA/);
+
+    const parsed = parser.parseCapabilityStatement(extractedText, { knownNaics: new Set() });
+    assert.equal(parsed.company_name, 'Pacific Crest Solutions LLC');
+    assert.equal(parsed.sam_uei, 'K9M4P2R7T8W1');
+    assert.equal(parsed.sam_registered, 'yes');
+    assert.deepEqual(parsed.naics_codes, ['541611']);
+    assert.equal(parsed.city, 'Los Angeles');
+    assert.equal(parsed.state, 'CA');
+    assert.equal(parsed.zip, '90012');
+    assert.equal(parsed.contact_name, 'Elena Morales');
+    assert.equal(parsed.phone, '(213) 555-0192');
+    assert.equal(parsed.email, 'elena@pacificcrest.example');
+    assert.ok(parsed.business_certifications.includes('sdvosb'));
+    assert.ok(parsed.business_certifications.includes('mbe'));
+    assert.ok(parsed.business_certifications.includes('wbe'));
+    assert.match(parsed.contract_vehicles, /California CMAS/);
+    assert.match(parsed.contract_vehicles, /NYS OGS/);
+    assert.match(parsed.contract_vehicles, /NJSTART/);
 });
 
 test('large images are not decompressed while reading PDF text', () => {

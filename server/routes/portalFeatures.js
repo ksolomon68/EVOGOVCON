@@ -22,14 +22,31 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const contracts = req.path === '/opportunities' && req.query.board === 'contracts';
-        const [q, category, naics, source, sort] = ['q','category','naics','source','sort'].map(key =>
+        const [q, category, naics, source, sort, rawState] = ['q','category','naics','source','sort','state'].map(key =>
             typeof req.query[key] === 'string' ? req.query[key].trim() : '');
+        const state = /^[A-Za-z]{2}$/.test(rawState) ? rawState.toUpperCase() : '';
         const member = !(contracts && roleType === 'worker') && req.user && ['business','worker'].includes(roleType);
         const mine = !!member && req.query.mine === '1';
         const closing = req.query.closing === '1';
 
         const conditions = [openSql, 'listing_type=?'];
         const params = [contracts ? 'opportunity' : policy.listingType(roleType) || 'opportunity'];
+
+        if (state) {
+            const stateNames = {
+                TX: 'Texas', CA: 'California', NY: 'New York', NJ: 'New Jersey', FL: 'Florida'
+            };
+            const fullName = stateNames[state] || '';
+            const districts = state === 'TX' ? ['tx', 'dfw'] : [state.toLowerCase()];
+            const distPlaceholders = districts.map(() => '?').join(',');
+            if (fullName) {
+                conditions.push(`(LOWER(COALESCE(district,'')) IN (${distPlaceholders}) OR district_name LIKE ? OR district_name LIKE ? OR district_name LIKE ?)`);
+                params.push(...districts, `%, ${state}%`, `% ${state}`, `%${fullName}%`);
+            } else {
+                conditions.push(`(LOWER(COALESCE(district,'')) IN (${distPlaceholders}) OR district_name LIKE ? OR district_name LIKE ?)`);
+                params.push(...districts, `%, ${state}%`, `% ${state}`);
+            }
+        }
 
         if (source === 'sam') {
             conditions.push("source = 'sam'");
@@ -106,7 +123,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             savedIds,
             appliedIds,
             returnPath: req.originalUrl,
-            filters: { q, category, naics, mine, closing, source, sort }
+            filters: { q, category, naics, mine, closing, source, sort, state }
         });
     } catch (err) {
         console.error(`EVOGOVCON [${basePath}/search]:`, err);

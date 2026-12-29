@@ -25,8 +25,22 @@
 
           <div class="filter-group">
             <label for="f-state" class="filter-label">State</label>
-            <input type="text" id="f-state" name="state" class="form-control"
-              value="<%= locals.filters?.state || '' %>" maxlength="2" placeholder="TX">
+            <% const selectedState = String(locals.filters?.state || '').toUpperCase(); %>
+            <select id="f-state" name="state" class="form-control">
+              <option value="">All States</option>
+              <optgroup label="Core Coverage States">
+                <option value="TX" <%= selectedState === 'TX' ? 'selected' : '' %>>Texas (TX)</option>
+                <option value="CA" <%= selectedState === 'CA' ? 'selected' : '' %>>California (CA)</option>
+                <option value="NY" <%= selectedState === 'NY' ? 'selected' : '' %>>New York (NY)</option>
+                <option value="NJ" <%= selectedState === 'NJ' ? 'selected' : '' %>>New Jersey (NJ)</option>
+                <option value="FL" <%= selectedState === 'FL' ? 'selected' : '' %>>Florida (FL)</option>
+              </optgroup>
+              <optgroup label="Other States &amp; DC">
+                <% ['AL','AK','AZ','AR','CO','CT','DE','DC','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NM','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','UT','VT','VA','WA','WV','WI','WY'].forEach(function(st) { %>
+                <option value="<%= st %>" <%= selectedState === st ? 'selected' : '' %>><%= st %></option>
+                <% }) %>
+              </optgroup>
+            </select>
           </div>
 
           <div class="filter-group">
@@ -41,12 +55,14 @@
           <div class="filter-group">
             <label class="filter-label">Certifications</label>
             <label class="checkbox-item"><input type="checkbox" name="cert" value="dbe" <%= (locals.filters?.cert || []).includes('dbe') ? 'checked' : '' %>><span>DBE</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="cert" value="mbe" <%= (locals.filters?.cert || []).includes('mbe') ? 'checked' : '' %>><span>MBE</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="cert" value="wbe" <%= (locals.filters?.cert || []).includes('wbe') ? 'checked' : '' %>><span>WBE</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="mbe" <%= (locals.filters?.cert || []).includes('mbe') ? 'checked' : '' %>><span>MBE / MWBE</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="wbe" <%= (locals.filters?.cert || []).includes('wbe') ? 'checked' : '' %>><span>WBE / WOSB</span></label>
             <label class="checkbox-item"><input type="checkbox" name="cert" value="hub" <%= (locals.filters?.cert || []).includes('hub') ? 'checked' : '' %>><span>HUB (Texas)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="cert" value="sdvosb" <%= (locals.filters?.cert || []).includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="hubzone" <%= (locals.filters?.cert || []).includes('hubzone') ? 'checked' : '' %>><span>HUBZone</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="sdvosb" <%= (locals.filters?.cert || []).includes('sdvosb') ? 'checked' : '' %>><span>SDVOSB / DVBE / SDVOB</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="vosb" <%= (locals.filters?.cert || []).includes('vosb') ? 'checked' : '' %>><span>VOSB / VBE</span></label>
             <label class="checkbox-item"><input type="checkbox" name="cert" value="8a" <%= (locals.filters?.cert || []).includes('8a') ? 'checked' : '' %>><span>SBA 8(a)</span></label>
-            <label class="checkbox-item"><input type="checkbox" name="cert" value="sbe" <%= (locals.filters?.cert || []).includes('sbe') ? 'checked' : '' %>><span>SBE</span></label>
+            <label class="checkbox-item"><input type="checkbox" name="cert" value="sbe" <%= (locals.filters?.cert || []).includes('sbe') ? 'checked' : '' %>><span>SBE / State SB</span></label>
             <label class="checkbox-item"><input type="checkbox" name="cert" value="aabe" <%= (locals.filters?.cert || []).includes('aabe') ? 'checked' : '' %>><span>AABE</span></label>
           </div>
 

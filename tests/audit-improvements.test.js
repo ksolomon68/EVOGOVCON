@@ -300,5 +300,42 @@ test('opportunities-search renders full-width card feed, source pills, NAICS mat
     assert.match(html, /opp-naics-chip is-match">NAICS 237130/);
     assert.match(html, /id="opp-drawer"/);
     assert.match(html, /opp-source-tabs/);
+    assert.match(html, /name="state"/);
+    assert.match(html, /Texas \(Statewide\)/);
+    assert.match(html, /California/);
+    assert.match(html, /New York/);
+    assert.match(html, /New Jersey/);
+    assert.match(html, /Florida/);
+});
+
+test('5-state checklists and business directory state filter render cleanly across TX, CA, NY, NJ, FL', async () => {
+    const caDashHtml = await ejs.renderFile(path.join(viewsDir, 'business', 'dashboard.ejs'), {
+        business: { id: 2, company_name: 'Golden Gate Civil LLC', state: 'CA', profile_pct: 85 },
+        autoMatches: { codes: ['237310'], matches: [] },
+        checklistByTrack: {},
+        connections: [],
+        naicsDetails: [],
+        csrfToken: 'csrf-dash'
+    });
+    assert.match(caDashHtml, /State \(California\)/);
+    assert.match(caDashHtml, /Cal eProcure/);
+
+    const nyLaborChecklistHtml = await ejs.renderFile(path.join(viewsDir, 'labor', 'checklist.ejs'), {
+        worker: { id: 4, state: 'NY' },
+        checklistByTrack: {},
+        csrfToken: 'csrf-labor'
+    });
+    assert.match(nyLaborChecklistHtml, /New York State/);
+    assert.match(nyLaborChecklistHtml, /NYS MWBE/);
+
+    const primeSearchHtml = await ejs.renderFile(path.join(viewsDir, 'prime', 'search-businesses.ejs'), {
+        prime: { id: 1, tier: 'pro' },
+        filters: { state: 'NJ', cert: ['sdvosb'] },
+        results: [],
+        csrfToken: 'csrf-prime'
+    });
+    assert.match(primeSearchHtml, /Core Coverage States/);
+    assert.match(primeSearchHtml, /<option value="NJ" selected>New Jersey \(NJ\)<\/option>/);
+    assert.match(primeSearchHtml, /Florida \(FL\)/);
 });
 

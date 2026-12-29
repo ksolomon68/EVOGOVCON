@@ -10,13 +10,69 @@ const federalChecklist = [
   {key:'annual_renewal', label:'Set reminder for annual SAM.gov renewal'},
   {key:'naics_verify', label:'Verify your NAICS codes are correct in SAM.gov'}
 ];
-const stateChecklist = [
-  {key:'hub_eligibility', label:'Check HUB certification eligibility'},
-  {key:'hub_apply', label:'Apply for Texas HUB certification'},
-  {key:'hub_approved', label:'HUB certification approved'},
-  {key:'state_vendor', label:'Register on Texas SmartBuy vendor portal'},
-  {key:'comptroller', label:'Check Texas Comptroller vendor list'}
-];
+const STATE_TRACKS = {
+  TX: {
+    tab: 'State (Texas)',
+    items: [
+      {key:'hub_eligibility', label:'Check Texas HUB certification eligibility'},
+      {key:'hub_apply',       label:'Apply for Texas HUB certification'},
+      {key:'hub_approved',    label:'Texas HUB certification approved'},
+      {key:'state_vendor',    label:'Register on Texas SmartBuy vendor portal'},
+      {key:'comptroller',     label:'Check Texas Comptroller / CMBL vendor list'}
+    ]
+  },
+  CA: {
+    tab: 'State (California)',
+    items: [
+      {key:'hub_eligibility', label:'Check California SB / DVBE certification eligibility'},
+      {key:'hub_apply',       label:'Apply for California SB / DVBE certification (Cal eProcure)'},
+      {key:'hub_approved',    label:'California SB / DVBE certification approved'},
+      {key:'state_vendor',    label:'Register on Cal eProcure state vendor portal'},
+      {key:'comptroller',     label:'Verify Cal eProcure & Caltrans vendor profile'}
+    ]
+  },
+  NY: {
+    tab: 'State (New York)',
+    items: [
+      {key:'hub_eligibility', label:'Check NYS MWBE / SDVOB certification eligibility'},
+      {key:'hub_apply',       label:'Apply for NYS MWBE or SDVOB certification'},
+      {key:'hub_approved',    label:'NYS MWBE / SDVOB certification approved'},
+      {key:'state_vendor',    label:'Register on NYS Contract Reporter (NYSCR)'},
+      {key:'comptroller',     label:'Set up NYS VendRep / OSC vendor ID'}
+    ]
+  },
+  NJ: {
+    tab: 'State (New Jersey)',
+    items: [
+      {key:'hub_eligibility', label:'Check New Jersey SBE / MWBE / VOB eligibility'},
+      {key:'hub_apply',       label:'Apply for NJ SBE / MWBE certification (NJSAVI)'},
+      {key:'hub_approved',    label:'NJ SBE / MWBE certification approved'},
+      {key:'state_vendor',    label:'Register on NJSTART state procurement portal'},
+      {key:'comptroller',     label:'Obtain NJ Business Registration Certificate (BRC)'}
+    ]
+  },
+  FL: {
+    tab: 'State (Florida)',
+    items: [
+      {key:'hub_eligibility', label:'Check Florida MBE / WBE / VBE certification eligibility'},
+      {key:'hub_apply',       label:'Apply for Florida OSD state certification'},
+      {key:'hub_approved',    label:'Florida state certification approved'},
+      {key:'state_vendor',    label:'Register on MyFloridaMarketPlace (MFMP) VIP'},
+      {key:'comptroller',     label:'Verify Florida Sunbiz & MFMP vendor status'}
+    ]
+  }
+};
+const activeStateTrack = STATE_TRACKS[String(business.state || '').toUpperCase()] || {
+  tab: 'State Track',
+  items: [
+    {key:'hub_eligibility', label:'Check state small/diverse business certification eligibility (TX, CA, NY, NJ, FL)'},
+    {key:'hub_apply',       label:'Apply for state certification (HUB, SB/DVBE, MWBE, SBE, MBE)'},
+    {key:'hub_approved',    label:'State small/diverse business certification approved'},
+    {key:'state_vendor',    label:'Register on your state procurement portal (SmartBuy, Cal eProcure, NYSCR, NJSTART, MFMP)'},
+    {key:'comptroller',     label:'Verify your state vendor directory listing'}
+  ]
+};
+const stateChecklist = activeStateTrack.items;
 const subChecklist = [
   {key:'business_entity', label:'Form a business entity (LLC, Sole Prop, etc.)'},
   {key:'ein', label:'Obtain EIN from IRS.gov (free)'},
@@ -195,7 +251,7 @@ if (fedDoneTop < federalChecklist.length) todos.push({ icon: '✓', html: 'Feder
         </div>
         <div class="checklist-tabs" role="tablist">
             <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-federal" id="btn-federal">Federal Track</button>
-            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-state" id="btn-state">State (Texas)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-state" id="btn-state"><%= activeStateTrack.tab %></button>
             <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-sub" id="btn-sub">Subcontractor</button>
         </div>
 
