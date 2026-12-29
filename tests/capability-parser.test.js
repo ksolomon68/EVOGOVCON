@@ -53,10 +53,11 @@ function createMockDb(initial = {}) {
             if (/^SELECT code FROM naics_codes$/i.test(norm)) {
                 return [state.naics_codes];
             }
+            if (/^SELECT states FROM work_preferences/i.test(norm)) return [[]];
             if (/^SELECT naics_codes FROM opportunities/i.test(norm)) {
                 return [state.opportunities.filter(o => o.status === 'published')];
             }
-            if (/^SELECT id,title,scope_summary,posted_by_name,district_name,due_date,naics_codes,posted_date FROM opportunities/i.test(norm)) {
+            if (/^SELECT id,title,scope_summary,posted_by_name,district_name,due_date,naics_codes,posted_date,district,due_time,source FROM opportunities/i.test(norm)) {
                 const listingType = params[0];
                 return [state.opportunities.filter(o => o.status === 'published' && o.listing_type === listingType)];
             }

@@ -2,47 +2,16 @@
     const board = document.querySelector('.live-board');
     if (!board) return;
 
-    // Auto-submit filter chips on toggle
-    board.querySelectorAll('.board-filters input').forEach(input => {
-        input.addEventListener('change', () => input.form.requestSubmit());
-    });
+    for (const tag of board.querySelectorAll('.bid-time time[datetime]')) {
+        const date = new Date(tag.dateTime);
+        const local = new Intl.DateTimeFormat('en-US', {
+            year:'numeric', month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'
+        }).format(date);
+        if (local !== tag.textContent) tag.after(' · Your time: ' + local);
+    }
 
     const cards = [...board.querySelectorAll('.opp-card')];
     if (!cards.length) return;
-
-    // Progressive client-side pagination so feeds with dozens/hundreds of items
-    // stay fast and scannable while preserving full SSR & ?view=<id> deep links.
-    const PAGE_SIZE = 15;
-    let visibleCount = PAGE_SIZE;
-    const paginationBar = document.getElementById('opp-pagination');
-    const pageStatus = document.getElementById('opp-page-status');
-    const loadMoreBtn = document.getElementById('opp-load-more');
-
-    function applyPagination(ensureIndex = -1) {
-        if (ensureIndex >= visibleCount) {
-            visibleCount = Math.ceil((ensureIndex + 1) / PAGE_SIZE) * PAGE_SIZE;
-        }
-        cards.forEach((card, idx) => {
-            card.hidden = idx >= visibleCount;
-        });
-        if (paginationBar && pageStatus && loadMoreBtn) {
-            if (cards.length <= PAGE_SIZE) {
-                paginationBar.hidden = true;
-            } else {
-                const shown = Math.min(visibleCount, cards.length);
-                paginationBar.hidden = false;
-                pageStatus.textContent = `Showing ${shown} of ${cards.length} opportunities`;
-                loadMoreBtn.hidden = shown >= cards.length;
-            }
-        }
-    }
-
-    if (loadMoreBtn) {
-        loadMoreBtn.addEventListener('click', () => {
-            visibleCount += PAGE_SIZE;
-            applyPagination();
-        });
-    }
 
     // Slide-Out Detail Drawer
     const backdrop = document.getElementById('opp-drawer-backdrop');
@@ -51,7 +20,6 @@
     const prevBtn = document.getElementById('opp-drawer-prev');
     const nextBtn = document.getElementById('opp-drawer-next');
     if (!backdrop || !drawerBody) {
-        applyPagination();
         return;
     }
 
@@ -90,7 +58,6 @@
     function openDrawer(index, triggerEl = null) {
         if (index < 0 || index >= cards.length) return;
         if (triggerEl) lastTrigger = triggerEl;
-        applyPagination(index);
         returnActivePanel();
 
         activeIdx = index;
@@ -147,7 +114,6 @@
     // Only auto-open the drawer when the visitor navigated directly to ?view=<id>
     const initialIdx = cards.findIndex(c => c.classList.contains('is-selected'));
     if (initialIdx >= 0 && new URLSearchParams(location.search).has('view')) {
-        applyPagination(initialIdx);
         cards[initialIdx].scrollIntoView({ block: 'nearest' });
         openDrawer(initialIdx);
     } else {
@@ -157,7 +123,6 @@
             if (p) p.hidden = true;
             cards[initialIdx].classList.remove('is-selected');
         }
-        applyPagination();
     }
     board.classList.add('enhanced');
 })();

@@ -45,7 +45,7 @@
                         <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted);">Value not listed</div>
                     <% } %>
                     <% if (opp.due_date) { %>
-                        <div style="font-size:0.85rem;color:var(--text-muted);">Due: <%= opp.due_date %></div>
+                        <div style="font-size:0.85rem;color:var(--text-muted);">Due: <%= locals.formatClosing?.(opp).when || opp.due_date %></div>
                     <% } %>
                     <% if (opp.saved_at) { %>
                         <div style="font-size:0.8rem;color:var(--text-muted);">Saved <%= new Date(opp.saved_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></div>

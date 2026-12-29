@@ -1,4 +1,5 @@
 const mysql = require('mysql2/promise');
+const ensureColumn = require('./services/ensure-column');
 const dotenv = require('dotenv');
 const path = require('path');
 const root = require('./services/app-root');
@@ -202,9 +203,9 @@ async function initDatabase() {
         // Stripe billing fields. subscription_status drives which tier's
         // limits actually apply — subscription_tier alone just records the
         // plan a prime most recently selected/paid for.
-        await db.execute(`ALTER TABLE primes ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255) DEFAULT NULL`).catch(() => {});
-        await db.execute(`ALTER TABLE primes ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255) DEFAULT NULL`).catch(() => {});
-        await db.execute(`ALTER TABLE primes ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(20) NOT NULL DEFAULT 'none'`).catch(() => {});
+        await ensureColumn(db, 'primes', 'stripe_customer_id', "VARCHAR(255) DEFAULT NULL");
+        await ensureColumn(db, 'primes', 'stripe_subscription_id', "VARCHAR(255) DEFAULT NULL");
+        await ensureColumn(db, 'primes', 'subscription_status', "VARCHAR(20) NOT NULL DEFAULT 'none'");
 
         // ── 4. NAICS Codes Reference ───────────────────────────────
         await db.execute(`
@@ -417,8 +418,8 @@ async function initDatabase() {
         `);
 
         // Safe column additions if legacy applications table existed
-        await db.execute(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS applicant_type VARCHAR(50) NOT NULL DEFAULT 'business'`).catch(() => {});
-        await db.execute(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS applicant_id INT NOT NULL DEFAULT 0`).catch(() => {});
+        await ensureColumn(db, 'applications', 'applicant_type', "VARCHAR(50) NOT NULL DEFAULT 'business'");
+        await ensureColumn(db, 'applications', 'applicant_id', "INT NOT NULL DEFAULT 0");
 
         // ── 15. Saved Opportunities (Caltrans Parity) ──────────────
         await db.execute(`
@@ -434,8 +435,8 @@ async function initDatabase() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         `);
 
-        await db.execute(`ALTER TABLE saved_opportunities ADD COLUMN IF NOT EXISTS user_type VARCHAR(50) NOT NULL DEFAULT 'business'`).catch(() => {});
-        await db.execute(`ALTER TABLE saved_opportunities ADD COLUMN IF NOT EXISTS user_id INT NOT NULL DEFAULT 0`).catch(() => {});
+        await ensureColumn(db, 'saved_opportunities', 'user_type', "VARCHAR(50) NOT NULL DEFAULT 'business'");
+        await ensureColumn(db, 'saved_opportunities', 'user_id', "INT NOT NULL DEFAULT 0");
 
         // ── 16. Internal Messages (Caltrans Parity) ────────────────
         await db.execute(`
@@ -458,8 +459,8 @@ async function initDatabase() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         `);
 
-        await db.execute(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS sender_type VARCHAR(50) DEFAULT 'prime'`).catch(() => {});
-        await db.execute(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS receiver_type VARCHAR(50) DEFAULT 'business'`).catch(() => {});
+        await ensureColumn(db, 'messages', 'sender_type', "VARCHAR(50) DEFAULT 'prime'");
+        await ensureColumn(db, 'messages', 'receiver_type', "VARCHAR(50) DEFAULT 'business'");
 
         // ── 17. Notifications (Caltrans Parity) ────────────────────
         await db.execute(`
@@ -474,7 +475,7 @@ async function initDatabase() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         `);
 
-        await db.execute(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS user_type VARCHAR(50) DEFAULT 'business'`).catch(() => {});
+        await ensureColumn(db, 'notifications', 'user_type', "VARCHAR(50) DEFAULT 'business'");
 
         // ── 18. Site Issues & Contact Submissions ──────────────────
         await db.execute(`

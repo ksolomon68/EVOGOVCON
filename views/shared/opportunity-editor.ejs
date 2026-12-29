@@ -13,7 +13,14 @@
 <% if(error) { %><p role="alert" class="alert alert-error"><%= error %></p><% } %>
 <form method="post" action="<%= basePath %>/<%= opp.id ? collection+'/'+encodeURIComponent(opp.id)+'/edit' : (isJob && user.type==='business'?'post-job':(isRfq?'post-rfq':'post-opportunity')) %>" style="display:grid;gap:1rem">
 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<% const fields=[['title','Title',255,true],['category','Work category',100,true],['district_name','Location / service area',100,true],['estimated_value',isJob?'Pay / compensation':'Estimated contract value',100,false],['naics_codes','NAICS codes (comma separated)',1000,false],['certifications','Certifications preferred',5000,false],['submission_method','Submission instructions',255,false]]; %>
+<% const chosen = locals.workLocation?.workStates(opp) || []; %>
+<div><label for="work_state">Work states *</label>
+<select class="form-control" id="work_state" name="work_state" multiple required size="6" style="height:auto" aria-describedby="work-help">
+<% for (const [code,name] of Object.entries({US:'Nationwide', ...locals.workLocation?.states})) { %>
+<option value="<%= code %>" <%= chosen.includes(code) ? 'selected' : '' %>><%= name %></option>
+<% } %></select>
+<small id="work-help">Select one or more states with Ctrl or Command, or choose Nationwide alone.</small></div>
+<% const fields=[['title','Title',255,true],['category','Work category',100,true],['district_name','City or service area',100,true],['estimated_value',isJob?'Pay / compensation':'Estimated contract value',100,false],['naics_codes','NAICS codes (comma separated)',1000,false],['certifications','Certifications preferred',5000,false],['submission_method','Submission instructions',255,false]]; %>
 <% for(const [name,label,max,required] of fields) { let value=opp[name] || ''; if(name==='naics_codes') { try {const parsed=JSON.parse(value);if(Array.isArray(parsed))value=parsed.join(', ');}catch{} } %>
 <div><label for="<%= name %>"><%= label %><%= required ? ' *' : '' %></label><input class="form-control" id="<%= name %>" name="<%= name %>" value="<%= value %>" maxlength="<%= max %>" <%= required ? 'required' : '' %>></div><% } %>
 <div><label for="scope_summary"><%= isJob?'Job description':'Scope of work' %> *</label><textarea class="form-control" id="scope_summary" name="scope_summary" rows="6" maxlength="20000" required><%= opp.scope_summary || '' %></textarea></div>

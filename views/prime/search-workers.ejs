@@ -38,8 +38,7 @@
 
           <div class="filter-group">
             <label for="f-state" class="filter-label">State</label>
-            <input type="text" id="f-state" name="state" class="form-control"
-              value="<%= locals.filters?.state || '' %>" maxlength="2" placeholder="TX">
+            <%- include('../shared/state-select',{selectedState:locals.filters?.state,mandatory:false,fieldId:'f-state'}) %>
           </div>
 
           <div class="filter-group">

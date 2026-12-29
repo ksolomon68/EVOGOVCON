@@ -15,6 +15,22 @@
 </section>
 
 <section class="dash-card recommendations-list" style="padding:var(--space-xl)">
+    <form method="post" action="<%= basePath %>/matches/states" style="margin-bottom:1.5rem">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+      <fieldset style="padding:1rem;border-radius:12px">
+        <legend>Preferred work states</legend>
+        <p>Leave all unchecked for nationwide matching. These choices only affect automatic matches, not your address or public search.</p>
+        <p>Current coverage: <%= result.preferred?.join(', ') || 'Nationwide' %></p>
+        <details><summary style="cursor:pointer">Choose states</summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin:1rem 0">
+          <% for(const [code,name] of Object.entries(locals.workLocation?.states || {})) { %>
+            <label><input type="checkbox" name="states" value="<%= code %>" <%= result.preferred?.includes(code) ? 'checked' : '' %>> <%= name %></label>
+          <% } %>
+          </div>
+          <button type="submit" class="btn btn-primary">Save work states</button>
+        </details>
+      </fieldset>
+    </form>
     <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1.75rem;">
         <p style="margin:0 0 0.5rem 0;color:#334155;font-weight:600;font-size:0.95rem;">💡 How Automatic Matching Works</p>
         <p style="margin:0;color:#64748B;font-size:0.88rem;line-height:1.6;">Each time you open this page, your NAICS codes are compared with every open posting on EVOGOVCON. The coverage percentage indicates code overlap. Always verify specific scope, certifications, and bonding requirements before applying.</p>
@@ -72,7 +88,7 @@
                             <span>•</span>
                             <span>📍 <%= match.district_name || 'United States' %></span>
                             <span>•</span>
-                            <span>⏳ Deadline: <%= match.due_date || 'Open until filled' %></span>
+                            <span>⏳ Deadline: <%= match.due_date ? (locals.formatClosing?.(match).when || match.due_date) : 'Open until filled' %></span>
                         </div>
                     </div>
                     <span class="status-badge badge-cyan" style="font-size:0.82rem;padding:0.35rem 0.8rem;">

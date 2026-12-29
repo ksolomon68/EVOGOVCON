@@ -207,7 +207,7 @@
           <select id="state" name="state" class="form-control" autocomplete="address-level1">
             <option value="">--</option>
             <% (locals.states || []).forEach(function(s) { %>
-            <option value="<%= s %>" <%= locals.business?.state === s ? 'selected' : '' %>><%= s %></option>
+            <option value="<%= s %>" <%= locals.business?.state === s ? 'selected' : '' %>><%= locals.stateNames?.[s] || s %></option>
             <% }) %>
           </select>
         </div>

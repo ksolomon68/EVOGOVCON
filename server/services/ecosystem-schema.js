@@ -1,5 +1,9 @@
 'use strict';
 module.exports=async db=>{
+    await db.execute(`CREATE TABLE IF NOT EXISTS work_preferences (
+        member_type VARCHAR(16) NOT NULL, member_id BIGINT NOT NULL,
+        states VARCHAR(160) NOT NULL, PRIMARY KEY(member_type,member_id)
+    )`);
     const [columns]=await db.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='opportunities' AND COLUMN_NAME='listing_type'");
     if(!columns.length){
         await db.execute("ALTER TABLE opportunities ADD COLUMN listing_type ENUM('opportunity','job') NOT NULL DEFAULT 'opportunity'");

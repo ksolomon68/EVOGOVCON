@@ -21,6 +21,9 @@ const { initDatabase, getDb } = require('./database');
 const { attachUser }   = require('./middleware/auth');
 
 const app  = express();
+app.locals.formatClosing = require('./services/live-board').listing;
+app.locals.workLocation = require('./services/work-location');
+app.locals.statePortals = require('./services/opportunity-import/regions').STATE_PORTALS;
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {

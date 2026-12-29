@@ -3,16 +3,29 @@ const { openSql } = require('./opportunity-lifecycle');
 const { codes } = require('./naics-matching');
 const day = 86400000;
 
-function listing(row, now = Date.now()) {
+const agencyZones = {
+    txdot: 'America/Chicago', caltrans: 'America/Los_Angeles', laramp: 'America/Los_Angeles',
+    nyccrol: 'America/New_York', njstart: 'America/New_York', fdot: 'America/New_York'
+};
+function deadlineMs(row) {
     const date = String(row.due_date || '').slice(0,10);
     const time = String(row.due_time || '').slice(0,5);
-    const deadline = Date.parse(date + 'T' + (time || '23:59') + ':59.999Z');
-    const dated = !!date && Number.isFinite(deadline);
-    const days = dated ? Math.floor(deadline/day) - Math.floor(now/day) : null;
+    return Date.parse(date + 'T' + (time || '23:59') + ':59.999Z');
+}
+function listing(row, now = Date.now()) {
+    const deadline = deadlineMs(row);
+    const dated = Number.isFinite(deadline);
+    const timed = dated && !!row.due_time;
+    const timeZone = timed && agencyZones[row.source] || 'UTC';
+    const calendar = new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone});
+    const days = dated ? (Date.parse(calendar.format(deadline)) - Date.parse(calendar.format(now))) / day : null;
+    const options = {month:'short',day:'numeric',year:'numeric',timeZone};
+    if (timed) Object.assign(options,{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
     return {
         ...row, codes: codes(row.naics_codes),
         closing: dated && deadline >= now && deadline <= now + 7*day,
-        when: dated ? new Date(deadline).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) + (time ? ' · '+time+' UTC' : '') : 'Deadline not listed',
+        instant: timed ? new Date(deadline - 59999).toISOString() : '',
+        when: dated ? new Intl.DateTimeFormat('en-US',options).format(deadline) : 'Deadline not listed',
         remaining: !dated ? '' : deadline < now ? 'Closed' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : days+' days left'
     };
 }
@@ -31,18 +44,15 @@ async function snapshot(db) {
     }
     const [rows] = await db.execute(`SELECT id,title,source,certifications,posted_by_name,naics_codes,due_date,due_time
         FROM opportunities WHERE listing_type='opportunity' AND ${openSql}
-        ORDER BY due_date, due_time, id`);
+        ORDER BY due_date, COALESCE(NULLIF(due_time,''),'23:59'), id`);
     const now = Date.now();
     const distinctCodes = new Set();
     let closingCount = 0;
     const upcomingRows = [];
     for (const row of rows) {
         for (const c of codes(row.naics_codes)) distinctCodes.add(c);
-        const date = String(row.due_date || '').slice(0, 10);
-        const time = String(row.due_time || '').slice(0, 5);
-        const deadline = Date.parse(date + 'T' + (time || '23:59') + ':59.999Z');
-        const dated = !!date && Number.isFinite(deadline);
-        if (!dated || deadline < now) continue;
+        const deadline = deadlineMs(row);
+        if (!Number.isFinite(deadline) || deadline < now) continue;
         if (deadline <= now + 7 * day) closingCount++;
         if (upcomingRows.length < 12) upcomingRows.push(row);
     }
@@ -60,4 +70,4 @@ async function snapshot(db) {
     }
     return value;
 }
-module.exports = { listing, snapshot, invalidate };
+module.exports = { deadlineMs, listing, snapshot, invalidate };

@@ -1,5 +1,7 @@
 <%
 const rows = locals.opportunities || [];
+const total = locals.total ?? rows.length;
+const current = locals.page || 1;
 const f = locals.filters || {};
 const path = locals.searchPath || '/opportunities';
 const jobs = locals.user?.type === 'worker' && !locals.contracts;
@@ -15,14 +17,13 @@ const selectedIdx = locals.selected ? rows.findIndex(row => String(row.id) === S
 const saved = new Set((locals.savedIds || []).map(String));
 const applied = new Set((locals.appliedIds || []).map(String));
 
-function sourceUrl(srcVal) {
-    const p = new URLSearchParams(query);
-    p.delete('view');
-    if (srcVal) p.set('source', srcVal);
-    else p.delete('source');
-    const qs = p.toString();
-    return path + (qs ? '?' + qs : '');
+function filterUrl(key,value) {
+    const params = new URLSearchParams(query);
+    params.delete('view');
+    if (value) params.set(key,value); else params.delete(key);
+    return path + (params.size ? '?' + params : '');
 }
+function sourceUrl(value) { return filterUrl('source',value); }
 %>
 <%- include('../partials/flash') %>
 
@@ -33,16 +34,11 @@ function sourceUrl(srcVal) {
         <span class="opp-live-dot" aria-hidden="true"></span>
         <small>EVOGOVCON // <%= jobs ? 'TRADE WORKFORCE DISPATCH' : 'ACTIVE PROCUREMENT FEED' %></small>
       </div>
-      <span class="opp-count-pill" role="status"><%= rows.length %> open result<%= rows.length === 1 ? '' : 's' %></span>
+      <span class="opp-count-pill" role="status"><%= total %> open result<%= total === 1 ? '' : 's' %></span>
     </div>
 
     <h1 id="board-heading"><%= jobs ? 'Trade Jobs & Field Subcontracting' : 'Contract Opportunities' %></h1>
-    <p class="opp-board-subtitle">
-      <%= jobs
-        ? 'Browse open field trade positions across Texas, California, New York, New Jersey, and Florida — filter by state, NAICS classification, and apply directly.'
-        : 'Filter federal SAM.gov solicitations, state & municipal open-data feeds (TxDOT, Caltrans, LA RAMP, NYC City Record, NJSTART, FDOT, regional portals), and Prime Contractor RFQs across Texas, California, New York, New Jersey, and Florida.' %>
-    </p>
-
+    <p class="opp-board-subtitle"><%= jobs ? 'Find work by location and trade.' : 'Public feeds cover Texas, California, New York, New Jersey and Florida.' %></p>
     <form method="get" action="<%= path %>" class="opp-filter-form">
       <% if (locals.contracts) { %><input type="hidden" name="board" value="contracts"><% } %>
       <% if (f.source) { %><input type="hidden" name="source" value="<%= f.source %>"><% } %>
@@ -50,19 +46,30 @@ function sourceUrl(srcVal) {
       <div class="board-fields">
         <label class="opp-field">
           <span>Keyword or city</span>
-          <input name="q" value="<%= f.q || '' %>" placeholder="Fiber, Houston, Los Angeles, NYC, Newark, Miami…">
+          <input name="q" value="<%= f.q || '' %>" placeholder="Trade or city">
         </label>
         <label class="opp-field">
           <span>State</span>
-          <select name="state" onchange="this.form.requestSubmit()">
-            <option value="" <%= !f.state ? 'selected' : '' %>>All States (TX · CA · NY · NJ · FL)</option>
+          <select name="state">
+            <option value="" <%= !f.state ? 'selected' : '' %>>All states</option>
             <option value="TX" <%= f.state === 'TX' ? 'selected' : '' %>>Texas (Statewide)</option>
             <option value="CA" <%= f.state === 'CA' ? 'selected' : '' %>>California</option>
             <option value="NY" <%= f.state === 'NY' ? 'selected' : '' %>>New York</option>
             <option value="NJ" <%= f.state === 'NJ' ? 'selected' : '' %>>New Jersey</option>
             <option value="FL" <%= f.state === 'FL' ? 'selected' : '' %>>Florida</option>
+            <optgroup label="Other states · member postings">
+              <% for (const [code,name] of Object.entries(locals.workLocation?.states || {})) if(!['CA','NY','TX','FL','NJ'].includes(code)) { %>
+                <option value="<%= code %>" <%= f.state === code ? 'selected' : '' %>><%= name %></option>
+              <% } %>
+            </optgroup>
           </select>
         </label>
+        <button class="btn btn-primary opp-search-btn" type="submit">Search</button>
+      </div>
+
+      <details class="extra-filters">
+        <summary>More filters &amp; sorting</summary>
+        <div class="board-fields">
         <label class="opp-field">
           <span>NAICS code(s)</span>
           <input name="naics" value="<%= f.naics || '' %>" placeholder="e.g. 237130, 238210">
@@ -89,22 +96,20 @@ function sourceUrl(srcVal) {
         </label>
         <label class="opp-field opp-field-sort">
           <span>Sort by</span>
-          <select name="sort" onchange="this.form.requestSubmit()">
+          <select name="sort">
             <option value="" <%= !f.sort ? 'selected' : '' %>>Newest posted</option>
             <option value="closing" <%= f.sort === 'closing' ? 'selected' : '' %>>Closing soonest</option>
           </select>
         </label>
-        <button class="btn btn-primary opp-search-btn" type="submit">Search</button>
-      </div>
-
+        </div>
       <div class="opp-filter-toolbar">
         <% if (!jobs) { %>
         <% const isStateSource = ['state','txdot','caltrans','laramp','nyccrol','njstart','fdot','bonfire'].includes(f.source); %>
         <nav class="opp-source-tabs" aria-label="Filter by source">
-          <a href="<%= sourceUrl('') %>" class="opp-source-tab <%= !f.source ? 'is-active' : '' %>">All Sources</a>
-          <a href="<%= sourceUrl('prime') %>" class="opp-source-tab <%= f.source === 'prime' ? 'is-active' : '' %>">Prime RFQs</a>
-          <a href="<%= sourceUrl('sam') %>" class="opp-source-tab <%= f.source === 'sam' ? 'is-active' : '' %>">SAM.gov Federal</a>
-          <a href="<%= sourceUrl('state') %>" class="opp-source-tab <%= isStateSource ? 'is-active' : '' %>">State &amp; Local Open Data</a>
+          <a href="<%= sourceUrl('') %>" aria-current="<%= !f.source %>" class="opp-source-tab <%= !f.source ? 'is-active' : '' %>">All Sources</a>
+          <a href="<%= sourceUrl('prime') %>" aria-current="<%= f.source === 'prime' %>" class="opp-source-tab <%= f.source === 'prime' ? 'is-active' : '' %>">Prime RFQs</a>
+          <a href="<%= sourceUrl('sam') %>" aria-current="<%= f.source === 'sam' %>" class="opp-source-tab <%= f.source === 'sam' ? 'is-active' : '' %>">SAM.gov Federal</a>
+          <a href="<%= sourceUrl('state') %>" aria-current="<%= isStateSource %>" class="opp-source-tab <%= isStateSource ? 'is-active' : '' %>">State &amp; Local Open Data</a>
         </nav>
         <% } %>
 
@@ -124,16 +129,26 @@ function sourceUrl(srcVal) {
           <% } %>
         </div>
       </div>
+        <button type="submit" class="btn btn-primary">Apply filters</button>
+      </details>
+      <% const labels = {q:f.q,state:locals.stateName || f.state,naics:f.naics,category:f.category,sort:'Closing soonest',mine:'My NAICS',closing:'7 days',source:({state:'State and local',sam:'SAM.gov',prime:'Prime RFQs'})[f.source] || f.source}; %>
+      <div class="active-filters">
+        <% for (const [key,label] of Object.entries(labels)) if(f[key]) { %>
+          <a href="<%= filterUrl(key) %>" aria-label="Remove <%= label %>"><%= label %> ×</a>
+        <% } %>
+      </div>
     </form>
   </header>
 
   <% if (!rows.length) { %>
     <div class="board-empty">
-      <h3>No listings found matching your criteria</h3>
+      <h3>No listings found<% if(f.q){ %> for “<%= f.q %>”<% } %><% if(f.state){ %> in <%= locals.stateName || f.state %><% } %></h3>
       <p>
         <% if (locals.needsCodes) { %>
           You don't have any NAICS codes saved on your profile yet. <a href="<%= basePath %>/profile">Add your NAICS codes</a> to see automatic matches.
         <% } else { %>
+          <% if(f.state){ %><a href="<%= filterUrl('state') %>">Search all states, including listings without a state</a>. <% } %>
+          <% if(f.q){ %><a href="<%= filterUrl('q') %>">Remove keyword</a>. <% } %>
           Try broadening your keyword or NAICS filter, or <a href="<%= reset %>">clear filters</a> to view all open opportunities.
         <% } %>
       </p>
@@ -143,9 +158,15 @@ function sourceUrl(srcVal) {
       <p class="opp-notice-banner">That specific listing is closed or outside your active filters.</p>
     <% } %>
 
+    <% if (locals.unclassified) { %>
+      <p class="opp-notice-banner"><%= unclassified %> more <%= unclassified === 1 ? 'listing has' : 'listings have' %> no confirmed state.
+        <a href="<%= filterUrl('state') %>">Include them by searching all states</a>
+      </p>
+    <% } %>
     <div class="opp-feed" id="board-results">
       <% rows.forEach((opp, i) => {
         const id = String(opp.id);
+        if(current>1) query.set('page',current);
         query.set('view', id);
         const url = path + '?' + query;
         const isSam = opp.source === 'sam';
@@ -164,7 +185,9 @@ function sourceUrl(srcVal) {
           ? { label: 'Trade Job', cls: 'src-job' }
           : (mappedSource || { label: 'Prime RFQ', cls: 'src-prime' });
         const agency = opp.posted_by_name || (mappedSource ? mappedSource.fallbackAgency : 'EVOGOVCON Contracting');
-        const location = opp.district_name || opp.location || '';
+        const area = opp.district_name || opp.location || '';
+        const region = opp.workStates?.map(code => code === 'US' ? 'Nationwide' : code).join(', ');
+        const location = region && !area.toUpperCase().endsWith(', '+region) ? [area,region].filter(Boolean).join(' · ') : area;
         const codes = Array.isArray(opp.codes) ? opp.codes : [];
         const rawValue = String(opp.estimated_value ?? '').trim();
         const hasValue = Boolean(rawValue && !/^(tbd|n\/?a|not specified)$/i.test(rawValue));
@@ -213,6 +236,9 @@ function sourceUrl(srcVal) {
           <h2 class="opp-card-title">
             <a href="<%= url %>#listing-<%= i %>" class="opp-card-link" aria-controls="listing-<%= i %>" aria-current="<%= isSelected %>"><%= opp.title %></a>
           </h2>
+          <% if (opp.due_date) { %>
+            <div class="bid-time">Due <time <% if(opp.instant){ %>datetime="<%= opp.instant %>"<% } %>><%= opp.when %></time></div>
+          <% } %>
 
           <% if (opp.scope_summary) { %>
             <p class="opp-card-excerpt"><%= opp.scope_summary %></p>
@@ -356,10 +382,13 @@ function sourceUrl(srcVal) {
       <% }) %>
     </div>
 
-    <div class="opp-pagination" id="opp-pagination" hidden>
-      <span class="opp-page-status" id="opp-page-status"></span>
-      <button type="button" class="btn btn-secondary" id="opp-load-more">Show more opportunities</button>
-    </div>
+    <% if(locals.pages > 1){ %>
+      <nav class="opp-pagination" aria-label="Results pages">
+        <% if(current>1){ %><a class="btn btn-secondary" rel="prev" href="<%= filterUrl('page',current-1) %>#board-results">Previous</a><% } %>
+        <span>Page <%= current %> of <%= pages %></span>
+        <% if(current<pages){ %><a class="btn btn-secondary" rel="next" href="<%= filterUrl('page',current+1) %>#board-results">Next</a><% } %>
+      </nav>
+    <% } %>
 
     <!-- Slide-Out Detail Drawer -->
     <div class="opp-drawer-backdrop" id="opp-drawer-backdrop" hidden>
@@ -376,4 +405,4 @@ function sourceUrl(srcVal) {
     </div>
   <% } %>
 </section>
-<script src="/js/live-board.js?v=2" defer></script>
+<script src="/js/live-board.js?v=3" defer></script>

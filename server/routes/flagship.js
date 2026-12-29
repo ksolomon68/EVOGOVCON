@@ -54,6 +54,19 @@ router.get('/:portal(labor|business)/matches', ...portalAuth, wrap(async(req,res
     res.render('shared/auto-matches',{directory,title:'Automatic NAICS Matches',basePath:`/${req.params.portal}`,result});
 }));
 
+router.post('/:portal(labor|business)/matches/states', ...portalAuth, csrf, wrap(async(req,res)=>{
+    const { valid } = require('../services/work-location');
+    const selected = [...new Set([req.body.states || []].flat())];
+    if (!selected.every(code => typeof code === 'string' && valid(code))) {
+        return res.status(400).send('Select valid work states.');
+    }
+    const states = selected.join(',');
+    await getDb().execute(`INSERT INTO work_preferences(member_type,member_id,states)
+        VALUES(?,?,?) ON DUPLICATE KEY UPDATE states=?`, [req.user.type,req.user.id,states,states]);
+    flash(req, states ? 'Work states saved.' : 'Nationwide matching enabled.');
+    res.redirect('/'+req.params.portal+'/matches');
+}));
+
 router.post('/:portal(labor|business)/matches/codes', ...portalAuth, csrf, wrap(async(req,res)=>{
     const raw = typeof req.body.naics_codes === 'string' ? req.body.naics_codes.trim() : '';
     const parts = raw ? raw.split(/[\s,]+/).filter(Boolean) : [];

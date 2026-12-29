@@ -321,59 +321,8 @@
           </div>
           <div class="form-group form-col-1">
             <label for="state" class="form-label">State <span class="required">*</span></label>
-            <select id="state" name="state" class="form-control" required>
-              <option value="">--</option>
-              <option value="AL" <%= locals.values?.state === 'AL' ? 'selected' : '' %>>AL</option>
-              <option value="AK" <%= locals.values?.state === 'AK' ? 'selected' : '' %>>AK</option>
-              <option value="AZ" <%= locals.values?.state === 'AZ' ? 'selected' : '' %>>AZ</option>
-              <option value="AR" <%= locals.values?.state === 'AR' ? 'selected' : '' %>>AR</option>
-              <option value="CA" <%= locals.values?.state === 'CA' ? 'selected' : '' %>>CA</option>
-              <option value="CO" <%= locals.values?.state === 'CO' ? 'selected' : '' %>>CO</option>
-              <option value="CT" <%= locals.values?.state === 'CT' ? 'selected' : '' %>>CT</option>
-              <option value="DE" <%= locals.values?.state === 'DE' ? 'selected' : '' %>>DE</option>
-              <option value="FL" <%= locals.values?.state === 'FL' ? 'selected' : '' %>>FL</option>
-              <option value="GA" <%= locals.values?.state === 'GA' ? 'selected' : '' %>>GA</option>
-              <option value="HI" <%= locals.values?.state === 'HI' ? 'selected' : '' %>>HI</option>
-              <option value="ID" <%= locals.values?.state === 'ID' ? 'selected' : '' %>>ID</option>
-              <option value="IL" <%= locals.values?.state === 'IL' ? 'selected' : '' %>>IL</option>
-              <option value="IN" <%= locals.values?.state === 'IN' ? 'selected' : '' %>>IN</option>
-              <option value="IA" <%= locals.values?.state === 'IA' ? 'selected' : '' %>>IA</option>
-              <option value="KS" <%= locals.values?.state === 'KS' ? 'selected' : '' %>>KS</option>
-              <option value="KY" <%= locals.values?.state === 'KY' ? 'selected' : '' %>>KY</option>
-              <option value="LA" <%= locals.values?.state === 'LA' ? 'selected' : '' %>>LA</option>
-              <option value="ME" <%= locals.values?.state === 'ME' ? 'selected' : '' %>>ME</option>
-              <option value="MD" <%= locals.values?.state === 'MD' ? 'selected' : '' %>>MD</option>
-              <option value="MA" <%= locals.values?.state === 'MA' ? 'selected' : '' %>>MA</option>
-              <option value="MI" <%= locals.values?.state === 'MI' ? 'selected' : '' %>>MI</option>
-              <option value="MN" <%= locals.values?.state === 'MN' ? 'selected' : '' %>>MN</option>
-              <option value="MS" <%= locals.values?.state === 'MS' ? 'selected' : '' %>>MS</option>
-              <option value="MO" <%= locals.values?.state === 'MO' ? 'selected' : '' %>>MO</option>
-              <option value="MT" <%= locals.values?.state === 'MT' ? 'selected' : '' %>>MT</option>
-              <option value="NE" <%= locals.values?.state === 'NE' ? 'selected' : '' %>>NE</option>
-              <option value="NV" <%= locals.values?.state === 'NV' ? 'selected' : '' %>>NV</option>
-              <option value="NH" <%= locals.values?.state === 'NH' ? 'selected' : '' %>>NH</option>
-              <option value="NJ" <%= locals.values?.state === 'NJ' ? 'selected' : '' %>>NJ</option>
-              <option value="NM" <%= locals.values?.state === 'NM' ? 'selected' : '' %>>NM</option>
-              <option value="NY" <%= locals.values?.state === 'NY' ? 'selected' : '' %>>NY</option>
-              <option value="NC" <%= locals.values?.state === 'NC' ? 'selected' : '' %>>NC</option>
-              <option value="ND" <%= locals.values?.state === 'ND' ? 'selected' : '' %>>ND</option>
-              <option value="OH" <%= locals.values?.state === 'OH' ? 'selected' : '' %>>OH</option>
-              <option value="OK" <%= locals.values?.state === 'OK' ? 'selected' : '' %>>OK</option>
-              <option value="OR" <%= locals.values?.state === 'OR' ? 'selected' : '' %>>OR</option>
-              <option value="PA" <%= locals.values?.state === 'PA' ? 'selected' : '' %>>PA</option>
-              <option value="RI" <%= locals.values?.state === 'RI' ? 'selected' : '' %>>RI</option>
-              <option value="SC" <%= locals.values?.state === 'SC' ? 'selected' : '' %>>SC</option>
-              <option value="SD" <%= locals.values?.state === 'SD' ? 'selected' : '' %>>SD</option>
-              <option value="TN" <%= locals.values?.state === 'TN' ? 'selected' : '' %>>TN</option>
-              <option value="TX" <%= locals.values?.state === 'TX' ? 'selected' : '' %>>TX</option>
-              <option value="UT" <%= locals.values?.state === 'UT' ? 'selected' : '' %>>UT</option>
-              <option value="VT" <%= locals.values?.state === 'VT' ? 'selected' : '' %>>VT</option>
-              <option value="VA" <%= locals.values?.state === 'VA' ? 'selected' : '' %>>VA</option>
-              <option value="WA" <%= locals.values?.state === 'WA' ? 'selected' : '' %>>WA</option>
-              <option value="WV" <%= locals.values?.state === 'WV' ? 'selected' : '' %>>WV</option>
-              <option value="WI" <%= locals.values?.state === 'WI' ? 'selected' : '' %>>WI</option>
-              <option value="WY" <%= locals.values?.state === 'WY' ? 'selected' : '' %>>WY</option>
-            </select>
+            <%- include('../shared/state-select',{selectedState:locals.values?.state,mandatory:true}) %>
+            <small>Use your address state. Public bid feeds cover TX, CA, NY, NJ and FL.</small>
           </div>
           <div class="form-group form-col-1">
             <label for="zip" class="form-label">ZIP <span class="required">*</span></label>

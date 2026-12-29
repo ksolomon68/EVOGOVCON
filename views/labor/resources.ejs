@@ -20,7 +20,6 @@ const BUILTIN_RESOURCES = [
   { title: 'SBA Federal Contracting Guide', description: 'Official Small Business Administration guide to winning federal and subcontracting opportunities.', url: 'https://www.sba.gov/federal-contracting/contracting-guide', icon: '💼', category: 'Federal Basics' },
   { title: 'Set-Aside & Certification Programs', description: 'Learn how 8(a), HUBZone, WOSB, and SDVOSB set-aside contracts work and how to qualify.', url: 'https://www.sba.gov/federal-contracting/contracting-assistance-programs', icon: '🏷️', category: 'Certifications' },
   { title: 'Subcontracting & Prompt Pay Rules', description: 'Understand prime-to-subcontractor payment terms, milestone billing, and federal prompt payment protections.', url: 'https://www.sba.gov/federal-contracting/contracting-guide/prime-subcontracting', icon: '🤝', category: 'Subcontracting' },
-  { title: 'Texas HUB Certification Portal', description: 'Apply for Texas Historically Underutilized Business (HUB) certification for state contracts.', url: 'https://comptroller.texas.gov/purchasing/vendor/hub/', icon: '🎯', category: 'State Contracting' },
   { title: 'Vendor Readiness Checklist', description: 'Interactive step-by-step checklist tracking Federal, State, and Subcontractor readiness milestones.', url: basePath + '/checklist', icon: '✅', category: 'EVOGOVCON Tool' },
   { title: 'Portal Help & FAQ', description: 'Answers to common questions about profiles, NAICS matching, capability statements, and bidding.', url: basePath + '/faq', icon: '❓', category: 'EVOGOVCON Tool' }
 ];
@@ -51,7 +50,13 @@ const dbResources = (locals.resources || []).map(function(r) {
 
 // Merge DB resources with built-in resources (avoiding duplicates by title)
 const seenTitles = new Set(dbResources.map(r => r.title.toLowerCase()));
-const allResources = dbResources.concat(BUILTIN_RESOURCES.filter(b => !seenTitles.has(b.title.toLowerCase())));
+const portals = Object.entries(locals.statePortals || {})
+  .sort(([a],[b]) => Number(b === locals.homeState) - Number(a === locals.homeState))
+  .map(([code,portal]) => ({
+    title:portal.certLabel, url:portal.certUrl, icon:'📍', category:portal.name,
+    description:portal.agencyLabel + ' · ' + portal.portalName
+  }));
+const allResources = portals.concat(dbResources).concat(BUILTIN_RESOURCES.filter(b => !seenTitles.has(b.title.toLowerCase())));
 %>
 
 <%- include('../partials/flash') %>

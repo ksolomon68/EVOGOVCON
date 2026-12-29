@@ -35,13 +35,16 @@ async function memberCodes(db, type, id) {
 }
 async function opportunities(db, type, id) {
     const naics = await memberCodes(db, type, id);
-    if (!naics.length) return { codes: naics, matches: [] };
-    const [rows] = await db.execute(`SELECT id,title,scope_summary,posted_by_name,district_name,due_date,naics_codes,posted_date FROM opportunities WHERE ${openSql} AND listing_type=?`,[type==='worker'?'job':'opportunity']);
-    const matches = rows.map(row => ({ ...row, ...score(row.naics_codes, naics) }))
+    const [prefs] = await db.execute('SELECT states FROM work_preferences WHERE member_type=? AND member_id=?',[type,id]);
+    const preferred = (prefs[0]?.states || '').split(',').filter(Boolean);
+    const { inState } = require('./work-location');
+    if (!naics.length) return { codes: naics, preferred, matches: [] };
+    const [rows] = await db.execute(`SELECT id,title,scope_summary,posted_by_name,district_name,due_date,naics_codes,posted_date,district,due_time,source FROM opportunities WHERE ${openSql} AND listing_type=?`,[type==='worker'?'job':'opportunity']);
+    const matches = rows.filter(row => !preferred.length || preferred.some(code => inState(row,code))).map(row => ({ ...row, ...score(row.naics_codes, naics) }))
         .filter(row => row.matched.length)
         .sort((a,b) => b.score - a.score || b.matched.length - a.matched.length ||
             (a.due_date || '9999').localeCompare(b.due_date || '9999') || a.title.localeCompare(b.title) || String(a.id).localeCompare(String(b.id)));
-    return { codes: naics, matches };
+    return { codes: naics, preferred, matches };
 }
 async function activeBusinesses(db) {
     const [businesses] = await db.execute("SELECT id,company_name AS name,naics_codes,city,state FROM businesses WHERE status='active'");

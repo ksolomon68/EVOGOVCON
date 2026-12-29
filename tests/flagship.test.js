@@ -298,7 +298,8 @@ test('saved opportunities and authenticated notifications operate for the signed
     assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:'https://evil.example/'})).headers.get('location'),'/business/search');
     assert.equal((await clients.business.post('/business/saved/toggle',{opportunity_id:opp.id,redirect_to:'/business/search?q=Flagship'})).headers.get('location'),'/business/search?q=Flagship');
     assert.match((await clients.business.page(`/opportunities/${encodeURIComponent(opp.id)}`)).text,/Saved — remove/);
-    assert.match((await clients.business.page('/business/dashboard')).text,/Saved Opportunities<\/span>\s*<span class="summary-icon">⭐<\/span>\s*<\/div>\s*<div class="summary-value">1</);
+    assert.match((await clients.business.page('/business/dashboard')).text,
+        /href="\/business\/saved">Saved<\/a>\s*<b>1<\/b>/);
     // A saved listing that closes stays visible, marked closed, and can still be removed.
     const [[original]]=await db.execute('SELECT status FROM opportunities WHERE id=?',[opp.id]);
     await db.execute("UPDATE opportunities SET status='closed' WHERE id=?",[opp.id]);
@@ -1031,4 +1032,44 @@ test('a statement services description is offered on the business profile withou
     await db.execute('UPDATE businesses SET service_description=? WHERE id=?', ['Secure software development and cloud hosting for public agencies.', clients.businessId]);
     assert.doesNotMatch((await clients.business.page('/business/profile')).text, /From your capability statement/, 'offer disappears once used');
     await db.execute('UPDATE businesses SET service_description=? WHERE id=?', [before.service_description, clients.businessId]);
+});
+
+test('work states persist independently of the business address and can be cleared', async () => {
+    const { business, businessId } = clients;
+    const page = await business.page('/business/matches');
+    assert.equal(page.res.status, 200);
+    assert.match(page.text, /Preferred work states/);
+    try {
+        assert.equal((await business.post('/business/matches/states', {states:'NJ'})).status,302);
+        const saved = await business.page('/business/matches');
+        assert.match(saved.text,/Current coverage: NJ/);
+        assert.equal((await business.post('/business/matches/states')).status,302);
+        assert.match((await business.page('/business/matches')).text,/Current coverage: Nationwide/);
+    } finally {
+        await db.execute("DELETE FROM work_preferences WHERE member_type='business' AND member_id=?",[businessId]);
+    }
+});
+
+test('public board sorts same-day deadlines before paging and locates deep links', async () => {
+    const prefix = 'flagship-ux-' + Date.now();
+    const entries = Array.from({length:26}, (_, i) => [
+        prefix + '-' + i, prefix + ' bid ' + i, 'Sample work', 'nj', 'West New York, NJ',
+        'Civil', 'Civil', '2099-01-01', '10:' + String(25-i).padStart(2,'0')
+    ]);
+    try {
+        await db.query(`INSERT INTO opportunities
+            (id,title,scope_summary,district,district_name,category,category_name,due_date,due_time)
+            VALUES ?`,[entries]);
+        const board = base + '/opportunities?q=' + prefix + '&sort=closing&state=';
+        const page = await (await fetch(board+'NJ')).text();
+        assert.equal((page.match(/class="opp-card board-entry/g) || []).length,25);
+        assert.ok(page.indexOf(prefix+' bid 25') < page.indexOf(prefix+' bid 24'));
+        assert.match(page,/Page 1 of 2/);
+        assert.match(await (await fetch(board+'NY')).text(),/No listings found/);
+        const linked = await (await fetch(board+'NJ&view='+prefix+'-0')).text();
+        assert.match(linked,/Page 2 of 2/);
+        assert.match(linked,/data-has-selected="1"/);
+    } finally {
+        await db.execute('DELETE FROM opportunities WHERE id LIKE ?', [prefix+'-%']);
+    }
 });

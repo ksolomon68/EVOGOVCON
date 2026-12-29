@@ -1,7 +1,8 @@
 'use strict';
+const ensureColumn = require('./ensure-column');
 // Tables behind the Pro and Enterprise features.
 module.exports = async db => {
-    await db.execute('ALTER TABLE primes ADD COLUMN IF NOT EXISTS match_alerts TINYINT NOT NULL DEFAULT 1').catch(() => {});
+    await ensureColumn(db, 'primes', 'match_alerts', "TINYINT NOT NULL DEFAULT 1");
     // A posting is "baselined" the first time the alert job sees it: the
     // matches it already had are recorded without an email, so alerts only
     // cover members who match later.
@@ -47,9 +48,9 @@ module.exports = async db => {
         KEY seat_prime (prime_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
     // Which teammate acted, where it matters for the outreach report.
-    await db.execute('ALTER TABLE saved_searches ADD COLUMN IF NOT EXISTS seat_id INT NULL').catch(() => {});
-    await db.execute('ALTER TABLE messages ADD COLUMN IF NOT EXISTS sender_seat_id INT NULL').catch(() => {});
-    await db.execute('ALTER TABLE role_connections ADD COLUMN IF NOT EXISTS requester_seat_id INT NULL').catch(() => {});
-    await db.execute('ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS created_by_seat_id INT NULL').catch(() => {});
+    await ensureColumn(db, 'saved_searches', 'seat_id', "INT NULL");
+    await ensureColumn(db, 'messages', 'sender_seat_id', "INT NULL");
+    await ensureColumn(db, 'role_connections', 'requester_seat_id', "INT NULL");
+    await ensureColumn(db, 'opportunities', 'created_by_seat_id', "INT NULL");
     await db.execute("ALTER TABLE password_reset_tokens MODIFY user_type ENUM('worker','business','prime','admin','prime_seat') NOT NULL").catch(() => {});
 };

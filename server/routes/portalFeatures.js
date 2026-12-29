@@ -24,29 +24,14 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
         const contracts = req.path === '/opportunities' && req.query.board === 'contracts';
         const [q, category, naics, source, sort, rawState] = ['q','category','naics','source','sort','state'].map(key =>
             typeof req.query[key] === 'string' ? req.query[key].trim() : '');
-        const state = /^[A-Za-z]{2}$/.test(rawState) ? rawState.toUpperCase() : '';
+        const { states, workStates, valid } = require('../services/work-location');
+        const state = valid(rawState.toUpperCase()) ? rawState.toUpperCase() : '';
         const member = !(contracts && roleType === 'worker') && req.user && ['business','worker'].includes(roleType);
         const mine = !!member && req.query.mine === '1';
         const closing = req.query.closing === '1';
 
         const conditions = [openSql, 'listing_type=?'];
         const params = [contracts ? 'opportunity' : policy.listingType(roleType) || 'opportunity'];
-
-        if (state) {
-            const stateNames = {
-                TX: 'Texas', CA: 'California', NY: 'New York', NJ: 'New Jersey', FL: 'Florida'
-            };
-            const fullName = stateNames[state] || '';
-            const districts = state === 'TX' ? ['tx', 'dfw'] : [state.toLowerCase()];
-            const distPlaceholders = districts.map(() => '?').join(',');
-            if (fullName) {
-                conditions.push(`(LOWER(COALESCE(district,'')) IN (${distPlaceholders}) OR district_name LIKE ? OR district_name LIKE ? OR district_name LIKE ?)`);
-                params.push(...districts, `%, ${state}%`, `% ${state}`, `%${fullName}%`);
-            } else {
-                conditions.push(`(LOWER(COALESCE(district,'')) IN (${distPlaceholders}) OR district_name LIKE ? OR district_name LIKE ?)`);
-                params.push(...districts, `%, ${state}%`, `% ${state}`);
-            }
-        }
 
         const STATE_SOURCES = ['txdot', 'caltrans', 'laramp', 'nyccrol', 'njstart', 'fdot', 'bonfire'];
         if (source === 'sam') {
@@ -78,10 +63,41 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             naicsCodes.forEach(code => params.push(`%${code}%`));
         }
 
-        const [opportunities] = await db.execute(
-            `SELECT * FROM opportunities WHERE ${conditions.join(' AND ')} ORDER BY posted_date DESC`,
-            params
-        );
+        const { listing, deadlineMs } = require('../services/live-board');
+        const { codes, memberCodes } = require('../services/naics-matching');
+        const memberCodeList = member ? await memberCodes(db, roleType, req.user.id) : [];
+        const myCodes = new Set(memberCodeList);
+        const now = Date.now();
+        // Filter lightweight metadata before loading descriptions and application forms.
+        const [candidates] = await db.execute(
+            `SELECT id,district,district_name,due_date,due_time,naics_codes FROM opportunities
+             WHERE ${conditions.join(' AND ')} ORDER BY posted_date DESC, id`, params);
+        let unclassified = 0;
+        const matches = [];
+        for (const row of candidates) {
+            if (mine && !codes(row.naics_codes).some(code => myCodes.has(code))) continue;
+            const due = deadlineMs(row);
+            if (closing && !(due >= now && due <= now + 7*86400000)) continue;
+            if (state) {
+                const locations = workStates(row);
+                if (!locations.length) unclassified++;
+                if (!locations.includes(state) && !locations.includes('US')) continue;
+            }
+            matches.push({id:row.id, due:Number.isFinite(due) ? due : Infinity});
+        }
+        if (closing || sort === 'closing') {
+            matches.sort((a,b) => a.due-b.due || String(a.id).localeCompare(String(b.id)));
+        }
+        const size = 25;
+        const pages = Math.max(1,Math.ceil(matches.length / size));
+        const index = matches.findIndex(row => row.id === req.query.view);
+        const page = index >= 0 ? 1 + Math.floor(index/size)
+            : Math.min(pages,Math.max(1,parseInt(req.query.page,10) || 1));
+        const ids = matches.slice((page-1)*size,page*size).map(row => row.id);
+        const [opportunities] = ids.length ? await db.execute(
+            `SELECT * FROM opportunities WHERE ${conditions.join(' AND ')} AND id IN (${ids.map(()=>'?').join(',')})`,
+            [...params,...ids]) : [[]];
+        opportunities.sort((a,b) => ids.indexOf(a.id)-ids.indexOf(b.id));
 
         let savedIds = [];
         let appliedIds = [];
@@ -99,20 +115,12 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             appliedIds = aRows.map(r => String(r.opportunity_id));
         }
 
-        const { listing } = require('../services/live-board');
-        const { memberCodes } = require('../services/naics-matching');
-        const memberCodeList = member ? await memberCodes(db, roleType, req.user.id) : [];
-        const myCodes = new Set(memberCodeList);
-        const now = Date.now();
-        const results = opportunities.map(row=>({
+        const results = opportunities.map(row => ({
             ...listing(row,now),
+            workStates: workStates(row),
             canSave: !!member && policy.canSave(roleType,row),
             eligible: !!member && policy.canApply(roleType,row)
-        })).filter(item=>
-            (!closing || item.closing) && (!mine || item.codes.some(code=>myCodes.has(code))));
-        if (closing || sort === 'closing') {
-            results.sort((a,b)=>String(a.due_date || '9999-99-99').localeCompare(String(b.due_date || '9999-99-99')));
-        }
+        }));
         res.render('shared/opportunities-search', {
             activePage: req.path === '/opportunities' ? 'opportunities' : undefined,
             contracts,
@@ -123,7 +131,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             title: !contracts && roleType === 'worker' ? 'Find Jobs | EVOGOVCON' : 'Search Opportunities | EVOGOVCON',
             flash: getFlash(req) || res.locals.flash,
             basePath,
-            opportunities: results,
+            opportunities: results, page, pages, unclassified, total: matches.length, stateName: states[state],
             savedIds,
             appliedIds,
             returnPath: req.originalUrl,

@@ -33,8 +33,8 @@ async function getNaicsDirectory() {
 }
 
 // ── US States ─────────────────────────────────────────────────────────────────
-const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
-const STATE_NAMES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia' };
+const { states: STATE_NAMES } = require('../services/work-location');
+const US_STATES = Object.keys(STATE_NAMES);
 
 // ── Profile Completion Calculator ─────────────────────────────────────────────
 function calcBusinessPct(b, hasDoc = false) {
@@ -1084,7 +1084,8 @@ router.get('/resources', requireType('business'), async (req, res) => {
     try {
         const db = getDb();
         const [resources] = await db.execute("SELECT * FROM resources WHERE audience IN ('all','business') AND status='active' ORDER BY sort_order ASC");
-        res.render('labor/resources', { title: 'Resources | EVOGOVCON Business', flash: getFlash(req), resources });
+        const [profile] = await db.execute('SELECT state FROM businesses WHERE id=?',[req.user.id]);
+        res.render('labor/resources', { homeState: profile[0]?.state?.toUpperCase(), title: 'Resources | EVOGOVCON Business', flash: getFlash(req), resources });
     } catch (err) {
         res.redirect('/business/dashboard');
     }

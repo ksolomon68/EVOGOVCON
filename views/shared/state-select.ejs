@@ -1,0 +1,6 @@
+<select id="<%= locals.fieldId || 'state' %>" name="state" class="form-control" autocomplete="address-level1" <%= mandatory ? 'required' : '' %>>
+  <option value=""><%= locals.fieldId ? 'All states' : 'Select state' %></option>
+  <% for (const [code,name] of Object.entries(locals.workLocation?.states || locals.stateNames || {})) { %>
+    <option value="<%= code %>" <%= code === String(selectedState || '').toUpperCase() ? 'selected' : '' %>><%= name %> (<%= code %>)</option>
+  <% } %>
+</select>
