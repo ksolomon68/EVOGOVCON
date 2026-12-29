@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 170">
+  <defs>
+    <radialGradient id="fade" cx="80%" cy="0%" r="95%">
+      <stop stop-color="#fff"/><stop offset="1"/>
+    </radialGradient>
+    <mask id="soft"><rect width="580" height="170" fill="url(#fade)"/></mask>
+    <path id="wave" d="M0 100 C150 140 185 -55 315 40 S480 110 610 -25"/>
+    <g id="lines">
+      <use href="#wave"/><use href="#wave" y="7"/><use href="#wave" y="14"/><use href="#wave" y="21"/>
+    </g>
+  </defs>
+  <g mask="url(#soft)" fill="none" stroke="#53d9ff" stroke-width=".9" opacity=".34">
+    <use href="#lines" y="-84"/><use href="#lines" y="-56"/><use href="#lines" y="-28"/>
+    <use href="#lines"/><use href="#lines" y="28"/><use href="#lines" y="56"/><use href="#lines" y="84"/>
+  </g>
+</svg>
