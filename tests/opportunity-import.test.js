@@ -48,14 +48,16 @@ test('SAM.gov notices map to UTC deadlines and the official link', () => {
     assert.equal(o.external_url, 'https://sam.gov/opp/abc/view');
 });
 
-test('5-state coverage imports SAM.gov across TX, CA, NY, NJ, FL and statewide TxDOT counties', async () => {
-    assert.deepEqual(regions.getImportStates(), ['TX', 'CA', 'NY', 'NJ', 'FL']);
+test('Nationwide coverage imports SAM.gov across all states and DC and statewide TxDOT counties', async () => {
+    assert.equal(regions.getImportStates().length, 51);
+    assert.deepEqual(regions.getImportStates(['Oregon', 'or', 'District of Columbia']), ['OR','DC']);
     for (const st of ['TX', 'CA', 'NY', 'NJ', 'FL']) {
         assert.ok(regions.STATE_PORTALS[st]?.portalName, `missing portal metadata for ${st}`);
     }
 
     const queriedStates = [];
     const mockNoticesByState = {
+        OR: [{ noticeId: 'or-portland', active: 'Yes', type: 'Solicitation', placeOfPerformance: { city: { name: 'Portland' }, state: { name: 'Oregon' }, zip: '97201' } }],
         TX: [{ noticeId: 'tx-houston', active: 'Yes', title: 'Houston Port Electrical', type: 'Solicitation', responseDeadLine: '2027-03-01', naicsCode: '238210', placeOfPerformance: { city: { name: 'Houston' }, state: { code: 'TX' } } }],
         CA: [{ noticeId: 'ca-la', active: 'Yes', title: 'Los Angeles Metro Fiber', type: 'Combined Synopsis/Solicitation', responseDeadLine: '2027-03-02', naicsCode: '237130', placeOfPerformance: { city: { name: 'Los Angeles' }, state: { code: 'CA' } } }],
         NY: [{ noticeId: 'ny-nyc', active: 'Yes', title: 'NYC Transit HVAC Upgrade', type: 'Solicitation', responseDeadLine: '2027-03-03', naicsCode: '238220', placeOfPerformance: { city: { name: 'New York' }, state: { code: 'NY' } } }],
@@ -76,12 +78,13 @@ test('5-state coverage imports SAM.gov across TX, CA, NY, NJ, FL and statewide T
             }
         });
         const samItems = Array.isArray(samResult) ? samResult : samResult.items;
-        assert.deepEqual(queriedStates, ['TX', 'CA', 'NY', 'NJ', 'FL']);
-        assert.equal(samItems.length, 5);
-        assert.deepEqual(samItems.map(i => i.district), ['tx', 'ca', 'ny', 'nj', 'fl']);
-        assert.equal(samItems[0].district_name, 'Houston, TX');
-        assert.equal(samItems[1].district_name, 'Los Angeles, CA');
-        assert.equal(samItems[4].district_name, 'Miami, FL');
+        assert.deepEqual(queriedStates, Object.keys(require('../server/services/work-location').states));
+        assert.equal(samItems.length, 6);
+        const locations = Object.fromEntries(samItems.map(i => [i.district,i.district_name]));
+        assert.equal(locations.tx, 'Houston, TX');
+        assert.equal(locations.ca, 'Los Angeles, CA');
+        assert.equal(locations.fl, 'Miami, FL');
+        assert.equal(locations.or, 'Portland, OR, 97201');
     } finally {
         if (prevKey === undefined) delete process.env.SAM_API_KEY;
         else process.env.SAM_API_KEY = prevKey;
@@ -323,5 +326,33 @@ test('import upserts, archives dropped TxDOT lettings, and respects admin change
         await db.end();
         await admin.query(`DROP DATABASE ${name}`);
         await admin.end();
+    }
+});
+
+test('a failed SAM state is reported without losing notices from other states', async () => {
+    const prev = process.env.SAM_API_KEY;
+    process.env.SAM_API_KEY = 'test';
+    const inserted = [];
+    const db = { execute: async (sql, params) => {
+        if (sql.startsWith('INSERT INTO opportunities ')) inserted.push(params[0]);
+        return [[]];
+    }};
+    try {
+        const [run] = await importer.runAll(db, {
+            sources: [sam], states: ['AK','HI','WA'],
+            fetch: async url => {
+                const state = new URL(url).searchParams.get('state');
+                if (state === 'HI') throw new Error('timeout');
+                return {ok:true, json:async () => ({opportunitiesData:[
+                    {noticeId:state, active:'Yes', type:'Solicitation'}
+                ]})};
+            }
+        });
+        assert.deepEqual(inserted, ['sam-AK','sam-WA']);
+        assert.equal(run.ok, false);
+        assert.match(run.error, /HI: timeout/);
+    } finally {
+        if (prev === undefined) delete process.env.SAM_API_KEY;
+        else process.env.SAM_API_KEY = prev;
     }
 });

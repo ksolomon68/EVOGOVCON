@@ -709,7 +709,7 @@ router.get('/opportunities', requireAdmin, async (req, res) => {
     }
 });
 
-// Run the regional opportunity import (SAM.gov across TX, CA, NY, NJ, FL + statewide TxDOT) on demand.
+// Run the opportunity import on demand.
 router.post('/opportunities/import', requireAdmin, async (req, res) => {
     if (typeof req.body?._csrf !== 'string' || req.body._csrf !== req.session.csrfToken) {
         flash(req, 'error', 'Please refresh the page and try again.');

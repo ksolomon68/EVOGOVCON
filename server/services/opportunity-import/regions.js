@@ -1,16 +1,7 @@
 'use strict';
 
-// Core EVOGOVCON regional footprint: All of Texas, California, New York,
-// New Jersey, and Florida. Override with IMPORT_STATES="TX,CA,NY,NJ,FL".
-const DEFAULT_STATES = ['TX', 'CA', 'NY', 'NJ', 'FL'];
-
-const STATE_NAMES = {
-    TX: 'Texas',
-    CA: 'California',
-    NY: 'New York',
-    NJ: 'New Jersey',
-    FL: 'Florida'
-};
+const { states: STATE_NAMES } = require('../work-location');
+const DEFAULT_STATES = Object.keys(STATE_NAMES);
 
 const NAME_TO_CODE = Object.fromEntries(
     Object.entries(STATE_NAMES).map(([code, name]) => [name.toLowerCase(), code])

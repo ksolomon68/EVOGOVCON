@@ -22,7 +22,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
     try {
         const db = getDb();
         const contracts = req.path === '/opportunities' && req.query.board === 'contracts';
-        const [q, category, naics, source, sort, rawState] = ['q','category','naics','source','sort','state'].map(key =>
+        const [q, category, naics, source, sort, rawState, location] = ['q','category','naics','source','sort','state','location'].map(key =>
             typeof req.query[key] === 'string' ? req.query[key].trim() : '');
         const { states, workStates, valid } = require('../services/work-location');
         const state = valid(rawState.toUpperCase()) ? rawState.toUpperCase() : '';
@@ -49,6 +49,11 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             conditions.push('(title LIKE ? OR scope_summary LIKE ? OR posted_by_name LIKE ? OR district_name LIKE ?)');
             const term = `%${q.trim()}%`;
             params.push(term, term, term, term);
+        }
+        if (location) {
+            // Match only the reported work location. Treat SQL wildcards literally.
+            conditions.push("district_name LIKE ? ESCAPE '!'");
+            params.push('%' + location.replace(/[!%_]/g, '!$&') + '%');
         }
         if (category && category.trim()) {
             conditions.push('(category = ? OR category_name = ?)');
@@ -135,7 +140,7 @@ async function renderOpportunitiesSearch(req, res, roleType, basePath) {
             savedIds,
             appliedIds,
             returnPath: req.originalUrl,
-            filters: { q, category, naics, mine, closing, source, sort, state }
+            filters: { q, category, naics, mine, closing, source, sort, state, location }
         });
     } catch (err) {
         console.error(`EVOGOVCON [${basePath}/search]:`, err);

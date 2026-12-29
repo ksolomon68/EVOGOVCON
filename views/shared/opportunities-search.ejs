@@ -10,7 +10,7 @@ const myCodeSet = new Set((locals.memberCodes || []).map(String));
 const query = new URLSearchParams();
 if (locals.contracts) query.set('board','contracts');
 const reset = path + (query.size ? '?' + query : '');
-for (const key of ['q','category','naics','state','source','sort','mine','closing']) {
+for (const key of ['q','category','naics','location','state','source','sort','mine','closing']) {
     if (f[key]) query.set(key, f[key] === true ? '1' : f[key]);
 }
 const selectedIdx = locals.selected ? rows.findIndex(row => String(row.id) === String(locals.selected)) : -1;
@@ -38,30 +38,27 @@ function sourceUrl(value) { return filterUrl('source',value); }
     </div>
 
     <h1 id="board-heading"><%= jobs ? 'Trade Jobs & Field Subcontracting' : 'Contract Opportunities' %></h1>
-    <p class="opp-board-subtitle"><%= jobs ? 'Find work by location and trade.' : 'Public feeds cover Texas, California, New York, New Jersey and Florida.' %></p>
+    <p class="opp-board-subtitle"><%= jobs ? 'Find work by location and trade.' : 'Search federal opportunities nationwide and state and local bids from participating agencies.' %></p>
     <form method="get" action="<%= path %>" class="opp-filter-form">
       <% if (locals.contracts) { %><input type="hidden" name="board" value="contracts"><% } %>
       <% if (f.source) { %><input type="hidden" name="source" value="<%= f.source %>"><% } %>
 
       <div class="board-fields">
         <label class="opp-field">
-          <span>Keyword or city</span>
-          <input name="q" value="<%= f.q || '' %>" placeholder="Trade or city">
+          <span>Keyword</span>
+          <input name="q" value="<%= f.q || '' %>" placeholder="Trade, project or agency">
+        </label>
+        <label class="opp-field">
+          <span>City, county or ZIP</span>
+          <input name="location" value="<%= f.location || '' %>" placeholder="Denver or 80202" maxlength="100">
         </label>
         <label class="opp-field">
           <span>State</span>
           <select name="state">
             <option value="" <%= !f.state ? 'selected' : '' %>>All states</option>
-            <option value="TX" <%= f.state === 'TX' ? 'selected' : '' %>>Texas (Statewide)</option>
-            <option value="CA" <%= f.state === 'CA' ? 'selected' : '' %>>California</option>
-            <option value="NY" <%= f.state === 'NY' ? 'selected' : '' %>>New York</option>
-            <option value="NJ" <%= f.state === 'NJ' ? 'selected' : '' %>>New Jersey</option>
-            <option value="FL" <%= f.state === 'FL' ? 'selected' : '' %>>Florida</option>
-            <optgroup label="Other states · member postings">
-              <% for (const [code,name] of Object.entries(locals.workLocation?.states || {})) if(!['CA','NY','TX','FL','NJ'].includes(code)) { %>
-                <option value="<%= code %>" <%= f.state === code ? 'selected' : '' %>><%= name %></option>
-              <% } %>
-            </optgroup>
+            <% for (const [code,name] of Object.entries(locals.workLocation?.states || {})) { %>
+              <option value="<%= code %>" <%= f.state === code ? 'selected' : '' %>><%= name %></option>
+            <% } %>
           </select>
         </label>
         <button class="btn btn-primary opp-search-btn" type="submit">Search</button>
@@ -124,14 +121,14 @@ function sourceUrl(value) { return filterUrl('source',value); }
             <input type="checkbox" name="closing" value="1" <%= f.closing ? 'checked' : '' %>>
             <span>Closing in 7 days</span>
           </label>
-          <% if (f.q || f.category || f.naics || f.state || f.source || f.mine || f.closing || f.sort) { %>
+          <% if (f.q || f.location || f.category || f.naics || f.state || f.source || f.mine || f.closing || f.sort) { %>
           <a href="<%= reset %>" class="opp-reset-link">Clear all filters</a>
           <% } %>
         </div>
       </div>
         <button type="submit" class="btn btn-primary">Apply filters</button>
       </details>
-      <% const labels = {q:f.q,state:locals.stateName || f.state,naics:f.naics,category:f.category,sort:'Closing soonest',mine:'My NAICS',closing:'7 days',source:({state:'State and local',sam:'SAM.gov',prime:'Prime RFQs'})[f.source] || f.source}; %>
+      <% const labels = {q:f.q,location:f.location,state:locals.stateName || f.state,naics:f.naics,category:f.category,sort:'Closing soonest',mine:'My NAICS',closing:'7 days',source:({state:'State and local',sam:'SAM.gov',prime:'Prime RFQs'})[f.source] || f.source}; %>
       <div class="active-filters">
         <% for (const [key,label] of Object.entries(labels)) if(f[key]) { %>
           <a href="<%= filterUrl(key) %>" aria-label="Remove <%= label %>"><%= label %> ×</a>
@@ -148,6 +145,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
           You don't have any NAICS codes saved on your profile yet. <a href="<%= basePath %>/profile">Add your NAICS codes</a> to see automatic matches.
         <% } else { %>
           <% if(f.state){ %><a href="<%= filterUrl('state') %>">Search all states, including listings without a state</a>. <% } %>
+          <% if(f.location){ %><a href="<%= filterUrl('location') %>">Remove location</a>. <% } %>
           <% if(f.q){ %><a href="<%= filterUrl('q') %>">Remove keyword</a>. <% } %>
           Try broadening your keyword or NAICS filter, or <a href="<%= reset %>">clear filters</a> to view all open opportunities.
         <% } %>
@@ -187,7 +185,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
         const agency = opp.posted_by_name || (mappedSource ? mappedSource.fallbackAgency : 'EVOGOVCON Contracting');
         const area = opp.district_name || opp.location || '';
         const region = opp.workStates?.map(code => code === 'US' ? 'Nationwide' : code).join(', ');
-        const location = region && !area.toUpperCase().endsWith(', '+region) ? [area,region].filter(Boolean).join(' · ') : area;
+        const location = region && !area.toUpperCase().replace(/,?\s+\d{5}(?:-\d{4})?$/, '').endsWith(', '+region) ? [area,region].filter(Boolean).join(' · ') : area;
         const codes = Array.isArray(opp.codes) ? opp.codes : [];
         const rawValue = String(opp.estimated_value ?? '').trim();
         const hasValue = Boolean(rawValue && !/^(tbd|n\/?a|not specified)$/i.test(rawValue));

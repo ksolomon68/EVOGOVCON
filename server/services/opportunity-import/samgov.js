@@ -1,9 +1,7 @@
 'use strict';
 
 // Federal contract opportunities from the official SAM.gov Opportunities API
-// (https://open.gsa.gov/api/get-opportunities-public-api/), covering all of
-// Texas, California, New York, New Jersey, and Florida (configurable via
-// IMPORT_STATES). Needs SAM_API_KEY.
+// Defaults to all US states and DC. IMPORT_STATES can narrow the feed.
 
 const { STATE_NAMES, normalizeStateCode, getImportStates } = require('./regions');
 const { categorize } = require('./categories');
@@ -25,9 +23,10 @@ function utcParts(value) {
     return { date: d.toISOString().slice(0, 10), time: d.toISOString().slice(11, 16) };
 }
 
-function map(n, fallbackState = 'TX') {
+function map(n, fallbackState = '') {
     const pop = n.placeOfPerformance || {};
     const city = pop.city?.name || '';
+    const zip = pop.zip || pop.zipCode || '';
     const stateCode = normalizeStateCode(pop.state?.code || pop.state?.name) || fallbackState;
     const due = utcParts(n.responseDeadLine || n.archiveDate);
     const agency = String(n.fullParentPathName || n.department || 'Federal agency').split('.').filter(Boolean);
@@ -46,7 +45,7 @@ function map(n, fallbackState = 'TX') {
         title: String(n.title || 'Federal opportunity').slice(0, 255),
         scope_summary: lines.join('\n'),
         district: stateCode.toLowerCase(),
-        district_name: [city, stateCode, /^\d{5}/.test(pop.zip || '') ? pop.zip : ''].filter(Boolean).join(', ') || STATE_NAMES[stateCode] || stateCode,
+        district_name: [city, stateCode, /^\d{5}/.test(zip) ? zip : ''].filter(Boolean).join(', ') || STATE_NAMES[stateCode] || stateCode,
         category, category_name,
         estimated_value: null,
         due_date: due.date,
@@ -67,7 +66,9 @@ async function fetchState(stateCode, { fetch, key, fromStr, toStr, allowedSet, s
         const res = await fetch(url, { headers: { 'X-Api-Key': key, Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
         if (!res.ok) {
             const detail = await res.text().then(t => { try { return JSON.parse(t).errorMessage || JSON.parse(t).error?.message || ''; } catch { return ''; } }).catch(() => '');
-            throw new Error(`SAM.gov [${stateCode}] responded ${res.status}${detail ? `: ${detail}` : ''}${res.status === 403 ? ' (check SAM_API_KEY)' : ''}`);
+            const error = new Error(`SAM.gov [${stateCode}] responded ${res.status}${detail ? `: ${detail}` : ''}${res.status === 403 ? ' (check SAM_API_KEY)' : ''}`);
+            error.status = res.status;
+            throw error;
         }
         const body = await res.json();
         const page = body.opportunitiesData || [];
@@ -94,10 +95,22 @@ async function fetchAll({ fetch = globalThis.fetch, now = new Date(), states } =
     const toStr = mdy(now);
     const seen = new Set();
     const out = [];
+    const errors = [];
     for (const stateCode of targetStates) {
-        await fetchState(stateCode, { fetch, key, fromStr, toStr, allowedSet, seen, out });
+        try {
+            await fetchState(stateCode, { fetch, key, fromStr, toStr, allowedSet, seen, out });
+        } catch (err) {
+            errors.push(`${stateCode}: ${err.message}`);
+            // Authentication and quota failures apply to the entire key.
+            if ([401, 403, 429].includes(err.status)) break;
+        }
+    }
+    if (errors.length) {
+        const error = errors.join('; ');
+        if (!out.length) throw new Error(error);
+        return { items: out, error };
     }
     return out;
 }
 
-module.exports = { source: 'sam', label: 'SAM.gov (TX, CA, NY, NJ, FL)', fetchAll, map, complete: false };
+module.exports = { source: 'sam', label: 'SAM.gov', fetchAll, map, complete: false };

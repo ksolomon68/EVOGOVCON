@@ -291,7 +291,8 @@ test('opportunities-search renders full-width card feed, source pills, NAICS mat
         basePath: '/business',
         savedIds: ['sam-1'],
         appliedIds: [],
-        filters: { source: '' }
+        workLocation: require('../server/services/work-location'),
+        filters: { source: '', location: 'Portland', state: 'OR' }
     });
 
     assert.match(html, /class="opp-feed"/);
@@ -302,7 +303,10 @@ test('opportunities-search renders full-width card feed, source pills, NAICS mat
     assert.match(html, /opp-source-tabs/);
     assert.match(html, /State &amp; Local Open Data/);
     assert.match(html, /name="state"/);
-    assert.match(html, /Texas \(Statewide\)/);
+    assert.match(html, /name="location" value="Portland"/);
+    assert.match(html, /value="OR" selected>Oregon/);
+    assert.match(html, /location=Portland&amp;state=OR/);
+    assert.match(html, /Texas/);
     assert.match(html, /California/);
     assert.match(html, /New York/);
     assert.match(html, /New Jersey/);

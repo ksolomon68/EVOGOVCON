@@ -1053,7 +1053,7 @@ test('work states persist independently of the business address and can be clear
 test('public board sorts same-day deadlines before paging and locates deep links', async () => {
     const prefix = 'flagship-ux-' + Date.now();
     const entries = Array.from({length:26}, (_, i) => [
-        prefix + '-' + i, prefix + ' bid ' + i, 'Sample work', 'nj', 'West New York, NJ',
+        prefix + '-' + i, prefix + ' bid ' + i, 'Sample work', 'nj', i === 0 ? 'Newark, NJ, 07102' : 'West New York, NJ',
         'Civil', 'Civil', '2099-01-01', '10:' + String(25-i).padStart(2,'0')
     ]);
     try {
@@ -1066,6 +1066,13 @@ test('public board sorts same-day deadlines before paging and locates deep links
         assert.ok(page.indexOf(prefix+' bid 25') < page.indexOf(prefix+' bid 24'));
         assert.match(page,/Page 1 of 2/);
         assert.match(await (await fetch(board+'NY')).text(),/No listings found/);
+        for (const location of ['newark', '07102']) {
+            const local = await (await fetch(board+'NJ&location='+location)).text();
+            assert.equal((local.match(/class="opp-card board-entry/g) || []).length, 1);
+            assert.match(local, /Newark, NJ, 07102/);
+        }
+        assert.match(await (await fetch(board+'NJ&location=Sample')).text(), /No listings found/);
+        assert.match(await (await fetch(board+'NJ&location=%25')).text(), /No listings found/);
         const linked = await (await fetch(board+'NJ&view='+prefix+'-0')).text();
         assert.match(linked,/Page 2 of 2/);
         assert.match(linked,/data-has-selected="1"/);

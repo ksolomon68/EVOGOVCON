@@ -1,7 +1,6 @@
 'use strict';
 
-// Imports opportunities across All of Texas, California, New York, New Jersey,
-// and Florida from public sources into the opportunities table. Imported rows
+// Imports federal, state and local notices into the opportunities table. Imported rows
 // have posted_by_type='external', a `source`, and an `external_url` pointing
 // at the official posting; deadlines are stored in UTC like every other
 // opportunity, so search, NAICS matching and automatic archiving treat them
@@ -76,9 +75,11 @@ async function runSource(db, src, opts) {
     try {
         // Skip anything whose deadline has already passed.
         const nowIso = (opts.now || new Date()).toISOString().slice(0, 16).replace('T', ' ');
-        const items = (await src.fetchAll(opts)).filter(i => !i.due_date || `${i.due_date} ${i.due_time || '23:59'}` >= nowIso);
+        const batch = await src.fetchAll(opts);
+        const items = (Array.isArray(batch) ? batch : batch.items).filter(i => !i.due_date || `${i.due_date} ${i.due_time || '23:59'}` >= nowIso);
         result.fetched = items.length;
         Object.assign(result, await save(db, src.source, items));
+        if (batch.error) throw new Error(batch.error);
         if (src.complete) result.archived = await archiveMissing(db, src.source, items.map(i => i.id));
         result.ok = true;
     } catch (err) {
