@@ -74,7 +74,7 @@
 
                     <% if(connection.status === 'accepted') { %>
                         <div style="font-size:0.88rem;color:#0F172A;margin-right:auto;display:flex;gap:0.75rem;flex-wrap:wrap;">
-                            <% if(connection.peer.email) { %><span>✉️ <a href="mailto:<%= connection.peer.email %>" style="color:#0284C7;"><%= connection.peer.email %></a></span><% } %>
+                            <% if(connection.peer.email) { %><span>✉️ <a href="mailto:<%= connection.peer.email %>" style="color:#0369A1;"><%= connection.peer.email %></a></span><% } %>
                             <% if(connection.peer.phone) { %><span>📞 <%= connection.peer.phone %></span><% } %>
                         </div>
                         <a class="btn btn-primary btn-sm" href="<%= basePath %>/messages?recipient=<%= encodeURIComponent(connection.peer.type + ':' + connection.peer.id) %>#message-compose">Message &amp; Share Docs &rarr;</a>

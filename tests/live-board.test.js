@@ -53,7 +53,9 @@ test('board preserves filters, selection and authorized form state',async()=>{
     assert.doesNotMatch(html,/javascript:void/);
     const guest=await render(view,{opportunities:[item]});
     assert.doesNotMatch(guest,/saved\/toggle|applications\/apply/);
-    assert.match(guest,/Sign in/);
+    assert.match(guest,/Sign in to view full listing/);
+    const preview=await render(view,{selected:'a',opportunities:[{...item,external_url:'https://sam.gov/x',scope_summary:'word '.repeat(80)+'END-OF-SCOPE'}]});
+    assert.doesNotMatch(preview,/sam\.gov\/x|Official posting|View Details|board-detail|opp-drawer|END-OF-SCOPE/);
     assert.match(await render(view,{}),/No listings found/);
 });
 

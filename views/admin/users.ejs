@@ -22,8 +22,8 @@
 
     <!-- Filters -->
     <form method="GET" action="/admin/users" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
-      <input type="text" name="search" value="<%= locals.search || '' %>" placeholder="Search name or email…" class="form-control" style="flex:1;min-width:200px">
-      <select name="type" class="form-control" style="width:auto">
+      <input type="text" name="search" aria-label="Search name or email" value="<%= locals.search || '' %>" placeholder="Search name or email…" class="form-control" style="flex:1;min-width:200px">
+      <select name="type" aria-label="Account type" class="form-control" style="width:auto">
         <option value="all" <%= locals.typeFilter === 'all' ? 'selected' : '' %>>All Types</option>
         <option value="worker"   <%= locals.typeFilter === 'worker'   ? 'selected' : '' %>>Workers</option>
         <option value="business" <%= locals.typeFilter === 'business' ? 'selected' : '' %>>Businesses</option>

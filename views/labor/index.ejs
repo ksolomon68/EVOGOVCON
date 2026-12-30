@@ -330,13 +330,13 @@
 
     <!-- Filter Controls -->
     <div class="naics-matrix-controls">
-      <div class="naics-sector-tabs" role="tablist" aria-label="Filter NAICS codes by sector">
-        <button type="button" class="naics-tab active" data-sector="all">All Sectors (58 Codes)</button>
-        <button type="button" class="naics-tab" data-sector="23">Sector 23 &mdash; Construction &amp; Civil</button>
-        <button type="button" class="naics-tab" data-sector="51-54">Sector 51 &amp; 54 &mdash; Broadband, IT &amp; Eng</button>
-        <button type="button" class="naics-tab" data-sector="48">Sector 48 &mdash; CDL Trucking &amp; Haul</button>
-        <button type="button" class="naics-tab" data-sector="33-81">Sector 33 &amp; 81 &mdash; Welding &amp; Repair</button>
-        <button type="button" class="naics-tab" data-sector="56">Sector 56 &mdash; Env, Facilities &amp; Ops</button>
+      <div class="naics-sector-tabs" role="group" aria-label="Filter NAICS codes by sector">
+        <button type="button" class="naics-tab active" aria-pressed="true" data-sector="all">All Sectors (58 Codes)</button>
+        <button type="button" class="naics-tab" aria-pressed="false" data-sector="23">Sector 23 &mdash; Construction &amp; Civil</button>
+        <button type="button" class="naics-tab" aria-pressed="false" data-sector="51-54">Sector 51 &amp; 54 &mdash; Broadband, IT &amp; Eng</button>
+        <button type="button" class="naics-tab" aria-pressed="false" data-sector="48">Sector 48 &mdash; CDL Trucking &amp; Haul</button>
+        <button type="button" class="naics-tab" aria-pressed="false" data-sector="33-81">Sector 33 &amp; 81 &mdash; Welding &amp; Repair</button>
+        <button type="button" class="naics-tab" aria-pressed="false" data-sector="56">Sector 56 &mdash; Env, Facilities &amp; Ops</button>
       </div>
       <div class="naics-search-wrap">
         <input type="search" id="naics-matrix-search" class="naics-search-input" placeholder="Search by 6-digit code, trade, or keyword (e.g., 237130, fiber, concrete, CDL)..." aria-label="Search NAICS codes">
@@ -902,7 +902,7 @@
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.classList.remove('active'));
+      tabs.forEach((t) => { t.classList.remove('active'); t.setAttribute('aria-pressed', String(t === tab)); });
       tab.classList.add('active');
       activeSector = tab.getAttribute('data-sector') || 'all';
       filterRows();

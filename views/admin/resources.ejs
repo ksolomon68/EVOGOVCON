@@ -24,20 +24,20 @@
           <input type="text" name="title" class="form-control" placeholder="SAM.gov Registration Guide" required>
         </div>
         <div class="form-group" style="margin:0;grid-column:1/-1">
-          <label class="form-label">Description</label>
-          <input type="text" name="description" class="form-control" placeholder="Step-by-step guide to registering on SAM.gov">
+          <label for="field-description" class="form-label">Description</label>
+          <input type="text" name="description" id="field-description" class="form-control" placeholder="Step-by-step guide to registering on SAM.gov">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">URL</label>
-          <input type="url" name="url" class="form-control" placeholder="https://sam.gov">
+          <label for="field-url" class="form-label">URL</label>
+          <input type="url" name="url" id="field-url" class="form-control" placeholder="https://sam.gov">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">Category</label>
-          <input type="text" name="category" class="form-control" placeholder="registration">
+          <label for="field-category" class="form-label">Category</label>
+          <input type="text" name="category" id="field-category" class="form-control" placeholder="registration">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">Audience</label>
-          <select name="audience" class="form-control">
+          <label for="field-audience" class="form-label">Audience</label>
+          <select name="audience" id="field-audience" class="form-control">
             <option value="all">All Users</option>
             <option value="worker">Workers Only</option>
             <option value="business">Businesses Only</option>
@@ -45,12 +45,12 @@
           </select>
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">Sort Order</label>
-          <input type="number" name="sort_order" class="form-control" value="0" min="0">
+          <label for="field-sort-order" class="form-label">Sort Order</label>
+          <input type="number" name="sort_order" id="field-sort-order" class="form-control" value="0" min="0">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">Status</label>
-          <select name="status" class="form-control">
+          <label for="field-status" class="form-label">Status</label>
+          <select name="status" id="field-status" class="form-control">
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
@@ -94,8 +94,8 @@
               <tr>
                 <td data-label="#" style="color:#64748B;font-size:.85rem"><%= r.sort_order %></td>
                 <td title="<%= r.title %>" class="data-table-title" data-label="Title">
-                  <a href="<%= targetUrl %>" target="_blank" rel="noopener noreferrer" style="color:#0284C7;font-weight:700;text-decoration:none;"><%= r.title %> ↗</a>
-                  <br><a href="<%= targetUrl %>" target="_blank" rel="noopener noreferrer" style="color:#0284C7;font-size:.8rem;word-break:break-all"><%= targetUrl.length > 55 ? targetUrl.slice(0,55) + '…' : targetUrl %></a>
+                  <a href="<%= targetUrl %>" target="_blank" rel="noopener noreferrer" style="color:#0369A1;font-weight:700;text-decoration:none;"><%= r.title %> ↗</a>
+                  <br><a href="<%= targetUrl %>" target="_blank" rel="noopener noreferrer" style="color:#0369A1;font-size:.8rem;word-break:break-all"><%= targetUrl.length > 55 ? targetUrl.slice(0,55) + '…' : targetUrl %></a>
                   <% if (r.description) { %><br><span style="color:#475569;font-size:.82rem"><%= r.description %></span><% } %>
                 </td>
                 <td data-label="Category" style="text-transform:capitalize;color:#64748B"><%= r.category || '—' %></td>

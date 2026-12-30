@@ -19,16 +19,16 @@
         </div>
         <form method="POST" action="<%= basePath %>/settings/password">
             <div class="form-group" style="margin-bottom:1rem;">
-                <label style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Current Password *</label>
-                <input type="password" name="current_password" class="form-control" required autocomplete="current-password">
+                <label for="field-current-password" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Current Password *</label>
+                <input type="password" name="current_password" id="field-current-password" class="form-control" required autocomplete="current-password">
             </div>
             <div class="form-group" style="margin-bottom:1rem;">
-                <label style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">New Password (min 8 characters) *</label>
-                <input type="password" name="new_password" class="form-control" required minlength="8" autocomplete="new-password">
+                <label for="field-new-password" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">New Password (min 8 characters) *</label>
+                <input type="password" name="new_password" id="field-new-password" class="form-control" required minlength="8" autocomplete="new-password">
             </div>
             <div class="form-group" style="margin-bottom:1rem;">
-                <label style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Confirm New Password *</label>
-                <input type="password" name="confirm_password" class="form-control" required minlength="8" autocomplete="new-password">
+                <label for="field-confirm-password" style="display:block;font-weight:600;margin-bottom:.35rem;font-size:.9rem;">Confirm New Password *</label>
+                <input type="password" name="confirm_password" id="field-confirm-password" class="form-control" required minlength="8" autocomplete="new-password">
             </div>
             <button type="submit" class="btn btn-primary">Update Password</button>
         </form>

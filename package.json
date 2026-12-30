@@ -36,7 +36,7 @@
     "jsonwebtoken": "^9.0.3",
     "method-override": "^3.0.0",
     "multer": "^2.5.0",
-    "mysql2": "^3.26.1",
+    "mysql2": "^3.27.0",
     "nodemailer": "^11.4.1",
     "pdfkit": "^0.15.0",
     "qrcode": "^1.5.4",
@@ -50,6 +50,6 @@
     "node": ">=22"
   },
   "overrides": {
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.31"
   }
 }

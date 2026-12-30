@@ -121,3 +121,38 @@ body.dashboard-v2 .opp-board-hero h1 { color: #FFFFFF; }
 @media (max-width: 900px) {
     .sp div[tabindex] > table { min-width: 1100px; }
 }
+
+/* ── Readable contrast (WCAG 2.1 AA, 4.5:1 for normal text) ────────────── */
+.dashboard-v2,
+[data-theme="dashboard"] { --color-primary: #0369A1; }
+.dashboard-v2 .messages-shortcut-btn:hover,
+.dashboard-v2 .action-card:hover .action-card-arrow { color: #0369A1 !important; }
+.dashboard-v2 .sidebar-nav-group-title,
+.naics-subscope { color: #94A3B8 !important; }
+.dashboard-v2 .main-content .form-label { color: #475569; }
+.dashboard-v2 .badge-consulting,
+.dashboard-v2 .trend-badge.trend-success { color: #065F46 !important; }
+.dashboard-v2 .opp-src-pill.src-sam { color: #075985; }
+.dashboard-v2 .opp-deadline-pill.urgent { color: #9A3412; }
+.dashboard-v2 .main-content .btn-danger { color: #B91C1C !important; }
+
+/* ── Hover text on listing buttons keeps its resting color ─────────────── */
+.opp-card .opp-action-ext:hover,
+.opp-card .opp-action-ext:focus-visible { color: var(--opp-chip-text); }
+body:not(.dashboard-v2) :is(.pathway-card, .trade-card):hover { color: inherit; }
+.dashboard-v2 .opp-card .opp-card-link:hover { color: #0E7490; }
+.dashboard-v2 .opp-card .opp-bookmark-btn:hover { color: #B45309; }
+
+/* ── Closed accessibility menu must not take keyboard focus off screen ─── */
+#a11y-panel:not(.open) { visibility: hidden; }
+
+/* ── Video walkthrough dialog ──────────────────────────────────────────── */
+.video-modal { width: min(94vw, 960px, calc((100dvh - 8rem) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: var(--evo-radius-card); background: #0B1B3A; color: #F8FAFC; overflow: hidden; }
+.video-modal::backdrop { background: rgba(3, 7, 18, 0.82); }
+.video-modal-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.75rem 0.6rem 1.1rem; }
+.video-modal-bar h2 { margin: 0; font-size: 1.05rem; color: inherit; }
+.video-modal-close { min-height: 44px; padding: 0 1rem; border: 1px solid rgba(148, 163, 184, 0.4); border-radius: var(--evo-radius-action); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.video-modal-close:hover { background: rgba(148, 163, 184, 0.16); }
+.video-modal-close:focus-visible { outline: 2px solid var(--evo-accent-on-dark); outline-offset: 2px; }
+.video-modal-frame { aspect-ratio: 16 / 9; background: #000; }
+.video-modal-frame iframe { display: block; width: 100%; height: 100%; border: 0; }

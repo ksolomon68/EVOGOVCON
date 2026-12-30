@@ -278,7 +278,7 @@
                         <% weeklyRegistrations.forEach(function(row, i) { %>
                         <tr>
                             <td data-label="Period"><code style="font-family:'JetBrains Mono',monospace;font-size:.85rem;">Week <%= row.week %></code></td>
-                            <td data-label="Registrations"><strong style="color:#0284C7;font-family:'JetBrains Mono',monospace;"><%= row.count %></strong></td>
+                            <td data-label="Registrations"><strong style="color:#0369A1;font-family:'JetBrains Mono',monospace;"><%= row.count %></strong></td>
                             <td data-label="Connections"><strong style="color:#10B981;font-family:'JetBrains Mono',monospace;"><%= locals.weeklyConnections?.[i]?.count || 0 %></strong></td>
                         </tr>
                         <% }) %>

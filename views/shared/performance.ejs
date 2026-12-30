@@ -84,7 +84,7 @@ const count = (entity, event) => totals.filter(r => r.entity_type === entity && 
                 <tbody>
                     <% for(const doc of documents) { %>
                         <tr>
-                            <td title="<%= doc.original_name %>" class="data-table-title" data-label="Document"><a href="/capabilities/<%= doc.id %>" style="color:#0284C7;font-weight:600;"><%= doc.original_name %></a></td>
+                            <td title="<%= doc.original_name %>" class="data-table-title" data-label="Document"><a href="/capabilities/<%= doc.id %>" style="color:#0369A1;font-weight:600;"><%= doc.original_name %></a></td>
                             <td data-label="Views"><strong><%= doc.views %></strong></td>
                             <td data-label="Downloads"><strong><%= doc.downloads %></strong></td>
                         </tr>
@@ -118,7 +118,7 @@ const count = (entity, event) => totals.filter(r => r.entity_type === entity && 
                 <tbody>
                     <% for(const opp of opps) { %>
                         <tr>
-                            <td title="<%= opp.title %>" class="data-table-title" data-label="Opportunity"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>" style="color:#0284C7;font-weight:600;"><%= opp.title %></a></td>
+                            <td title="<%= opp.title %>" class="data-table-title" data-label="Opportunity"><a href="/opportunities/<%= encodeURIComponent(opp.id) %>" style="color:#0369A1;font-weight:600;"><%= opp.title %></a></td>
                             <td data-label="Status"><span class="status-badge <%= opp.status === 'published' ? 'badge-success' : 'badge-amber' %>"><%= opp.status %></span></td>
                             <td data-label="Views"><%= opp.views %></td>
                             <td data-label="Saves"><%= opp.saves %></td>

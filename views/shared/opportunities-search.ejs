@@ -5,6 +5,8 @@ const current = locals.page || 1;
 const f = locals.filters || {};
 const path = locals.searchPath || '/opportunities';
 const jobs = locals.user?.type === 'worker' && !locals.contracts;
+// Visitors see a preview of each listing. Details and source links are for signed-in members.
+const guest = !locals.user;
 const member = jobs || locals.user?.type === 'business';
 const myCodeSet = new Set((locals.memberCodes || []).map(String));
 const query = new URLSearchParams();
@@ -200,7 +202,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
         const isApplied = applied.has(id);
         const hasMatchingCode = codes.some(c => myCodeSet.has(String(c)));
       %>
-      <div class="opp-card board-entry <%= isSelected ? 'is-selected' : '' %> <%= hasMatchingCode ? 'is-naics-match' : '' %>" data-card-index="<%= i %>">
+      <div <% if (guest) { %>id="listing-<%= i %>" <% } %>class="opp-card board-entry <%= isSelected ? 'is-selected' : '' %> <%= hasMatchingCode ? 'is-naics-match' : '' %>" data-card-index="<%= i %>">
         <div class="opp-card-main">
           <!-- Top meta bar: Source pill, Agency/Location, Urgency & Bookmark -->
           <div class="opp-card-top">
@@ -232,14 +234,14 @@ function sourceUrl(value) { return filterUrl('source',value); }
 
           <!-- Title & Scope Excerpt -->
           <h2 class="opp-card-title">
-            <a href="<%= url %>#listing-<%= i %>" class="opp-card-link" aria-controls="listing-<%= i %>" aria-current="<%= isSelected %>"><%= opp.title %></a>
+            <% if (guest) { %><%= opp.title %><% } else { %><a href="<%= url %>#listing-<%= i %>" class="opp-card-link" aria-controls="listing-<%= i %>" aria-current="<%= isSelected %>"><%= opp.title %></a><% } %>
           </h2>
           <% if (opp.due_date) { %>
             <div class="bid-time">Due <time <% if(opp.instant){ %>datetime="<%= opp.instant %>"<% } %>><%= opp.when %></time></div>
           <% } %>
 
           <% if (opp.scope_summary) { %>
-            <p class="opp-card-excerpt"><%= opp.scope_summary %></p>
+            <p class="opp-card-excerpt"><%= guest && opp.scope_summary.length > 180 ? opp.scope_summary.slice(0, 180).trimEnd() + '…' : opp.scope_summary %></p>
           <% } %>
 
           <!-- Badges & Footer Actions -->
@@ -270,16 +272,21 @@ function sourceUrl(value) { return filterUrl('source',value); }
             </div>
 
             <div class="opp-card-actions">
+              <% if (guest) { %>
+                <a href="/login" class="opp-action-btn opp-action-detail" aria-label="Sign in to view full listing: <%= opp.title %>">Sign in to view full listing &rarr;</a>
+              <% } else { %>
               <a href="<%= url %>#listing-<%= i %>" class="opp-action-btn opp-action-detail" data-drawer-trigger="listing-<%= i %>">
                 <%= (opp.eligible && !isApplied) ? (jobs ? 'Review & Apply' : 'Review & Bid') : 'View Details' %> &rarr;
               </a>
               <% if (external) { %>
                 <a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer" class="opp-action-btn opp-action-ext">Official posting &#8599;</a>
               <% } %>
+              <% } %>
             </div>
           </div>
         </div>
 
+        <% if (!guest) { %>
         <!-- Detail Panel (moves into Slide-Out Drawer on click or ?view=id; works inline without JS) -->
         <article id="listing-<%= i %>" class="board-detail opp-detail-panel" tabindex="-1" <%= isSelected ? '' : 'hidden' %>>
           <div class="opp-detail-head">
@@ -344,11 +351,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
             <% if (external) { %>
               <a href="<%= opp.external_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Official posting &#8599;</a>
             <% } %>
-            <% if (locals.user) { %>
               <a href="/<%= jobs ? 'jobs' : 'opportunities' %>/<%= encodeURIComponent(id) %>" class="opp-full-link">Open full page &amp; attachments &rarr;</a>
-            <% } else { %>
-              <a href="/login" class="btn btn-primary"><%= opp.posted_by_type === 'external' ? 'Sign in to save' : 'Sign in to save or apply' %></a>
-            <% } %>
           </div>
 
           <% if (opp.eligible && isApplied) { %>
@@ -376,6 +379,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
             </div>
           <% } %>
         </article>
+        <% } %>
       </div>
       <% }) %>
     </div>
@@ -388,6 +392,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
       </nav>
     <% } %>
 
+    <% if (!guest) { %>
     <!-- Slide-Out Detail Drawer -->
     <div class="opp-drawer-backdrop" id="opp-drawer-backdrop" hidden>
       <aside class="opp-drawer" id="opp-drawer" role="dialog" aria-modal="true" aria-label="Opportunity details">
@@ -401,6 +406,7 @@ function sourceUrl(value) { return filterUrl('source',value); }
         <div class="opp-drawer-body board-pane" id="opp-drawer-body"></div>
       </aside>
     </div>
+    <% } %>
   <% } %>
 </section>
 <script src="/js/live-board.js?v=3" defer></script>

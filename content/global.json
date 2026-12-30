@@ -53,7 +53,7 @@
         "heading": "Governance",
         "links": [
           { "label": "Executive Support Desk",  "href": "/contact"                 },
-          { "label": "Section 508 & WCAG 2.1 AA", "href": "/accessibility-statement" },
+          { "label": "Accessibility Statement", "href": "/accessibility-statement" },
           { "label": "Data Security & Privacy", "href": "/privacy-policy"          },
           { "label": "Terms of Service",        "href": "/terms-of-service"        }
         ]

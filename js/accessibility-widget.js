@@ -155,7 +155,7 @@
   function syncUI() {
     FEATURES.forEach(f => {
       const c = document.getElementById(`aw-card-${f.id}`);
-      if (c) { c.classList.toggle('on', !!P[f.id]); c.setAttribute('aria-pressed', String(!!P[f.id])); }
+      if (c) { c.classList.toggle('on', !!P[f.id]); c.setAttribute('aria-checked', String(!!P[f.id])); }
     });
     PROFILES.forEach(p => {
       const b = document.getElementById(`aw-prof-${p.id}`);
