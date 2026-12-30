@@ -286,6 +286,17 @@ async function initDatabase() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         `);
 
+        await db.execute(`
+            CREATE TABLE IF NOT EXISTS signup_funnel_daily (
+                date DATE NOT NULL,
+                role VARCHAR(10) NOT NULL,
+                step VARCHAR(10) NOT NULL,
+                source VARCHAR(90) NOT NULL,
+                people INT NOT NULL DEFAULT 0,
+                PRIMARY KEY (date, role, step, source)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        `);
+
         // ── 8. Subcontractor RFQs (Enterprise primes) ─────────────
         await db.execute(`
             CREATE TABLE IF NOT EXISTS subcontractor_requests (

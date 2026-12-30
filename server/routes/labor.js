@@ -10,6 +10,7 @@ const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
 const capabilityParser = require('../services/capability-parser');
 const matching = require('../services/naics-matching');
+const signup = require('../services/signup-flow');
 const router = express.Router();
 
 // ── Comprehensive Federal & State Labor NAICS Map ────────────────────────────
@@ -58,7 +59,23 @@ const NAICS_MAP = {
     'landscaping':           ['561730', '238910'],
     'facilities-maintenance':['561210', '561720', '561612'],
     'admin-clerical':        ['561110', '561320', '238990'],
+    // Trades offered on the signup and profile forms.
+    'hdd-trenching':            ['237130', '238910', '237110'],
+    'highway-civil':            ['237310', '237990', '238910'],
+    'heavy-equipment':          ['238910', '238990', '237310'],
+    'solar-ev-energy':          ['237130', '238210', '221114'],
+    'roofing-waterproofing':    ['238160', '238170', '238390'],
+    'painting-coatings':        ['238320', '237310', '238390'],
+    'environmental-remediation':['562910', '541620', '238910'],
+    'surveying-gis-inspection': ['541370', '541380', '541330'],
     'other':                 [],
+};
+
+// Trade links on the labor page that use an older name than the signup form.
+const TRADE_FORM_VALUE = {
+    'civil-construction': 'highway-civil', 'equipment-operation': 'heavy-equipment',
+    'hvac-mechanical': 'plumbing-hvac', 'roofing': 'roofing-waterproofing',
+    'painting-finishing': 'painting-coatings', 'environmental': 'environmental-remediation'
 };
 
 async function syncWorkerNaicsMatches(db, workerId, tradeCategory) {
@@ -112,6 +129,11 @@ function getFlash(req) {
     return f;
 }
 
+// workers.sam_registered is ENUM('yes','no','needs_help'); older forms sent 'need_help'.
+function samStatus(value) {
+    return ({ yes: 'yes', needs_help: 'needs_help', need_help: 'needs_help' })[value] || 'no';
+}
+
 function validateEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -125,155 +147,55 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /labor/register ────────────────────────────────────────────────────────
-router.get('/register', (req, res) => {
-    const step = parseInt(req.query.step) || 1;
-    if (req.query.trade && NAICS_MAP[req.query.trade] !== undefined) {
-        req.session.laborReg = {
-            ...(req.session.laborReg || {}),
-            trade_category: req.query.trade
-        };
-    }
+function renderLaborReg(req, res, errors, values) {
     res.render('labor/register', {
-        title: 'Register | EVOGOVCON Labor',
-        flash: getFlash(req),
-        states: US_STATES,
-        stateNames: STATE_NAMES,
-        step,
-        errors: [],
-        values: req.session.laborReg || {}
+        title: 'Create Your Free Worker Profile | EVOGOVCON',
+        flash: getFlash(req), ...signup.formLocals(req), errors, values
     });
+}
+
+router.get('/register', (req, res) => {
+    signup.rememberNext(req);
+    signup.step(req, res, 'labor', 'view');
+    const trade = String(req.query.trade || '');
+    const known = Object.hasOwn(NAICS_MAP, trade);
+    renderLaborReg(req, res, [], { trade_category: known ? TRADE_FORM_VALUE[trade] || trade : '' });
 });
 
 // ── POST /labor/register ───────────────────────────────────────────────────────
-router.post('/register', regLimiter, (req, res, next) => {
-    uploadResume.single('resume')(req, res, (err) => {
-        if (err instanceof multer.MulterError || err) req.fileError = err.message || 'File upload error.';
-        next();
-    });
-}, async (req, res) => {
-    const v    = req.body;
-    const step = parseInt(v.step) || 1;
+// Only what is needed to open the account. The rest is added in the profile.
+router.post('/register', regLimiter, async (req, res) => {
+    const text = key => typeof req.body?.[key] === 'string' ? req.body[key].trim() : '';
+    const values = { full_name: text('full_name'), email: text('email').toLowerCase(), trade_category: text('trade_category') };
+    const { full_name, email, trade_category } = values;
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const errors = [];
+    if (!full_name)  errors.push('Your name is required.');
+    if (!email)      errors.push('Email address is required.');
+    else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
+    if (!password)   errors.push('Password is required.');
+    else if (password.length < 8) errors.push('Password must be at least 8 characters.');
+    if (!trade_category) errors.push('Choose your trade.');
+    else if (!Object.hasOwn(NAICS_MAP, trade_category)) errors.push('Choose a trade from the list.');
 
-    // ── Step 1: Personal Info ──────────────────────────────────────────────────
-    if (step === 1) {
-        const full_name  = (v.full_name || '').trim();
-        const email      = (v.email || '').trim().toLowerCase();
-        const phone      = (v.phone || '').trim();
-        const password   = v.password || '';
-        const confirm_pw = v.confirm_password || '';
-
-        if (!full_name)  errors.push('Full name is required.');
-        if (!email)      errors.push('Email address is required.');
-        else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
-        if (!phone)      errors.push('Phone number is required.');
-        if (!password)   errors.push('Password is required.');
-        else if (password.length < 8) errors.push('Password must be at least 8 characters.');
-        if (password !== confirm_pw)   errors.push('Passwords do not match.');
-
-        if (errors.length) {
-            return res.render('labor/register', {
-                title: 'Register | EVOGOVCON Labor',
-                flash: null, states: US_STATES, stateNames: STATE_NAMES,
-                step: 1, errors, values: { ...(req.session.laborReg || {}), ...v }
-            });
-        }
-        // Never keep the plaintext password in the session: hash it now and
-        // use the hash when the account is created on step 3.
-        const password_hash = await bcrypt.hash(password, 12);
-        const { password: _legacyPlaintext, ...prev } = req.session.laborReg || {};
-        req.session.laborReg = { ...prev, full_name, email, phone, password_hash };
-        return res.redirect('/labor/register?step=2');
-    }
-
-    // ── Step 2: Trade & Skills ─────────────────────────────────────────────────
-    if (step === 2) {
-        const trade_category = (v.trade_category || '').trim();
-        if (!trade_category) errors.push('Trade category is required.');
-
-        if (errors.length) {
-            return res.render('labor/register', {
-                title: 'Register | EVOGOVCON Labor',
-                flash: null, states: US_STATES, stateNames: STATE_NAMES,
-                step: 2, errors, values: { ...(req.session.laborReg || {}), ...v }
-            });
-        }
-        let skills = [];
-        try { skills = JSON.parse(v.skills_json || '[]'); } catch {}
-        const certifications = Array.isArray(v.certifications) ? v.certifications : (v.certifications ? [v.certifications] : []);
-        req.session.laborReg = {
-            ...(req.session.laborReg || {}),
-            trade_category,
-            skills_json: JSON.stringify(skills),
-            certifications,
-            years_experience: v.years_experience || '0'
-        };
-        return res.redirect('/labor/register?step=3');
-    }
-
-    // ── Step 3: Location & Final Submit ───────────────────────────────────────
-    const saved = req.session.laborReg || {};
-    const full_name      = saved.full_name || '';
-    const email          = saved.email || '';
-    const phone          = saved.phone || '';
-    const password_hash  = saved.password_hash || '';
-    const trade_category = saved.trade_category || '';
-    const city           = (v.city || '').trim();
-    const state          = (v.state || '').trim().toUpperCase();
-    const zip            = (v.zip || '').trim();
-
-    if (!full_name || !email || !phone || !password_hash) errors.push('Session expired — please start your registration over.');
-    if (!trade_category) errors.push('Trade category missing — please go back to Step 2.');
-    if (!city)           errors.push('City is required.');
-    if (!US_STATES.includes(state)) errors.push('Select a valid state.');
-    if (!zip)            errors.push('ZIP code is required.');
-    if (req.fileError)   errors.push(req.fileError);
-
-    if (errors.length) {
-        return res.render('labor/register', {
-            title: 'Register | EVOGOVCON Labor',
-            flash: null, states: US_STATES, stateNames: STATE_NAMES,
-            step: 3, errors, values: { ...saved, ...v }
-        });
-    }
+    const fail = list => {
+        signup.step(req, res, 'labor', 'error');
+        renderLaborReg(req, res, list, values);
+    };
+    if (errors.length) return fail(errors);
 
     try {
         const db = getDb();
-
         const [existing] = await db.execute('SELECT id FROM workers WHERE email = ?', [email]);
-        if (existing.length) {
-            return res.render('labor/register', {
-                title: 'Register | EVOGOVCON Labor',
-                flash: null, states: US_STATES, stateNames: STATE_NAMES,
-                errors: ['An account with that email already exists.'],
-                step: 1, values: saved
-            });
-        }
+        if (existing.length) return fail(['An account with that email already exists. Log in, or use a different email.']);
 
-        let skills = [];
-        try { skills = JSON.parse(saved.skills_json || '[]'); } catch {}
-        const certifications = Array.isArray(saved.certifications) ? saved.certifications : (saved.certifications ? [saved.certifications] : []);
-        const resume_path = req.file ? req.file.filename : null;
-
+        const password_hash = await bcrypt.hash(password, 12);
         const [result] = await db.execute(`
             INSERT INTO workers
                 (full_name, email, password_hash, phone, trade_category, skills, certifications,
-                 years_experience, sam_registered, business_entity, city, state, zip,
-                 travel_willingness, experience_summary, resume_path, profile_pct)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        `, [
-            full_name, email, password_hash, phone, trade_category,
-            JSON.stringify(skills),
-            JSON.stringify(certifications),
-            parseInt(saved.years_experience) || 0,
-            v.sam_registered || 'no',
-            v.entity_type || 'none',
-            city, state, zip,
-            v.travel_willingness || 'local',
-            v.experience_summary || null,
-            resume_path,
-            0
-        ]);
+                 sam_registered, travel_willingness, profile_pct)
+            VALUES (?,?,?,'',?,'[]','[]',NULL,NULL,0)
+        `, [full_name, email, password_hash, trade_category]);
 
         const workerId = result.insertId;
 
@@ -315,35 +237,28 @@ router.post('/register', regLimiter, (req, res, next) => {
                 <table style="border-collapse:collapse;width:100%;">
                     <tr><td style="padding:8px;font-weight:700;">Name</td><td style="padding:8px;">${esc(full_name)}</td></tr>
                     <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
                     <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Trade</td><td style="padding:8px;">${esc(trade_category)}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
                 </table>
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
-            text: `New labor signup:\nName: ${full_name}\nEmail: ${email}\nPhone: ${phone}\nTrade: ${trade_category}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
+            text: `New labor signup:\nName: ${full_name}\nEmail: ${email}\nTrade: ${trade_category}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
         }).catch(e => console.error('EVOGOVCON [labor/register] admin notification email error:', e));
-
-        // Clear registration session
-        delete req.session.laborReg;
 
         // Sign in
         const token = signToken({ id: workerId, email, type: 'worker', name: full_name });
         setAuthCookie(res, token);
         await require('../partners/store').attribute(req, 'worker', workerId, email);
 
-        flash(req, 'success', 'Welcome to EVOGOVCON! Your profile is live — start with the checklist below.');
-        res.redirect('/labor/dashboard');
+        signup.step(req, res, 'labor', 'complete');
+        const next = signup.takeNext(req);
+        flash(req, 'success', next ? 'Welcome to EVOGOVCON! Your account is ready. Here is the listing you wanted to see.'
+            : 'Welcome to EVOGOVCON! Your account is ready. Add your location, skills and certifications to finish your profile.');
+        res.redirect(next || '/labor/dashboard');
 
     } catch (err) {
         console.error('EVOGOVCON [labor/register]:', err);
-        const saved = req.session.laborReg || {};
-        res.render('labor/register', {
-            title: 'Register | EVOGOVCON Labor',
-            flash: null, states: US_STATES, stateNames: STATE_NAMES,
-            errors: ['A server error occurred. Please try again.'],
-            step: 3, values: { ...saved, ...v }
-        });
+        fail([err.code === 'ER_DUP_ENTRY' ? 'An account with that email already exists. Log in, or use a different email.'
+            : 'A server error occurred. Please try again.']);
     }
 });
 
@@ -487,7 +402,7 @@ router.post('/profile', requireType('worker'), async (req, res) => {
             JSON.stringify(skills),
             JSON.stringify(certifications),
             parseInt(v.years_experience) || 0,
-            v.sam_registered || 'no',
+            samStatus(v.sam_registered),
             v.business_entity || 'none',
             (v.city || '').trim(),
             v.state || '',
@@ -624,7 +539,7 @@ router.post('/profile/section', requireType('worker'), uploadResume.single('resu
                 break;
             }
             case 'vendor':
-                if (req.body.sam_registered  !== undefined) updates.sam_registered  = req.body.sam_registered  || 'no';
+                if (req.body.sam_registered  !== undefined) updates.sam_registered  = samStatus(req.body.sam_registered);
                 if (req.body.business_entity !== undefined) updates.business_entity = req.body.business_entity || null;
                 break;
             case 'availability':
@@ -697,7 +612,7 @@ router.post('/profile/update', requireType('worker'), uploadResume.single('resum
         const updates = [
             (v.full_name || '').trim(), (v.phone || '').trim(),
             v.trade_category || '', JSON.stringify(skills), JSON.stringify(certifications),
-            parseInt(v.years_experience) || 0, v.sam_registered || 'no',
+            parseInt(v.years_experience) || 0, samStatus(v.sam_registered),
             v.business_entity || 'none', (v.city || '').trim(),
             v.state || '', (v.zip || '').trim(),
             v.travel_willingness || 'local', v.experience_summary || null, userId

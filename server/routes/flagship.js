@@ -450,8 +450,8 @@ router.get('/:portal(labor|business|prime|admin)/analytics', ...portalAuth, wrap
     let publicTraffic;
     if (platform) {
         const analytics = require('../services/analytics');
-        const [trafficTotals, dailySeries, pageViews] = await Promise.all([analytics.getTotals(db), analytics.getDailySeries(db, 30), analytics.getPageViews(db)]);
-        publicTraffic = { totals: trafficTotals, dailySeries, pageViews };
+        const [trafficTotals, dailySeries, pageViews, funnel] = await Promise.all([analytics.getTotals(db), analytics.getDailySeries(db, 30), analytics.getPageViews(db), analytics.getSignupFunnel(db)]);
+        publicTraffic = { totals: trafficTotals, dailySeries, pageViews, funnel };
     }
     res.render('shared/performance',{title:platform ? 'Platform Analytics' : 'My Analytics',days,totals,daily,opps,applications,documents,platform,publicTraffic,basePath:`/${req.params.portal}`});
 }));
@@ -500,10 +500,9 @@ async function saveMember(req,res) {
     const member={id:req.params.id,type,name:value('name'),contact_name:value('contact_name'),email:value('email').toLowerCase(),phone:value('phone',50),city:value('city',100),state:value('state',2),sam_uei:value('sam_uei',50),status:value('status',20)};
     const password=typeof req.body.password==='string' ? req.body.password : '';
     let error;
-    if(!member.name || !member.contact_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(member.email) || !member.phone)error='Name, contact, valid email, and phone are required.';
+    if(!member.name || !member.contact_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(member.email))error='Name, contact, and a valid email are required.';
     if(!['active','inactive','suspended'].includes(member.status))error='Choose a valid account status.';
     if(!member.id && password.length<12)error='Use a temporary password with at least 12 characters. The member can change it in Settings.';
-    if(type==='prime' && !member.sam_uei)error='Prime contractors need a SAM UEI.';
     if(error)return res.status(400).render('admin/user-editor',{title:'Member',member,error});
     const data={ [type==='worker'?'full_name':'company_name']:member.name, email:member.email, phone:member.phone,city:member.city,state:member.state };
     if(type!=='worker')data.contact_name=member.contact_name;

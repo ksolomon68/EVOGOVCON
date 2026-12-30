@@ -53,10 +53,16 @@ test('board preserves filters, selection and authorized form state',async()=>{
     assert.doesNotMatch(html,/javascript:void/);
     const guest=await render(view,{opportunities:[item]});
     assert.doesNotMatch(guest,/saved\/toggle|applications\/apply/);
-    assert.match(guest,/Sign in to view full listing/);
+    assert.match(guest,/Create free account to view/);
+    assert.match(guest,/\/business\/register\?next=%2Fopportunities%3F/);
+    assert.match(guest,/\/login\?next=%2Fopportunities%3F/);
     const preview=await render(view,{selected:'a',opportunities:[{...item,external_url:'https://sam.gov/x',scope_summary:'word '.repeat(80)+'END-OF-SCOPE'}]});
     assert.doesNotMatch(preview,/sam\.gov\/x|Official posting|View Details|board-detail|opp-drawer|END-OF-SCOPE/);
     assert.match(await render(view,{}),/No listings found/);
+});
+
+test('certifications stored as a list read as plain text',()=>{
+    for (const [value,text] of [['[]',''],['["DBE","HUB"]','DBE, HUB'],['DBE','DBE'],[null,'']]) assert.equal(listing({id:'a',certifications:value}).certifications,text);
 });
 
 test('businesses can bookmark imported contracts and must apply through the agency',async()=>{

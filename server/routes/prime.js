@@ -8,6 +8,7 @@ const { sendEmail, esc } = require('../config/email');
 const { regLimiter } = require('../middleware/rateLimit');
 const stripeService = require('../services/stripe');
 const capabilityParser = require('../services/capability-parser');
+const signup = require('../services/signup-flow');
 const router = express.Router();
 
 // ── US States ─────────────────────────────────────────────────────────────────
@@ -119,135 +120,57 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /prime/register ────────────────────────────────────────────────────────
-function renderPrimeReg(res, step, errors, values, extra = {}) {
+// Signup starts on the free plan unless the visitor picked a paid one.
+const chosenTier = value => ['basic', 'pro', 'enterprise'].includes(value) ? value : 'basic';
+
+function renderPrimeReg(req, res, errors, values) {
     return res.render('prime/register', {
-        title: 'Register as a Prime Contractor | EVOGOVCON',
-        flash: null,
-        states: US_STATES,
-        stateNames: STATE_NAMES,
-        tiers: SUBSCRIPTION_TIERS,
-        queryTier: '',
-        step,
-        errors,
-        values,
-        ...extra
+        title: 'Create Your Prime Contractor Account | EVOGOVCON',
+        flash: getFlash(req), ...signup.formLocals(req), errors, values
     });
 }
 
 router.get('/register', (req, res) => {
-    const step = [1, 2, 3].includes(parseInt(req.query.step)) ? parseInt(req.query.step) : 1;
-    const queryTier = req.query.tier || '';
-    renderPrimeReg(res, step, [], req.session.primeReg || {}, { flash: getFlash(req), queryTier });
+    signup.rememberNext(req);
+    signup.step(req, res, 'prime', 'view');
+    renderPrimeReg(req, res, [], { tier: chosenTier(req.query.tier) });
 });
 
 // ── POST /prime/register ───────────────────────────────────────────────────────
-// 3-step wizard: tier → company info → account. Answers are kept in the session
-// and the account is only created when step 3 is submitted.
-// Only the final wizard step creates an account, so only it counts toward the
-// registration rate limit (earlier steps just save progress in the session).
-const finalStepLimiter = (req, res, next) =>
-    (parseInt(req.body?.step) || 1) >= 3 ? regLimiter(req, res, next) : next();
-
-router.post('/register', finalStepLimiter, async (req, res) => {
-    const body = req.body || {};
-    const step = parseInt(body.step) || 1;
-    const saved = req.session.primeReg || {};
+// Only what is needed to open the account. The rest is added in the profile.
+router.post('/register', regLimiter, async (req, res) => {
+    const text = key => typeof req.body?.[key] === 'string' ? req.body[key].trim() : '';
+    const values = { company_name: text('company_name'), contact_name: text('contact_name'), email: text('email').toLowerCase(), tier: chosenTier(text('tier')) };
+    const { company_name, contact_name, email, tier: subscription_tier } = values;
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const errors = [];
-    const tier = ['basic', 'pro', 'enterprise'].includes(body.tier) ? body.tier : (saved.tier || 'pro');
-
-    // ── Step 1: Plan selection ─────────────────────────────────────────────────
-    if (step === 1) {
-        req.session.primeReg = { ...saved, tier };
-        return res.redirect('/prime/register?step=2');
-    }
-
-    // ── Step 2: Company info ───────────────────────────────────────────────────
-    if (step === 2) {
-        const data = {
-            tier,
-            company_name:  (body.company_name || '').trim(),
-            contact_name:  (body.contact_name || '').trim(),
-            phone:         (body.phone || '').trim(),
-            company_type:  (body.company_type || '').trim(),
-            city:          (body.city || '').trim(),
-            state:         (body.state || '').trim().toUpperCase(),
-            zip:           (body.zip || '').trim(),
-            sam_uei:       (body.sam_uei || '').trim().toUpperCase(),
-            project_types: (body.project_types || '').trim()
-        };
-        if (!data.company_name) errors.push('Company name is required.');
-        if (!data.contact_name) errors.push('Contact name is required.');
-        if (!data.phone)        errors.push('Phone number is required.');
-        if (!data.city)         errors.push('City is required.');
-        if (!data.state)        errors.push('State is required.');
-        else if (!US_STATES.includes(data.state)) errors.push('State must be a 2-letter US state code (e.g. TX).');
-        if (!data.zip)          errors.push('ZIP code is required.');
-        if (!data.sam_uei)      errors.push('SAM.gov UEI is required.');
-
-        req.session.primeReg = { ...saved, ...data };
-        if (errors.length) return renderPrimeReg(res, 2, errors, req.session.primeReg);
-        return res.redirect('/prime/register?step=3');
-    }
-
-    // ── Step 3: Account (final submit) ─────────────────────────────────────────
-    const email = (body.email || '').trim().toLowerCase();
-    const v = { ...saved, tier, email };
-    req.session.primeReg = v;
-
-    const company_name  = v.company_name || '';
-    const contact_name  = v.contact_name || '';
-    const phone         = v.phone || '';
-    const password      = body.password || '';
-    const confirm_pw    = body.confirm_password || '';
-    const sam_uei       = v.sam_uei || '';
-    const city          = v.city || '';
-    const state         = v.state || '';
-    const zip           = v.zip || '';
-
-    if (!company_name || !contact_name || !phone || !sam_uei || !city || !state || !zip) {
-        flash(req, 'error', 'Your session expired before registration finished. Please re-enter your company information.');
-        return res.redirect('/prime/register?step=2');
-    }
-    if (!email)         errors.push('Email address is required.');
+    if (!company_name) errors.push('Company name is required.');
+    if (!contact_name) errors.push('Your name is required.');
+    if (!email)        errors.push('Email address is required.');
     else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
-    if (!password)      errors.push('Password is required.');
+    if (!password)     errors.push('Password is required.');
     else if (password.length < 8) errors.push('Password must be at least 8 characters.');
-    if (password !== confirm_pw) errors.push('Passwords do not match.');
 
-    if (errors.length) return renderPrimeReg(res, 3, errors, v);
+    const fail = list => {
+        signup.step(req, res, 'prime', 'error');
+        renderPrimeReg(req, res, list, values);
+    };
+    if (errors.length) return fail(errors);
 
     try {
         const db = getDb();
-
-        // Check email uniqueness in primes table
         const [existing] = await db.execute('SELECT id FROM primes WHERE email = ?', [email]);
-        if (existing.length) {
-            return renderPrimeReg(res, 3, ['An account with that email already exists. Use a different email or log in.'], v);
-        }
+        if (existing.length) return fail(['An account with that email already exists. Log in, or use a different email.']);
 
         const password_hash = await bcrypt.hash(password, 12);
-
-        let naics_codes = [];
-        try { naics_codes = JSON.parse(v.naics_codes_json || '[]'); } catch {}
-        const sub_types_needed = Array.isArray(v.sub_types_needed) ? v.sub_types_needed : (v.sub_types_needed ? [v.sub_types_needed] : []);
-        const subscription_tier = ['basic','pro','enterprise'].includes(v.tier) ? v.tier : 'basic';
-
         const [result] = await db.execute(`
             INSERT INTO primes
                 (company_name, contact_name, email, password_hash, phone, sam_uei,
-                 naics_codes, sub_types_needed, city, state, zip,
-                 subscription_tier, active, approved_at, approved_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,NOW(),'auto')
-        `, [
-            company_name, contact_name, email, password_hash, phone, sam_uei,
-            JSON.stringify(naics_codes),
-            JSON.stringify(sub_types_needed),
-            city, state, zip,
-            subscription_tier
-        ]);
+                 naics_codes, sub_types_needed, subscription_tier, active, approved_at, approved_by)
+            VALUES (?,?,?,?,'','','[]','[]',?,1,NOW(),'auto')
+        `, [company_name, contact_name, email, password_hash, subscription_tier]);
 
         const primeId = result.insertId;
-        delete req.session.primeReg;
 
         // Send full-access welcome (new prime registrations are auto-approved; non-blocking)
         const welcomeHtml = `
@@ -278,9 +201,6 @@ router.post('/register', finalStepLimiter, async (req, res) => {
                 <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${esc(company_name)}</td></tr>
                 <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${esc(contact_name)}</td></tr>
                 <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
-                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
-                <tr><td style="padding:8px;font-weight:700;">SAM UEI</td><td style="padding:8px;">${esc(sam_uei)}</td></tr>
-                <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
                 <tr><td style="padding:8px;font-weight:700;">Tier Selected</td><td style="padding:8px;">${esc(subscription_tier)}</td></tr>
             </table>
             <p>This account was auto-approved and already has full platform access.</p>
@@ -290,7 +210,7 @@ router.post('/register', finalStepLimiter, async (req, res) => {
             to: adminEmail,
             subject: `EVOGOVCON: New prime signup (auto-approved) — ${company_name}`,
             html: adminHtml,
-            text: `New prime contractor signup (auto-approved):\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nSAM UEI: ${sam_uei}\nTier: ${subscription_tier}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
+            text: `New prime contractor signup (auto-approved):\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nTier: ${subscription_tier}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
         }).catch(e => console.error('EVOGOVCON [prime/register] admin notification email error:', e));
 
         // Sign token and set cookie — account is already fully active
@@ -298,12 +218,16 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         setAuthCookie(res, token);
         await require('../partners/store').attribute(req, 'prime', primeId, email);
 
-        flash(req, 'success', `Welcome, ${company_name}! Your account is approved — start searching the directory below.`);
-        res.redirect('/prime/dashboard');
+        signup.step(req, res, 'prime', 'complete');
+        const next = signup.takeNext(req);
+        flash(req, 'success', next ? `Welcome, ${company_name}! Your account is ready. Here is the listing you wanted to see.`
+            : `Welcome, ${company_name}! Your account is ready. Search the directory, or add your company details in your profile.`);
+        res.redirect(next || '/prime/dashboard');
 
     } catch (err) {
         console.error('EVOGOVCON [prime/register]:', err);
-        renderPrimeReg(res, 3, ['A server error occurred. Please try again.'], v);
+        fail([err.code === 'ER_DUP_ENTRY' ? 'An account with that email already exists. Log in, or use a different email.'
+            : 'A server error occurred. Please try again.']);
     }
 });
 

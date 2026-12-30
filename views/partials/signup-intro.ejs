@@ -1,0 +1,10 @@
+<%# Heading, messages and the note shown to visitors who came from a listing. %>
+<div class="register-header text-center">
+  <h1><%= heading %></h1>
+  <p class="section-sub"><%= lead %></p>
+</div>
+<%- include('./flash') %>
+<%- include('./form-errors') %>
+<% if (locals.wantsListing) { %>
+<p class="signup-next-note">Sign up and we will take you straight to the listing you wanted to see.</p>
+<% } %>

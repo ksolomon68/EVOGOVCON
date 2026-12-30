@@ -1,5 +1,5 @@
 <%
-const rows = locals.opportunities || [];
+let rows = locals.opportunities || [];
 const total = locals.total ?? rows.length;
 const current = locals.page || 1;
 const f = locals.filters || {};
@@ -15,6 +15,8 @@ const reset = path + (query.size ? '?' + query : '');
 for (const key of ['q','category','naics','location','state','source','sort','mine','closing']) {
     if (f[key]) query.set(key, f[key] === true ? '1' : f[key]);
 }
+// A visitor who followed a link to one listing sees that listing first.
+if (guest && locals.selected) rows = rows.filter(row => String(row.id) === String(locals.selected)).concat(rows.filter(row => String(row.id) !== String(locals.selected)));
 const selectedIdx = locals.selected ? rows.findIndex(row => String(row.id) === String(locals.selected)) : -1;
 const saved = new Set((locals.savedIds || []).map(String));
 const applied = new Set((locals.appliedIds || []).map(String));
@@ -273,7 +275,8 @@ function sourceUrl(value) { return filterUrl('source',value); }
 
             <div class="opp-card-actions">
               <% if (guest) { %>
-                <a href="/login" class="opp-action-btn opp-action-detail" aria-label="Sign in to view full listing: <%= opp.title %>">Sign in to view full listing &rarr;</a>
+                <a href="/login?next=<%= encodeURIComponent(url) %>" class="opp-signin-link" rel="nofollow" aria-label="Sign in to view: <%= opp.title %>">Sign in</a>
+                <a href="/business/register?next=<%= encodeURIComponent(url) %>" class="opp-action-btn opp-action-detail" rel="nofollow" aria-label="Create free account to view: <%= opp.title %>">Create free account to view &rarr;</a>
               <% } else { %>
               <a href="<%= url %>#listing-<%= i %>" class="opp-action-btn opp-action-detail" data-drawer-trigger="listing-<%= i %>">
                 <%= (opp.eligible && !isApplied) ? (jobs ? 'Review & Apply' : 'Review & Bid') : 'View Details' %> &rarr;

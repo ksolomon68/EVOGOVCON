@@ -169,17 +169,13 @@ test('partner review, isolation, registration attribution and suspension', async
   await member(
     '/labor/register',
     {
-      step: 1,
       full_name: 'Test Member',
-      phone: '5555555555',
+      trade_category: 'electrical',
       email: 'member@example.invalid',
       password: credentials.password,
-      confirm_password: credentials.password,
     },
     302,
   );
-  await member('/labor/register', { step: 2, trade_category: 'electrical' }, 302);
-  await member('/labor/register', { step: 3, city: 'Dallas', state: 'TX', zip: '75201' }, 302);
   assert.match(await rep('/partner/dashboard'), /Registration · 1/);
   const [[worker]] = await db.query("SELECT id FROM workers WHERE email='member@example.invalid'");
   const participant = browser('evo_token=' + signToken({ id: worker.id, type: 'worker' }));

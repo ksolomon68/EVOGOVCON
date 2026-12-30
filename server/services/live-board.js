@@ -12,6 +12,13 @@ function deadlineMs(row) {
     const time = String(row.due_time || '').slice(0,5);
     return Date.parse(date + 'T' + (time || '23:59') + ':59.999Z');
 }
+// Some feeds store certifications as a JSON list, so an empty one reads "[]".
+function certificationText(value) {
+    const text = Array.isArray(value) ? JSON.stringify(value) : String(value || '').trim();
+    if (!text.startsWith('[')) return text;
+    try { return JSON.parse(text).filter(Boolean).join(', '); } catch { return text; }
+}
+
 function listing(row, now = Date.now()) {
     const deadline = deadlineMs(row);
     const dated = Number.isFinite(deadline);
@@ -22,7 +29,7 @@ function listing(row, now = Date.now()) {
     const options = {month:'short',day:'numeric',year:'numeric',timeZone};
     if (timed) Object.assign(options,{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
     return {
-        ...row, codes: codes(row.naics_codes),
+        ...row, codes: codes(row.naics_codes), certifications: certificationText(row.certifications),
         closing: dated && deadline >= now && deadline <= now + 7*day,
         instant: timed ? new Date(deadline - 59999).toISOString() : '',
         when: dated ? new Intl.DateTimeFormat('en-US',options).format(deadline) : 'Deadline not listed',

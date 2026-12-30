@@ -13,6 +13,7 @@ const capabilityParser = require('../services/capability-parser');
 const capabilityPdf = require('../services/capability-pdf');
 const fileStorage = require('../services/file-storage');
 const matching = require('../services/naics-matching');
+const signup = require('../services/signup-flow');
 const router = express.Router();
 
 const quickStartUpload = multer({
@@ -77,38 +78,35 @@ router.get('/', (req, res) => {
 });
 
 // ── GET /business/register ─────────────────────────────────────────────────────
-async function renderBusinessReg(req, res, step, errors, values, flashMsg = null) {
+function renderBusinessReg(req, res, errors, values, flashMsg = null) {
     if (req.session && !req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
-    const naicsDirectory = step === 2 ? await getNaicsDirectory() : [];
     return res.render('business/register', {
-        title: 'Register Your Business | EVOGOVCON',
+        title: 'Create Your Free Business Account | EVOGOVCON',
         flash: flashMsg,
         csrfToken: req.session?.csrfToken || res.locals.csrfToken || '',
         stagedPdf: req.session?.businessRegPdf || null,
-        naicsDirectory,
-        states: US_STATES,
-        stateNames: STATE_NAMES,
-        step,
+        ...signup.formLocals(req),
         errors,
         values
     });
 }
 
-router.get('/register', async (req, res) => {
-    const step = [1, 2, 3].includes(parseInt(req.query.step)) ? parseInt(req.query.step) : 1;
-    await renderBusinessReg(req, res, step, [], req.session.businessReg || {}, getFlash(req));
+router.get('/register', (req, res) => {
+    signup.rememberNext(req);
+    signup.step(req, res, 'business', 'view');
+    renderBusinessReg(req, res, [], req.session.businessReg || {}, getFlash(req));
 });
 
 // ── POST /business/register/quick-start ───────────────────────────────────────
 // Parses an uploaded Capability Statement PDF before manual form entry, pre-fills
-// all 3 wizard steps in session, and stages the PDF to attach on final submit.
+// the signup details in session, and stages the PDF to attach on final submit.
 router.post('/register/quick-start', regLimiter, (req, res, next) => {
     const origin = req.get('origin');
     if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).send('Invalid upload origin.');
     quickStartUpload.single('statement')(req, res, err => {
         if (err) {
             flash(req, 'error', err.code === 'LIMIT_FILE_SIZE' ? 'PDF must be 10 MB or smaller.' : 'Upload one PDF, 10 MB or smaller.');
-            return res.redirect('/business/register?step=1');
+            return res.redirect('/business/register');
         }
         next();
     });
@@ -120,7 +118,7 @@ router.post('/register/quick-start', regLimiter, (req, res, next) => {
         const file = req.file;
         if (!file || file.mimetype !== 'application/pdf' || !file.buffer.subarray(0, 5).equals(Buffer.from('%PDF-')) || !file.buffer.subarray(-2048).includes(Buffer.from('%%EOF'))) {
             flash(req, 'error', 'Upload a valid PDF document, 10 MB or smaller.');
-            return res.redirect('/business/register?step=1');
+            return res.redirect('/business/register');
         }
 
         const db = getDb();
@@ -144,7 +142,7 @@ router.post('/register/quick-start', regLimiter, (req, res, next) => {
 
         if (!extracted.hasText) {
             flash(req, 'warning', 'Capability Statement PDF staged for your profile, but no selectable text was detected (scanned image) — please enter your details below.');
-            return res.redirect('/business/register?step=1');
+            return res.redirect('/business/register');
         }
 
         const prefilled = [];
@@ -189,125 +187,47 @@ router.post('/register/quick-start', regLimiter, (req, res, next) => {
 
         req.session.businessReg = saved;
 
-        const step1Complete = Boolean(
-            saved.company_name && saved.contact_name && saved.email && validateEmail(saved.email) &&
-            saved.phone && saved.city && saved.state && US_STATES.includes(saved.state) && saved.zip
-        );
-        const summary = prefilled.length ? ` Pre-filled: ${prefilled.join(', ')}.` : '';
-        if (step1Complete && saved.service_description) {
-            flash(req, 'success', `Capability Statement parsed!${summary} Choose a password below to launch your profile.`);
-            return res.redirect('/business/register?step=3');
-        }
-        if (step1Complete) {
-            flash(req, 'success', `Capability Statement parsed!${summary} Confirm your certifications and NAICS codes below.`);
-            return res.redirect('/business/register?step=2');
-        }
-        flash(req, 'success', `Capability Statement parsed!${summary} Complete any remaining required fields below.`);
-        return res.redirect('/business/register?step=1');
+        const summary = prefilled.length ? ` We found: ${prefilled.join(', ')}.` : '';
+        flash(req, 'success', `Your capability statement is uploaded.${summary} Check the details below and choose a password.`);
+        return res.redirect('/business/register');
     } catch (err) {
         console.error('EVOGOVCON [business/register/quick-start]:', err);
         flash(req, 'error', 'Unable to parse Capability Statement PDF. You can still register manually below.');
-        return res.redirect('/business/register?step=1');
+        return res.redirect('/business/register');
     }
 });
 
 // ── POST /business/register ────────────────────────────────────────────────────
-// The form is a 3-step wizard: each step's answers are kept in the session and
-// the account is only created when step 3 is submitted.
-// Only the final wizard step creates an account, so only it counts toward the
-// registration rate limit (earlier steps just save progress in the session).
-const finalStepLimiter = (req, res, next) =>
-    (parseInt(req.body?.step) || 1) >= 3 ? regLimiter(req, res, next) : next();
-
-router.post('/register', finalStepLimiter, async (req, res) => {
-    const body = req.body || {};
-    const step = parseInt(body.step) || 1;
-    const saved = req.session.businessReg || {};
-    const errors = [];
-
-    // ── Step 1: Company Info ───────────────────────────────────────────────────
-    if (step === 1) {
-        const data = {
-            company_name:      (body.company_name || '').trim(),
-            contact_name:      (body.contact_name || '').trim(),
-            email:             (body.email || '').trim().toLowerCase(),
-            phone:             (body.phone || '').trim(),
-            entity_type:       (body.entity_type || '').trim(),
-            years_in_business: body.years_in_business || '0',
-            city:              (body.city || '').trim(),
-            state:             (body.state || '').trim().toUpperCase(),
-            zip:               (body.zip || '').trim()
-        };
-        if (!data.company_name) errors.push('Company name is required.');
-        if (!data.contact_name) errors.push('Contact name is required.');
-        if (!data.email)        errors.push('Email address is required.');
-        else if (!validateEmail(data.email)) errors.push('Please enter a valid email address.');
-        if (!data.phone)        errors.push('Phone number is required.');
-        if (!data.city)         errors.push('City is required.');
-        if (!data.state)        errors.push('State is required.');
-        else if (!US_STATES.includes(data.state)) errors.push('State must be a 2-letter US state code (e.g. TX).');
-        if (!data.zip)          errors.push('ZIP code is required.');
-
-        req.session.businessReg = { ...saved, ...data };
-        if (errors.length) return renderBusinessReg(req, res, 1, errors, req.session.businessReg);
-        return res.redirect('/business/register?step=2');
-    }
-
-    // ── Step 2: Certifications & NAICS ─────────────────────────────────────────
-    if (step === 2) {
-        const certifications = capabilityParser.cleanCertifications(body.certifications);
-        req.session.businessReg = {
-            ...saved,
-            certifications,
-            sam_uei: (body.sam_uei || '').trim(),
-            naics_codes_json: body.naics_codes_json || '[]'
-        };
-        return res.redirect('/business/register?step=3');
-    }
-
-    // ── Step 3: Services & Account (final submit) ─────────────────────────────
+// Only what is needed to open the account. Anything read from an uploaded
+// capability statement is saved too, and the rest is added in the profile.
+router.post('/register', regLimiter, async (req, res) => {
+    const text = key => typeof req.body?.[key] === 'string' ? req.body[key].trim() : '';
     const v = {
-        ...saved,
-        service_description: (body.service_description || '').trim(),
-        service_radius:      body.service_radius || 'local',
-        sam_registered:      body.sam_registered || ''
+        ...(req.session.businessReg || {}),
+        company_name: text('company_name'), contact_name: text('contact_name'), email: text('email').toLowerCase()
     };
-    // Keep step 3 answers (never the password) if the user has to go back.
-    req.session.businessReg = v;
-
-    const company_name  = v.company_name || '';
-    const contact_name  = v.contact_name || '';
-    const email         = v.email || '';
-    const phone         = v.phone || '';
-    const password      = body.password || '';
-    const confirm_pw    = body.confirm_password || '';
-    const city          = v.city || '';
-    const state         = v.state || '';
-    const zip           = v.zip || '';
-
-    if (!company_name || !contact_name || !email || !phone || !city || !state || !zip) {
-        flash(req, 'error', 'Your session expired before registration finished. Please re-enter your company information.');
-        return res.redirect('/business/register?step=1');
-    }
-    if (!v.service_description) errors.push('Service description is required.');
-    if (!password)      errors.push('Password is required.');
+    const { company_name, contact_name, email } = v;
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const errors = [];
+    if (!company_name) errors.push('Company name is required.');
+    if (!contact_name) errors.push('Your name is required.');
+    if (!email)        errors.push('Email address is required.');
+    else if (!validateEmail(email)) errors.push('Please enter a valid email address.');
+    if (!password)     errors.push('Password is required.');
     else if (password.length < 8) errors.push('Password must be at least 8 characters.');
-    if (password !== confirm_pw) errors.push('Passwords do not match.');
 
-    if (errors.length) return renderBusinessReg(req, res, 3, errors, v);
+    const fail = list => {
+        signup.step(req, res, 'business', 'error');
+        renderBusinessReg(req, res, list, v);
+    };
+    if (errors.length) return fail(errors);
 
     try {
         const db = getDb();
-
-        // Check email uniqueness
         const [existing] = await db.execute('SELECT id FROM businesses WHERE email = ?', [email]);
-        if (existing.length) {
-            return renderBusinessReg(req, res, 1, ['An account with that email already exists. Use a different email or log in.'], v);
-        }
+        if (existing.length) return fail(['An account with that email already exists. Log in, or use a different email.']);
 
         const password_hash = await bcrypt.hash(password, 12);
-
-        // Parse certifications and NAICS codes
         const certifications = capabilityParser.cleanCertifications(v.certifications);
         let naics_codes = [];
         try { naics_codes = matching.codes(JSON.parse(v.naics_codes_json || '[]')); } catch {}
@@ -319,15 +239,15 @@ router.post('/register', finalStepLimiter, async (req, res) => {
                  city, state, zip, service_radius, profile_pct)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         `, [
-            company_name, contact_name, email, password_hash, phone,
+            company_name, contact_name, email, password_hash, v.phone || '',
             v.entity_type || null,
             JSON.stringify(certifications),
             v.sam_uei || null,
-            ({ yes: 'yes', need_help: 'needs_help', needs_help: 'needs_help' })[v.sam_registered] || 'no',
+            v.sam_registered ? samStatus(v.sam_registered) : null,
             JSON.stringify(naics_codes),
             v.service_description || null,
-            city, state, zip,
-            v.service_radius || 'local',
+            v.city || null, v.state || null, v.zip || null,
+            v.service_radius || null,
             0
         ]);
 
@@ -391,12 +311,10 @@ router.post('/register', finalStepLimiter, async (req, res) => {
                     <tr><td style="padding:8px;font-weight:700;">Company</td><td style="padding:8px;">${esc(company_name)}</td></tr>
                     <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Contact</td><td style="padding:8px;">${esc(contact_name)}</td></tr>
                     <tr><td style="padding:8px;font-weight:700;">Email</td><td style="padding:8px;">${esc(email)}</td></tr>
-                    <tr style="background:#f9fafb;"><td style="padding:8px;font-weight:700;">Phone</td><td style="padding:8px;">${esc(phone)}</td></tr>
-                    <tr><td style="padding:8px;font-weight:700;">Location</td><td style="padding:8px;">${esc(city)}, ${esc(state)} ${esc(zip)}</td></tr>
                 </table>
                 <p><a href="${require('../agency.config').baseUrl}/admin/dashboard" style="display:inline-block;background:#1a56db;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;">View in Admin Dashboard</a></p>
             `,
-            text: `New business signup:\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\nPhone: ${phone}\nLocation: ${city}, ${state} ${zip}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
+            text: `New business signup:\nCompany: ${company_name}\nContact: ${contact_name}\nEmail: ${email}\n\nView at: ${require('../agency.config').baseUrl}/admin/dashboard`
         }).catch(e => console.error('EVOGOVCON [business/register] admin notification email error:', e));
 
         // Sign in
@@ -404,17 +322,22 @@ router.post('/register', finalStepLimiter, async (req, res) => {
         setAuthCookie(res, token);
         await require('../partners/store').attribute(req, 'business', bizId, email);
 
-        if (attachedStagedPdf) {
+        signup.step(req, res, 'business', 'complete');
+        const next = signup.takeNext(req);
+        if (next) {
+            flash(req, 'success', `Welcome, ${company_name}! Your account is ready. Here is the listing you wanted to see.`);
+        } else if (attachedStagedPdf) {
             const matchRes = await matching.opportunities(db, 'business', bizId).catch(() => ({ matches: [] }));
             flash(req, 'success', `Welcome, ${company_name}! Your Capability Statement is attached, your profile is ${pct}% complete, and ${matchRes.matches.length} open ${matchRes.matches.length === 1 ? 'opportunity matches' : 'opportunities match'} your NAICS codes.`);
         } else {
-            flash(req, 'success', `Welcome, ${company_name}! Your profile is live. Generate your capability statement from the dashboard.`);
+            flash(req, 'success', `Welcome, ${company_name}! Your account is ready. Add your NAICS codes to see the contracts that match your work.`);
         }
-        res.redirect('/business/dashboard');
+        res.redirect(next || '/business/dashboard');
 
     } catch (err) {
         console.error('EVOGOVCON [business/register]:', err);
-        await renderBusinessReg(req, res, 3, ['A server error occurred. Please try again.'], v);
+        fail([err.code === 'ER_DUP_ENTRY' ? 'An account with that email already exists. Log in, or use a different email.'
+            : 'A server error occurred. Please try again.']);
     }
 });
 

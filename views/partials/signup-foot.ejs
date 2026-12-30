@@ -1,0 +1,5 @@
+<p class="register-login-note">Already have an account? <a href="/login">Log in here</a></p>
+<p class="signup-switch">Not the right form?
+  <% [['labor','Skilled worker'],['business','Small business'],['prime','Prime contractor']].filter(function(r){ return r[0] !== role; }).forEach(function(r, i) { %><%= i ? ' or ' : ' ' %><a href="/<%= r[0] %>/register"><%= r[1] %></a><% }) %>
+</p>
+<script src="/js/signup.js?v=1" defer></script>

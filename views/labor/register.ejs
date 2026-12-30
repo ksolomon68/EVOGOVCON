@@ -1,436 +1,58 @@
-<% const title = locals.title || 'Register as a Worker' %>
-
+<% const values = locals.values || {} %>
 <section class="register-section">
   <div class="container">
-    <div class="register-header text-center">
-      <h1>Create Your Worker Profile</h1>
-      <p class="section-sub">Join EVOGOVCON's labor directory and connect with prime contractors on government projects.</p>
-    </div>
+    <%- include('../partials/signup-intro', { heading: 'Create Your Free Worker Profile', lead: 'Four quick answers and you are in. Add skills, certifications and your resume any time after.' }) %>
 
-    <%- include('../partials/flash') %>
-    <%- include('../partials/form-errors') %>
+    <form method="POST" action="/labor/register" class="register-form" data-signup-role="labor" novalidate>
+      <%- include('../partials/signup-account', { nameField: 'full_name', values }) %>
 
-    <!-- Progress Stepper -->
-    <% const currentStep = locals.step || 1 %>
-    <div class="stepper" aria-label="Registration progress">
-      <div class="step-item <%= currentStep >= 1 ? 'active' : '' %> <%= currentStep > 1 ? 'complete' : '' %>">
-        <div class="step-dot">1</div>
-        <span>Personal Info</span>
-      </div>
-      <div class="step-divider"></div>
-      <div class="step-item <%= currentStep >= 2 ? 'active' : '' %> <%= currentStep > 2 ? 'complete' : '' %>">
-        <div class="step-dot">2</div>
-        <span>Trade &amp; Skills</span>
-      </div>
-      <div class="step-divider"></div>
-      <div class="step-item <%= currentStep >= 3 ? 'active' : '' %>">
-        <div class="step-dot">3</div>
-        <span>Location &amp; Status</span>
-      </div>
-    </div>
-
-    <form method="POST" action="/labor/register" enctype="multipart/form-data" class="register-form" novalidate>
-      <input type="hidden" name="step" value="<%= currentStep %>">
-
-      <!-- ===== STEP 1: Personal Info ===== -->
-      <% if (currentStep === 1) { %>
-      <div class="form-section">
-        <h2 class="form-section-title">Step 1 — Personal Information</h2>
-
-        <div class="form-group">
-          <label for="full_name" class="form-label">Full Name <span class="required">*</span></label>
-          <input
-            type="text"
-            id="full_name"
-            name="full_name"
-            class="form-control<%= locals.errors?.full_name ? ' is-invalid' : '' %>"
-            value="<%= locals.values?.full_name || '' %>"
-            required
-            autocomplete="name"
-            aria-describedby="<%= locals.errors?.full_name ? 'full-name-error' : '' %>"
-          >
-          <% if (locals.errors?.full_name) { %><span class="field-error" id="full-name-error" role="alert"><%= errors.full_name %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="email" class="form-label">Email Address <span class="required">*</span></label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            class="form-control<%= locals.errors?.email ? ' is-invalid' : '' %>"
-            value="<%= locals.values?.email || '' %>"
-            required
-            autocomplete="email"
-            aria-describedby="<%= locals.errors?.email ? 'email-error' : '' %>"
-          >
-          <% if (locals.errors?.email) { %><span class="field-error" id="email-error" role="alert"><%= errors.email %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="phone" class="form-label">Phone Number <span class="required">*</span></label>
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            class="form-control<%= locals.errors?.phone ? ' is-invalid' : '' %>"
-            value="<%= locals.values?.phone || '' %>"
-            required
-            autocomplete="tel"
-            aria-describedby="<%= locals.errors?.phone ? 'phone-error' : '' %>"
-            placeholder="(555) 555-5555"
-          >
-          <% if (locals.errors?.phone) { %><span class="field-error" id="phone-error" role="alert"><%= errors.phone %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="password" class="form-label">Password <span class="required">*</span></label>
-          <div class="input-with-toggle">
-            <input
-              type="password"
-              id="password"
-              name="password"
-              class="form-control<%= locals.errors?.password ? ' is-invalid' : '' %>"
-              required
-              minlength="8"
-              autocomplete="new-password"
-              aria-describedby="password-hint<%= locals.errors?.password ? ' password-error' : '' %>"
-            >
-            <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false"><svg class="icon-eye" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-off" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M6.61 6.61A18.5 18.5 0 0 0 1 12s4 8 11 8a9.26 9.26 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></button>
-          </div>
-          <span id="password-hint" class="field-hint">Minimum 8 characters</span>
-          <% if (locals.errors?.password) { %><span class="field-error" id="password-error" role="alert"><%= errors.password %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="confirm_password" class="form-label">Confirm Password <span class="required">*</span></label>
-          <input
-            type="password"
-            id="confirm_password"
-            name="confirm_password"
-            class="form-control<%= locals.errors?.confirm_password ? ' is-invalid' : '' %>"
-            required
-            autocomplete="new-password"
-            aria-describedby="<%= locals.errors?.confirm_password ? 'confirm-password-error' : '' %>"
-          >
-          <% if (locals.errors?.confirm_password) { %><span class="field-error" id="confirm-password-error" role="alert"><%= errors.confirm_password %></span><% } %>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">Continue to Trade &amp; Skills &rarr;</button>
-        </div>
-      </div>
-      <% } %>
-
-      <!-- ===== STEP 2: Trade & Skills ===== -->
-      <% if (currentStep === 2) { %>
-      <div class="form-section">
-        <h2 class="form-section-title">Step 2 — Trade &amp; Skills</h2>
-
-        <div class="form-group">
-          <label for="trade_category" class="form-label">Trade Category &amp; Primary NAICS Alignment <span class="required">*</span></label>
-          <% const selectedTrade = locals.values?.trade_category || '' %>
-          <select
-            id="trade_category"
-            name="trade_category"
-            class="form-control<%= locals.errors?.trade_category ? ' is-invalid' : '' %>"
-            required
-            aria-describedby="trade-naics-hint<%= locals.errors?.trade_category ? ' trade-category-error' : '' %>"
-          >
-            <option value="">-- Select your primary trade classification --</option>
+      <div class="form-group">
+        <label for="trade_category" class="form-label">Your Trade <span class="required">*</span></label>
+        <% const selectedTrade = values.trade_category || '' %>
+        <select id="trade_category" name="trade_category" class="form-control" required aria-describedby="trade-hint">
+            <option value="">Select your main trade</option>
             <optgroup label="Telecommunications, Broadband &amp; Digital Infrastructure">
-              <option value="fiber-broadband" <%= selectedTrade === 'fiber-broadband' || selectedTrade === 'telecom_fiber' ? 'selected' : '' %>>Fiber / Broadband Installer (NAICS 237130 · 517111 · 238210)</option>
-              <option value="cell-site-tech" <%= selectedTrade === 'cell-site-tech' ? 'selected' : '' %>>Cell Site &amp; Tower Technician (NAICS 237130 · 517112 · 517810)</option>
-              <option value="structured-cabling" <%= selectedTrade === 'structured-cabling' ? 'selected' : '' %>>Structured Cabling / Digital Infrastructure (NAICS 238210 · 541513)</option>
-              <option value="cloud-network-infra" <%= selectedTrade === 'cloud-network-infra' || selectedTrade === 'it_network' ? 'selected' : '' %>>Cloud / Network Infrastructure (NAICS 541512 · 541513 · 518210)</option>
-              <option value="it-support" <%= selectedTrade === 'it-support' ? 'selected' : '' %>>IT Support &amp; Field Systems (NAICS 541513 · 541519 · 811210)</option>
+              <option value="fiber-broadband" <%= selectedTrade === 'fiber-broadband' || selectedTrade === 'telecom_fiber' ? 'selected' : '' %>>Fiber / Broadband Installer</option>
+              <option value="cell-site-tech" <%= selectedTrade === 'cell-site-tech' ? 'selected' : '' %>>Cell Site &amp; Tower Technician</option>
+              <option value="structured-cabling" <%= selectedTrade === 'structured-cabling' ? 'selected' : '' %>>Structured Cabling / Digital Infrastructure</option>
+              <option value="cloud-network-infra" <%= selectedTrade === 'cloud-network-infra' || selectedTrade === 'it_network' ? 'selected' : '' %>>Cloud / Network Infrastructure</option>
+              <option value="it-support" <%= selectedTrade === 'it-support' ? 'selected' : '' %>>IT Support &amp; Field Systems</option>
             </optgroup>
             <optgroup label="Heavy Civil, Underground &amp; Site Construction (Sector 23)">
-              <option value="hdd-trenching" <%= selectedTrade === 'hdd-trenching' ? 'selected' : '' %>>HDD / Directional Boring &amp; Trenching (NAICS 237130 · 238910 · 237110)</option>
-              <option value="underground-utilities" <%= selectedTrade === 'underground-utilities' || selectedTrade === 'underground_utilities' ? 'selected' : '' %>>Underground Utilities &amp; Water/Sewer (NAICS 237110 · 237120 · 237130)</option>
-              <option value="highway-civil" <%= selectedTrade === 'highway-civil' || selectedTrade === 'civil_construction' ? 'selected' : '' %>>Highway, Street &amp; Bridge Civil (NAICS 237310 · 237990 · 238910)</option>
-              <option value="heavy-equipment" <%= selectedTrade === 'heavy-equipment' || selectedTrade === 'equipment_operation' ? 'selected' : '' %>>Heavy Equipment &amp; Crane Operation (NAICS 238910 · 238990 · 237310)</option>
-              <option value="concrete-cement" <%= selectedTrade === 'concrete-cement' || selectedTrade === 'concrete_masonry' ? 'selected' : '' %>>Concrete, Foundation &amp; Masonry (NAICS 238110 · 238140 · 238990)</option>
-              <option value="construction-general" <%= selectedTrade === 'construction-general' || selectedTrade === 'general_labor' ? 'selected' : '' %>>Commercial &amp; Institutional Construction (NAICS 236220 · 236210 · 238990)</option>
+              <option value="hdd-trenching" <%= selectedTrade === 'hdd-trenching' ? 'selected' : '' %>>HDD / Directional Boring &amp; Trenching</option>
+              <option value="underground-utilities" <%= selectedTrade === 'underground-utilities' || selectedTrade === 'underground_utilities' ? 'selected' : '' %>>Underground Utilities &amp; Water/Sewer</option>
+              <option value="highway-civil" <%= selectedTrade === 'highway-civil' || selectedTrade === 'civil_construction' ? 'selected' : '' %>>Highway, Street &amp; Bridge Civil</option>
+              <option value="heavy-equipment" <%= selectedTrade === 'heavy-equipment' || selectedTrade === 'equipment_operation' ? 'selected' : '' %>>Heavy Equipment &amp; Crane Operation</option>
+              <option value="concrete-cement" <%= selectedTrade === 'concrete-cement' || selectedTrade === 'concrete_masonry' ? 'selected' : '' %>>Concrete, Foundation &amp; Masonry</option>
+              <option value="construction-general" <%= selectedTrade === 'construction-general' || selectedTrade === 'general_labor' ? 'selected' : '' %>>Commercial &amp; Institutional Construction</option>
             </optgroup>
             <optgroup label="Power, Renewable Energy &amp; Specialty Building Trades">
-              <option value="electrical" <%= selectedTrade === 'electrical' ? 'selected' : '' %>>Electrical &amp; Low-Voltage Systems (NAICS 238210 · 237130 · 811310)</option>
-              <option value="solar-ev-energy" <%= selectedTrade === 'solar-ev-energy' ? 'selected' : '' %>>Solar, EV Charging &amp; Grid Modernization (NAICS 237130 · 238210 · 221114)</option>
-              <option value="plumbing-hvac" <%= selectedTrade === 'plumbing-hvac' || selectedTrade === 'hvac_mechanical' || selectedTrade === 'plumbing' ? 'selected' : '' %>>Plumbing, HVAC &amp; Mechanical Systems (NAICS 238220 · 238290 · 561210)</option>
-              <option value="welding-fabrication" <%= selectedTrade === 'welding-fabrication' ? 'selected' : '' %>>Structural Steel, Welding &amp; Fabrication (NAICS 238120 · 332312 · 811310)</option>
-              <option value="carpentry-framing" <%= selectedTrade === 'carpentry-framing' || selectedTrade === 'carpentry_framing' ? 'selected' : '' %>>Carpentry, Framing &amp; Interior Systems (NAICS 238130 · 238350 · 238310)</option>
-              <option value="roofing-waterproofing" <%= selectedTrade === 'roofing-waterproofing' || selectedTrade === 'roofing' ? 'selected' : '' %>>Roofing, Siding &amp; Building Envelope (NAICS 238160 · 238170 · 238390)</option>
-              <option value="painting-coatings" <%= selectedTrade === 'painting-coatings' || selectedTrade === 'painting_finishing' ? 'selected' : '' %>>Industrial Painting &amp; Protective Coatings (NAICS 238320 · 237310 · 238390)</option>
+              <option value="electrical" <%= selectedTrade === 'electrical' ? 'selected' : '' %>>Electrical &amp; Low-Voltage Systems</option>
+              <option value="solar-ev-energy" <%= selectedTrade === 'solar-ev-energy' ? 'selected' : '' %>>Solar, EV Charging &amp; Grid Modernization</option>
+              <option value="plumbing-hvac" <%= selectedTrade === 'plumbing-hvac' || selectedTrade === 'hvac_mechanical' || selectedTrade === 'plumbing' ? 'selected' : '' %>>Plumbing, HVAC &amp; Mechanical Systems</option>
+              <option value="welding-fabrication" <%= selectedTrade === 'welding-fabrication' ? 'selected' : '' %>>Structural Steel, Welding &amp; Fabrication</option>
+              <option value="carpentry-framing" <%= selectedTrade === 'carpentry-framing' || selectedTrade === 'carpentry_framing' ? 'selected' : '' %>>Carpentry, Framing &amp; Interior Systems</option>
+              <option value="roofing-waterproofing" <%= selectedTrade === 'roofing-waterproofing' || selectedTrade === 'roofing' ? 'selected' : '' %>>Roofing, Siding &amp; Building Envelope</option>
+              <option value="painting-coatings" <%= selectedTrade === 'painting-coatings' || selectedTrade === 'painting_finishing' ? 'selected' : '' %>>Industrial Painting &amp; Protective Coatings</option>
             </optgroup>
             <optgroup label="Logistics, Environmental, Engineering &amp; Base Operations">
-              <option value="cdl-trucking" <%= selectedTrade === 'cdl-trucking' ? 'selected' : '' %>>CDL Trucking, Heavy Haul &amp; Logistics (NAICS 484110 · 484220 · 484230)</option>
-              <option value="environmental-remediation" <%= selectedTrade === 'environmental-remediation' ? 'selected' : '' %>>Environmental Remediation &amp; Abatement (NAICS 562910 · 541620 · 238910)</option>
-              <option value="surveying-gis-inspection" <%= selectedTrade === 'surveying-gis-inspection' ? 'selected' : '' %>>Surveying, GIS Mapping &amp; Utility Locating (NAICS 541370 · 541380 · 541330)</option>
-              <option value="landscaping" <%= selectedTrade === 'landscaping' ? 'selected' : '' %>>Right-of-Way Clearing, Landscaping &amp; Forestry (NAICS 561730 · 238910 · 561790)</option>
-              <option value="facilities-maintenance" <%= selectedTrade === 'facilities-maintenance' ? 'selected' : '' %>>Facilities Support &amp; Base Operations (NAICS 561210 · 561720 · 236220)</option>
-              <option value="admin-clerical" <%= selectedTrade === 'admin-clerical' ? 'selected' : '' %>>Project Admin, QA/QC &amp; Document Control (NAICS 561110 · 541611 · 561320)</option>
+              <option value="cdl-trucking" <%= selectedTrade === 'cdl-trucking' ? 'selected' : '' %>>CDL Trucking, Heavy Haul &amp; Logistics</option>
+              <option value="environmental-remediation" <%= selectedTrade === 'environmental-remediation' ? 'selected' : '' %>>Environmental Remediation &amp; Abatement</option>
+              <option value="surveying-gis-inspection" <%= selectedTrade === 'surveying-gis-inspection' ? 'selected' : '' %>>Surveying, GIS Mapping &amp; Utility Locating</option>
+              <option value="landscaping" <%= selectedTrade === 'landscaping' ? 'selected' : '' %>>Right-of-Way Clearing, Landscaping &amp; Forestry</option>
+              <option value="facilities-maintenance" <%= selectedTrade === 'facilities-maintenance' ? 'selected' : '' %>>Facilities Support &amp; Base Operations</option>
+              <option value="admin-clerical" <%= selectedTrade === 'admin-clerical' ? 'selected' : '' %>>Project Admin, QA/QC &amp; Document Control</option>
               <option value="other" <%= selectedTrade === 'other' ? 'selected' : '' %>>Other Multi-Trade / General Subcontractor</option>
             </optgroup>
-          </select>
-          <span id="trade-naics-hint" class="field-hint">Your selection automatically maps your profile to federal 6-digit NAICS codes on your dashboard.</span>
-          <% if (locals.errors?.trade_category) { %><span class="field-error" id="trade-category-error" role="alert"><%= errors.trade_category %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="skills-input" class="form-label">Specific Skills</label>
-          <div class="tag-input-container" id="skills-tag-container">
-            <div class="tag-list" id="skills-tag-list"></div>
-            <input
-              type="text"
-              id="skills-input"
-              class="tag-input"
-              placeholder="Type a skill and press Enter"
-              autocomplete="off"
-              aria-label="Add a skill"
-            >
-          </div>
-          <input type="hidden" name="skills_json" id="skills_json" value="<%= locals.values?.skills_json || '[]' %>">
-          <span class="field-hint">Press Enter or comma to add a skill. Examples: fiber splicing, conduit installation, OTDR testing</span>
-        </div>
-
-        <div class="form-group">
-          <fieldset>
-            <legend class="form-label">Active Certifications</legend>
-            <div class="checkbox-grid">
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="cdl_a" <%= (locals.values?.certifications || []).includes('cdl_a') ? 'checked' : '' %>>
-                <span>CDL Class A</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="cdl_b" <%= (locals.values?.certifications || []).includes('cdl_b') ? 'checked' : '' %>>
-                <span>CDL Class B</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="osha_10" <%= (locals.values?.certifications || []).includes('osha_10') ? 'checked' : '' %>>
-                <span>OSHA 10</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="osha_30" <%= (locals.values?.certifications || []).includes('osha_30') ? 'checked' : '' %>>
-                <span>OSHA 30</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="twic" <%= (locals.values?.certifications || []).includes('twic') ? 'checked' : '' %>>
-                <span>TWIC Card</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="comptia_a" <%= (locals.values?.certifications || []).includes('comptia_a') ? 'checked' : '' %>>
-                <span>CompTIA A+</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="comptia_network" <%= (locals.values?.certifications || []).includes('comptia_network') ? 'checked' : '' %>>
-                <span>CompTIA Network+</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="cfot" <%= (locals.values?.certifications || []).includes('cfot') ? 'checked' : '' %>>
-                <span>Fiber Optic Installer (CFOT)</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="tower_climbing" <%= (locals.values?.certifications || []).includes('tower_climbing') ? 'checked' : '' %>>
-                <span>Tower Climbing Safety</span>
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" name="certifications" value="other" <%= (locals.values?.certifications || []).includes('other') ? 'checked' : '' %>>
-                <span>Other</span>
-              </label>
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="form-group">
-          <label for="years_experience" class="form-label">Years of Experience</label>
-          <input
-            type="number"
-            id="years_experience"
-            name="years_experience"
-            class="form-control form-control-sm"
-            value="<%= locals.values?.years_experience || '0' %>"
-            min="0"
-            max="50"
-            aria-describedby="<%= locals.errors?.years_experience ? 'years-exp-error' : '' %>"
-          >
-          <% if (locals.errors?.years_experience) { %><span class="field-error" id="years-exp-error" role="alert"><%= errors.years_experience %></span><% } %>
-        </div>
-
-        <div class="form-actions">
-          <a href="/labor/register?step=1" class="btn-secondary">&larr; Back</a>
-          <button type="submit" class="btn-primary">Continue to Location &amp; Status &rarr;</button>
-        </div>
+        </select>
+        <span id="trade-hint" class="field-hint">We use this to match you to open jobs.</span>
       </div>
-      <% } %>
 
-      <!-- ===== STEP 3: Location & Status ===== -->
-      <% if (currentStep === 3) { %>
-      <div class="form-section">
-        <h2 class="form-section-title">Step 3 — Location &amp; Status</h2>
-
-        <div class="form-group">
-          <fieldset>
-            <legend class="form-label">SAM.gov Registered? <span class="required">*</span></legend>
-            <div class="radio-group">
-              <label class="radio-item">
-                <input type="radio" name="sam_registered" value="yes" <%= locals.values?.sam_registered === 'yes' ? 'checked' : '' %>>
-                <span>Yes, I'm registered</span>
-              </label>
-              <label class="radio-item">
-                <input type="radio" name="sam_registered" value="no" <%= locals.values?.sam_registered === 'no' ? 'checked' : '' %>>
-                <span>No, not yet</span>
-              </label>
-              <label class="radio-item">
-                <input type="radio" name="sam_registered" value="needs_help" <%= locals.values?.sam_registered === 'needs_help' ? 'checked' : '' %>>
-                <span>I need help with this</span>
-              </label>
-            </div>
-          </fieldset>
-          <% if (locals.errors?.sam_registered) { %><span class="field-error" id="sam-registered-error" role="alert"><%= errors.sam_registered %></span><% } %>
-        </div>
-
-        <div class="form-group">
-          <label for="entity_type" class="form-label">Business Entity Type</label>
-          <select
-            id="entity_type"
-            name="entity_type"
-            class="form-control"
-          >
-            <option value="">-- Select entity type --</option>
-            <option value="none" <%= locals.values?.entity_type === 'none' ? 'selected' : '' %>>None yet</option>
-            <option value="sole_proprietorship" <%= locals.values?.entity_type === 'sole_proprietorship' ? 'selected' : '' %>>Sole Proprietorship</option>
-            <option value="llc" <%= locals.values?.entity_type === 'llc' ? 'selected' : '' %>>LLC</option>
-            <option value="s_corp" <%= locals.values?.entity_type === 's_corp' ? 'selected' : '' %>>S-Corp</option>
-            <option value="c_corp" <%= locals.values?.entity_type === 'c_corp' ? 'selected' : '' %>>C-Corp</option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group form-col-2">
-            <label for="city" class="form-label">City <span class="required">*</span></label>
-            <input
-              type="text"
-              id="city"
-              name="city"
-              class="form-control<%= locals.errors?.city ? ' is-invalid' : '' %>"
-              value="<%= locals.values?.city || '' %>"
-              required
-              aria-describedby="<%= locals.errors?.city ? 'city-error' : '' %>"
-            >
-            <% if (locals.errors?.city) { %><span class="field-error" id="city-error" role="alert"><%= errors.city %></span><% } %>
-          </div>
-          <div class="form-group form-col-1">
-            <label for="state" class="form-label">State <span class="required">*</span></label>
-            <%- include('../shared/state-select',{selectedState:locals.values?.state,mandatory:true}) %>
-            <small>Use your address state. Search federal opportunities across the U.S.</small>
-          </div>
-          <div class="form-group form-col-1">
-            <label for="zip" class="form-label">ZIP <span class="required">*</span></label>
-            <input
-              type="text"
-              id="zip"
-              name="zip"
-              class="form-control<%= locals.errors?.zip ? ' is-invalid' : '' %>"
-              value="<%= locals.values?.zip || '' %>"
-              required
-              maxlength="10"
-              pattern="[0-9]{5}(-[0-9]{4})?"
-              aria-describedby="<%= locals.errors?.zip ? 'zip-error' : '' %>"
-            >
-            <% if (locals.errors?.zip) { %><span class="field-error" id="zip-error" role="alert"><%= errors.zip %></span><% } %>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <fieldset>
-            <legend class="form-label">Willing to Travel?</legend>
-            <div class="radio-group">
-              <label class="radio-item">
-                <input type="radio" name="travel_willingness" value="local" <%= locals.values?.travel_willingness === 'local' ? 'checked' : '' %>>
-                <span>Local only (under 50 miles)</span>
-              </label>
-              <label class="radio-item">
-                <input type="radio" name="travel_willingness" value="within_100" <%= locals.values?.travel_willingness === 'within_100' ? 'checked' : '' %>>
-                <span>Within 100 miles</span>
-              </label>
-              <label class="radio-item">
-                <input type="radio" name="travel_willingness" value="regional" <%= locals.values?.travel_willingness === 'regional' ? 'checked' : '' %>>
-                <span>Regional (same state)</span>
-              </label>
-              <label class="radio-item">
-                <input type="radio" name="travel_willingness" value="national" <%= locals.values?.travel_willingness === 'national' ? 'checked' : '' %>>
-                <span>National</span>
-              </label>
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="form-group">
-          <label for="resume" class="form-label">Resume Upload (optional)</label>
-          <input
-            type="file"
-            id="resume"
-            name="resume"
-            class="form-control"
-            accept=".pdf,.doc,.docx"
-            aria-describedby="resume-hint"
-          >
-          <span id="resume-hint" class="field-hint">PDF, DOC, or DOCX. Max 5MB.</span>
-        </div>
-
-        <div class="form-actions">
-          <a href="/labor/register?step=2" class="btn-secondary">&larr; Back</a>
-          <button type="submit" class="btn-primary">Create My Profile &#127942;</button>
-        </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary btn-full">Create My Free Profile</button>
       </div>
-      <% } %>
-
     </form>
 
-    <p class="register-login-note">Already have an account? <a href="/login">Log in here</a></p>
+    <%- include('../partials/signup-foot', { role: 'labor' }) %>
   </div>
 </section>
-
-<script>
-// Tag input initialization for skills
-(function() {
-  const container = document.getElementById('skills-tag-container');
-  const tagList = document.getElementById('skills-tag-list');
-  const input = document.getElementById('skills-input');
-  const hidden = document.getElementById('skills_json');
-  if (!container) return;
-
-  let skills = [];
-  try { skills = JSON.parse(hidden.value) || []; } catch(e) { skills = []; }
-
-  function renderTags() {
-    tagList.innerHTML = '';
-    skills.forEach(function(skill, i) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.innerHTML = skill + ' <button type="button" aria-label="Remove ' + skill + '">&times;</button>';
-      tag.querySelector('button').addEventListener('click', function() {
-        skills.splice(i, 1);
-        hidden.value = JSON.stringify(skills);
-        renderTags();
-      });
-      tagList.appendChild(tag);
-    });
-    hidden.value = JSON.stringify(skills);
-  }
-
-  renderTags();
-
-  input.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      const val = input.value.trim().replace(/,$/, '');
-      if (val && !skills.includes(val)) {
-        skills.push(val);
-        renderTags();
-      }
-      input.value = '';
-    }
-  });
-})();
-</script>

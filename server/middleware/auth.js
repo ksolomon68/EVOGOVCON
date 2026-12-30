@@ -60,6 +60,12 @@ function getTokenFromRequest(req) {
 async function requireAuth(req, res, next) {
     const token = getTokenFromRequest(req);
     if (!token) {
+        const signup = require('../services/signup-flow');
+        if (req.method === 'GET' && signup.safeNext(req.originalUrl)) {
+            signup.rememberNext(req, req.originalUrl);
+            req.session.flash = { type: 'info', message: 'Sign in or create a free account to see this listing.' };
+            return res.redirect('/login');
+        }
         req.session.flash = { type: 'error', message: 'Please log in to access your dashboard.' };
         return res.redirect('/login');
     }

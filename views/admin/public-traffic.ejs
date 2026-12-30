@@ -47,11 +47,59 @@
     </div>
 </section>
 
+<% if (locals.funnel) { %>
+<section class="recommendations-list" style="padding:var(--space-xl);margin-bottom:var(--space-xl);" aria-labelledby="signup-steps-heading">
+    <div class="section-header">
+        <h2 id="signup-steps-heading">Signup Steps (30 Days)</h2>
+    </div>
+    <p style="color:var(--color-text-secondary);margin-bottom:1rem;">See where people stop. Each person counts once per step per day.</p>
+    <table class="data-table dashboard-record-list">
+        <thead><tr><th>Signup Form</th><th>Opened Form</th><th>Started Typing</th><th>Hit an Error</th><th>Signed Up</th></tr></thead>
+        <tbody>
+            <% [['labor','Skilled worker'],['business','Small business'],['prime','Prime contractor']].forEach(function(entry) { const f = funnel.roles[entry[0]]; %>
+            <tr>
+                <td class="data-table-title" data-label="Signup Form"><strong><%= entry[1] %></strong></td>
+                <td data-label="Opened Form"><%= f.view.toLocaleString() %></td>
+                <td data-label="Started Typing"><%= f.start.toLocaleString() %></td>
+                <td data-label="Hit an Error"><%= f.error.toLocaleString() %></td>
+                <td data-label="Signed Up"><%= f.complete.toLocaleString() %></td>
+            </tr>
+            <% }) %>
+        </tbody>
+    </table>
+</section>
+
+<section class="recommendations-list" style="padding:var(--space-xl);margin-bottom:var(--space-xl);" aria-labelledby="traffic-source-heading">
+    <div class="section-header">
+        <h2 id="traffic-source-heading">Where Visitors Come From (30 Days)</h2>
+    </div>
+    <p style="color:var(--color-text-secondary);margin-bottom:1rem;">To track one post, add a tag to the end of its link, for example <code>?utm_source=facebook&amp;utm_campaign=dallas-signal</code> (use <code>&amp;</code> instead of <code>?</code> if the link already has one). &ldquo;Direct&rdquo; means the visitor typed the address or the source was not shared.</p>
+    <% if (funnel.sources.length) { %>
+    <table class="data-table dashboard-record-list">
+        <thead><tr><th>Source</th><th>Visits</th><th>Opened a Form</th><th>Started Typing</th><th>Signed Up</th></tr></thead>
+        <tbody>
+            <% funnel.sources.forEach(function(s) { %>
+            <tr>
+                <td class="data-table-title" data-label="Source"><strong><%= s.source === 'direct' ? 'Direct' : s.source %></strong></td>
+                <td data-label="Visits"><%= s.visit.toLocaleString() %></td>
+                <td data-label="Opened a Form"><%= s.view.toLocaleString() %></td>
+                <td data-label="Started Typing"><%= s.start.toLocaleString() %></td>
+                <td data-label="Signed Up"><%= s.complete.toLocaleString() %></td>
+            </tr>
+            <% }) %>
+        </tbody>
+    </table>
+    <% } else { %>
+        <p>No visits recorded yet. This table fills in as people arrive.</p>
+    <% } %>
+</section>
+<% } %>
+
 <section class="recommendations-list" style="padding:var(--space-xl);margin-bottom:var(--space-xl);" aria-labelledby="public-page-views-heading">
     <div class="section-header">
         <h2 id="public-page-views-heading">Front-End Page Views</h2>
     </div>
-    <p style="color:var(--color-text-secondary);margin-bottom:1rem;">See which public pages visitors view most. Counts exclude dashboard activity, demo sessions, known bots, redirects, and errors. Query strings are not stored.</p>
+    <p style="color:var(--color-text-secondary);margin-bottom:1rem;">See which public pages visitors view most. Counts exclude dashboard activity, demo sessions, bots, automated scripts, redirects, and errors. Query strings are not stored.</p>
     <% if (publicPages.length) { %>
         <table class="data-table dashboard-record-list">
             <thead><tr><th>Public Page</th><th>Today</th><th>7 Days</th><th>30 Days</th><th>All Time</th></tr></thead>

@@ -6,6 +6,56 @@ const VISIT_WINDOW_MS = 30 * 60 * 1000; // a new "visit" after 30 min of inactiv
 // Common crawler/bot substrings worth excluding from public traffic counts.
 const BOT_UA_PATTERN = /bot|crawler|spider|crawl|slurp|facebookexternalhit|preview|monitor|pingdom|uptime|headlesschrome/i;
 
+// Every real browser identifies itself this way. Scripts, scanners and link
+// checkers (curl, python-requests, Go, axios, no user agent at all) do not.
+const BROWSER_UA_PATTERN = /^(?:mozilla|opera)\//i;
+
+function isBrowser(userAgent) {
+    const ua = userAgent || '';
+    return BROWSER_UA_PATTERN.test(ua) && !BOT_UA_PATTERN.test(ua);
+}
+
+const SOURCE_COOKIE = 'evo_src';
+const SOURCE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const STEP_COOKIE = 'evo_steps';
+const SIGNUP_STEPS = ['view', 'start', 'error', 'complete'];
+const SOURCE_SITES = [
+    [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'facebook'], [/(^|\.)instagram\.com$/, 'instagram'],
+    [/(^|\.)(linkedin\.com|lnkd\.in)$/, 'linkedin'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'youtube'],
+    [/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'x'], [/(^|\.)tiktok\.com$/, 'tiktok'],
+    [/(^|\.)google\.[a-z.]+$/, 'google'], [/(^|\.)bing\.com$/, 'bing']
+];
+
+const cleanLabel = value => (typeof value === 'string' ? value : '').toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+// Where a visitor came from: a campaign link's utm_source and utm_campaign, or
+// the name of the site that linked here. Full referring addresses are not kept.
+function trafficSource(query = {}, referrer, ownHost) {
+    const source = cleanLabel(query.utm_source);
+    if (source) {
+        const campaign = cleanLabel(query.utm_campaign);
+        return campaign ? `${source} / ${campaign}` : source;
+    }
+    let host;
+    try { host = new URL(referrer).hostname.toLowerCase(); } catch { return null; }
+    if (!host || host === String(ownHost || '').split(':')[0].toLowerCase()) return null;
+    const known = SOURCE_SITES.find(([pattern]) => pattern.test(host));
+    return known ? known[1] : cleanLabel(host.replace(/^www\./, '')) || null;
+}
+
+function readCookie(req, name) {
+    if (req.cookies) return req.cookies[name] || '';
+    const match = new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(req.headers.cookie || '');
+    try { return match ? decodeURIComponent(match[1]) : ''; } catch { return ''; }
+}
+
+// The cookie is visitor-supplied, so it is checked again before it is stored.
+function savedSource(req) {
+    const value = readCookie(req, SOURCE_COOKIE);
+    return /^[a-z0-9._-]{1,40}(?: \/ [a-z0-9._-]{1,40})?$/.test(value) ? value : 'direct';
+}
+
 // Keep query strings, reset tokens, private routes, and asset requests out of
 // public analytics. Detail pages share a route label rather than storing IDs.
 function publicPagePath(path) {
@@ -29,7 +79,7 @@ function trackRequest(req, res, next) {
     const eligible =
         req.method === 'GET' &&
         pagePath !== null &&
-        !BOT_UA_PATTERN.test(req.headers['user-agent'] || '');
+        isBrowser(req.headers['user-agent']);
 
     // Runs ahead of cookie-parser (so static .html pages are counted too), so
     // fall back to the raw Cookie header.
@@ -38,6 +88,8 @@ function trackRequest(req, res, next) {
     const isNewSession = !hasVisitCookie;
     const isPublicHtml = statusCode => statusCode >= 200 && statusCode < 300 &&
         res.locals.layout !== 'layouts/dashboard' && (res.get('Content-Type') || '').includes('text/html');
+    const newSource = eligible ? trafficSource(req.query, req.get('referer'), req.get('host')) : null;
+    const source = newSource || savedSource(req);
     if (eligible) {
         // Refresh the visit window only when sending a successful HTML page;
         // assets, failed requests, and redirects must not consume a new visit.
@@ -46,6 +98,7 @@ function trackRequest(req, res, next) {
             res.writeHead = writeHead;
             if (isPublicHtml(statusCode)) {
                 res.cookie(VISIT_COOKIE, '1', { maxAge: VISIT_WINDOW_MS, httpOnly: true, sameSite: 'lax' });
+                if (newSource) res.cookie(SOURCE_COOKIE, newSource, { maxAge: SOURCE_TTL_MS, httpOnly: true, sameSite: 'lax' });
             }
             return writeHead.call(this, statusCode, ...args);
         };
@@ -55,9 +108,49 @@ function trackRequest(req, res, next) {
         if (!eligible) return;
         if (!isPublicHtml(res.statusCode)) return;
         recordPageView(isNewSession, pagePath).catch(err => console.error('EVOGOVCON [analytics] track error:', err.message));
+        if (isNewSession) countSignupStep('site', 'visit', source);
     });
 
     next();
+}
+
+function countSignupStep(role, step, source) {
+    require('../database').getDb().execute(
+        `INSERT INTO signup_funnel_daily (date, role, step, source, people) VALUES (CURDATE(), ?, ?, ?, 1)
+         ON DUPLICATE KEY UPDATE people = people + 1`, [role, step, source]
+    ).catch(err => console.error('EVOGOVCON [analytics] signup step error:', err.message));
+}
+
+// Counts each signup step once per browser per day, so a refresh or a second
+// failed try does not look like another person. A finished signup always counts.
+function recordSignupStep(req, res, role, step) {
+    if (!SIGNUP_STEPS.includes(step) || !isBrowser(req.headers['user-agent'])) return;
+    const key = `${role[0]}.${step}`;
+    const seen = readCookie(req, STEP_COOKIE).split('_').filter(k => /^[lbp]\.[a-z]+$/.test(k)).slice(0, 12);
+    if (step !== 'complete') {
+        if (seen.includes(key)) return;
+        res.cookie(STEP_COOKIE, [...seen, key].join('_'), { maxAge: 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax' });
+    }
+    countSignupStep(role, step, savedSource(req));
+}
+
+// Last 30 days of signup steps, by account type and by traffic source.
+async function getSignupFunnel(db) {
+    const [rows] = await db.execute(`SELECT role, step, source, SUM(people) AS people FROM signup_funnel_daily
+        WHERE date >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) GROUP BY role, step, source`);
+    const blank = () => ({ visit: 0, view: 0, start: 0, error: 0, complete: 0 });
+    const roles = { labor: blank(), business: blank(), prime: blank() };
+    const sources = {};
+    for (const row of rows) {
+        const people = Number(row.people);
+        if (roles[row.role]) roles[row.role][row.step] += people;
+        (sources[row.source] ||= blank())[row.step] += people;
+    }
+    return {
+        roles,
+        sources: Object.entries(sources).map(([source, counts]) => ({ source, ...counts }))
+            .sort((a, b) => b.complete - a.complete || b.visit - a.visit).slice(0, 25)
+    };
 }
 
 async function recordPageView(isNewSession, pagePath) {
@@ -186,4 +279,4 @@ async function getTotals(db) {
     };
 }
 
-module.exports = { trackRequest, getDailySeries, getTotals, getPageViews, publicPagePath };
+module.exports = { trackRequest, getDailySeries, getTotals, getPageViews, publicPagePath, isBrowser, trafficSource, recordSignupStep, getSignupFunnel };

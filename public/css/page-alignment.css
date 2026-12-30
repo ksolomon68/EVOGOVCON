@@ -156,3 +156,13 @@ body:not(.dashboard-v2) :is(.pathway-card, .trade-card):hover { color: inherit; 
 .video-modal-close:focus-visible { outline: 2px solid var(--evo-accent-on-dark); outline-offset: 2px; }
 .video-modal-frame { aspect-ratio: 16 / 9; background: #000; }
 .video-modal-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* ── Signup forms ──────────────────────────────────────────────────────── */
+.signup-next-note { max-width: 680px; margin: 0 auto 1.25rem; padding: 0.85rem 1.1rem; border: 1px solid rgba(34, 211, 238, 0.35); border-radius: var(--evo-radius-card); background: rgba(34, 211, 238, 0.08); color: #E2E8F0; }
+.signup-plan { margin: 0 0 1.5rem; color: #CBD5E1; }
+.signup-plan a, .signup-switch a { color: var(--evo-accent-on-dark); text-decoration: underline; }
+.signup-switch { max-width: 680px; margin: 1rem auto 0; text-align: center; color: #94A3B8; }
+.signup-pdf { max-width: 680px; margin: 1.25rem auto 0; padding: 0.9rem 1.25rem; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: var(--evo-radius-card); color: #CBD5E1; }
+.signup-pdf summary { cursor: pointer; font-weight: 600; }
+.signup-pdf form { display: grid; gap: 0.75rem; justify-items: start; }
+.opp-signin-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.6rem; color: var(--evo-accent-on-dark); font-weight: 600; text-decoration: underline; }

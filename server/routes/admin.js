@@ -140,10 +140,11 @@ router.get('/analytics', requireAdmin, async (req, res) => {
         const [[{ appsCount }]]     = await db.execute('SELECT COUNT(*) AS appsCount FROM applications');
         const [[{ connectionCount }]] = await db.execute('SELECT COUNT(*) AS connectionCount FROM connections');
 
-        const [totals, dailySeries, pageViews] = await Promise.all([
+        const [totals, dailySeries, pageViews, funnel] = await Promise.all([
             analytics.getTotals(db),
             analytics.getDailySeries(db, 30),
-            analytics.getPageViews(db)
+            analytics.getPageViews(db),
+            analytics.getSignupFunnel(db)
         ]);
 
         res.render('admin/analytics', {
@@ -152,7 +153,8 @@ router.get('/analytics', requireAdmin, async (req, res) => {
             stats: { workerCount, bizCount, primeCount, oppsCount, appsCount, connectionCount },
             totals,
             dailySeries,
-            pageViews
+            pageViews,
+            funnel
         });
 
     } catch (err) {

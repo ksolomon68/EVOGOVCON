@@ -113,25 +113,17 @@ test('generateBusinessCapabilityPdf produces a selectable-text PDF that round-tr
     assert.ok(parsed.business_certifications.includes('hubzone'));
 });
 
-test('registration and profile align all 10 certifications, strip none, and wire NAICS autocomplete + quick-start PDF', async () => {
+test('signup keeps the quick-start PDF; the profile offers all 10 certifications, strips none, and wires NAICS autocomplete for the rest', async () => {
     assert.deepEqual(capabilityParser.cleanCertifications(['DBE', 'none', 'HUBZone', 'AABE', 'dbe', '']), ['dbe', 'hubzone', 'aabe']);
 
-    const regStep1 = await ejs.renderFile(path.join(viewsDir, 'business', 'register.ejs'), {
-        step: 1,
+    const signupForm = await ejs.renderFile(path.join(viewsDir, 'business', 'register.ejs'), {
         csrfToken: 'csrf-qs',
         values: {},
         errors: []
     });
-    assert.match(regStep1, /action="\/business\/register\/quick-start"/);
-    assert.match(regStep1, /enctype="multipart\/form-data"/);
+    assert.match(signupForm, /action="\/business\/register\/quick-start"/);
+    assert.match(signupForm, /enctype="multipart\/form-data"/);
 
-    const regStep2 = await ejs.renderFile(path.join(viewsDir, 'business', 'register.ejs'), {
-        step: 2,
-        csrfToken: 'csrf-qs',
-        naicsDirectory: [{ code: '238210', description: 'Electrical Contractors' }],
-        values: { certifications: ['hubzone', 'aabe'], naics_codes_json: '["238210"]' },
-        errors: []
-    });
     const profileHtml = await ejs.renderFile(path.join(viewsDir, 'business', 'profile.ejs'), {
         csrfToken: 'csrf-p',
         user: { id: 1, type: 'business' },
@@ -142,12 +134,11 @@ test('registration and profile align all 10 certifications, strip none, and wire
 
     const expectedCerts = ['dbe', 'mbe', 'wbe', 'hub', 'hubzone', 'sdvosb', '8a', 'vosb', 'sbe', 'aabe'];
     for (const cert of expectedCerts) {
-        assert.match(regStep2, new RegExp(`name="certifications"\\s+value="${cert}"`), `register missing ${cert}`);
         assert.match(profileHtml, new RegExp(`name="certifications"\\s+value="${cert}"`), `profile missing ${cert}`);
     }
-    assert.doesNotMatch(regStep2, /name="certifications"\s+value="none"/);
-    assert.match(regStep2, /id="naics-directory-data"/);
-    assert.match(regStep2, /\/js\/naics-autocomplete\.js/);
+    assert.doesNotMatch(profileHtml, /name="certifications"\s+value="none"/);
+    assert.match(profileHtml, /id="naics-directory-data"/);
+    assert.match(profileHtml, /\/js\/naics-autocomplete\.js/);
     assert.match(profileHtml, /id="naics-directory-data"/);
     assert.match(profileHtml, /\/js\/naics-autocomplete\.js/);
 });

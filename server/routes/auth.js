@@ -7,6 +7,7 @@ const { getDb } = require('../database');
 const { signToken, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
 const { sendEmail, esc } = require('../config/email');
 const { authLimiter } = require('../middleware/rateLimit');
+const signup = require('../services/signup-flow');
 const router = express.Router();
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -64,6 +65,7 @@ router.get(['/login','/admin/login'], (req,res)=>{
     const adminOnly=req.path==='/admin/login';
     const message=res.locals.flash || req.session.flash || null;
     delete req.session.flash;
+    if(!adminOnly)signup.rememberNext(req);
     res.render('login',{
         title:adminOnly?'Administrator Sign In | EVOGOVCON':'Log In | EVOGOVCON',
         layout:'layouts/default',adminOnly,flash:message,redirect:req.query.redirect || ''
@@ -117,7 +119,8 @@ router.post(['/login','/admin/login'], authLimiter, async (req, res, next) => {
             prime:    '/prime/dashboard',
             admin:    '/admin/dashboard'
         };
-        res.redirect(redirectMap[foundType] || '/labor/dashboard');
+        const listing = foundType === 'admin' ? null : signup.takeNext(req);
+        res.redirect(listing || redirectMap[foundType] || '/labor/dashboard');
 
     } catch (err) {
         console.error('EVOGOVCON [auth/login]:', err);
@@ -295,8 +298,15 @@ router.post('/reset-password/:token', authLimiter, async (req, res) => {
     }
 });
 
+// The signup forms report the first time someone types in one of them.
+router.post('/register/started', (req, res) => {
+    signup.step(req, res, req.body?.role, 'start');
+    res.sendStatus(204);
+});
+
 // ── GET /register ──────────────────────────────────────────────────────────────
 router.get('/register', (req, res) => {
+    signup.rememberNext(req);
     res.render('register', {
         title: 'Choose Your Account Type | EVOGOVCON'
     });
