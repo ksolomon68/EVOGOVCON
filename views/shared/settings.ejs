@@ -5,7 +5,7 @@
 
 <section class="hero-section">
     <div class="hero-content hero-welcome">
-        <h1>⚙️ Account Settings</h1>
+        <h1>Account Settings</h1>
         <p>Manage your password, security credentials, and notification preferences.</p>
     </div>
 </section>
@@ -47,7 +47,7 @@
         <div style="border-top:1px solid var(--border-color);padding-top:1.25rem;">
             <h3 style="font-size:1rem;margin:0 0 0.75rem;">Quick Links</h3>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <a href="<%= basePath %>/profile" class="btn btn-sm btn-secondary">Edit Profile</a>
+                <% if (basePath !== '/admin') { %><a href="<%= basePath %>/profile" class="btn btn-sm btn-secondary">Edit Profile</a><% } %>
                 <a href="<%= basePath %>/messages" class="btn btn-sm btn-secondary">Messages</a>
                 <a href="/logout" class="btn btn-sm btn-outline">Sign Out</a>
             </div>

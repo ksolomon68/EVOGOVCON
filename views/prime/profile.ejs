@@ -144,7 +144,7 @@
   var tagsWrap  = document.getElementById('naics-tags');
   var naicsInput = document.getElementById('naics-input');
   var hiddenField = document.getElementById('naics_codes_json');
-  var codes = <%= JSON.stringify(Array.isArray(locals.prime?.naics_codes) ? locals.prime.naics_codes : []) %>;
+  var codes = JSON.parse(hiddenField.value || '[]');
 
   function updateHidden() {
     hiddenField.value = JSON.stringify(codes);

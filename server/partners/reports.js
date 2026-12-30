@@ -26,7 +26,7 @@ module.exports = (router, { admin, wrap, render }) => {
       )
         return res.sendStatus(400);
       const list = await query(
-        "SELECT o.id,o.name,o.category,c.name categoryName,o.stage,o.profile->>'$.area' area,t.config->>'$.end' renewal,t.enabled FROM sp_orgs o LEFT JOIN sp_categories c ON o.category=c.id LEFT JOIN sp_terms t ON o.id=t.org",
+        "SELECT o.id,o.name,o.category,c.name categoryName,o.stage,JSON_UNQUOTE(JSON_EXTRACT(o.profile,'$.area')) area,JSON_UNQUOTE(JSON_EXTRACT(t.config,'$.end')) renewal,t.enabled FROM sp_orgs o LEFT JOIN sp_categories c ON o.category=c.id LEFT JOIN sp_terms t ON o.id=t.org",
       );
       const selected = list.filter(
         (p) => (!partner || p.id === Number(partner)) && (!category || p.category === Number(category)),
@@ -46,13 +46,13 @@ module.exports = (router, { admin, wrap, render }) => {
         dates,
       );
       const programs = await query(
-        "SELECT p.org,COUNT(DISTINCT IF(p.enabled AND p.kind='Pilot' AND UTC_DATE() BETWEEN p.config->>'$.start' AND p.config->>'$.end',p.id,NULL)) pilots,COUNT(e.id) enrolled,SUM(e.complete) finished,SUM(e.attended) attended FROM sp_programs p LEFT JOIN sp_enrollments e ON e.program=p.id AND e.created" +
+        "SELECT p.org,COUNT(DISTINCT IF(p.enabled AND p.kind='Pilot' AND UTC_DATE() BETWEEN JSON_UNQUOTE(JSON_EXTRACT(p.config,'$.start')) AND JSON_UNQUOTE(JSON_EXTRACT(p.config,'$.end')),p.id,NULL)) pilots,COUNT(e.id) enrolled,SUM(e.complete) finished,SUM(e.attended) attended FROM sp_programs p LEFT JOIN sp_enrollments e ON e.program=p.id AND e.created" +
           range +
           ' GROUP BY p.org',
         dates,
       );
       const reminders = await query(
-        "SELECT org,title,details->>'$.date' due FROM sp_items WHERE kind='Follow-up' AND visibility='Internal' ORDER BY due",
+        "SELECT org,title,JSON_UNQUOTE(JSON_EXTRACT(details,'$.date')) due FROM sp_items WHERE kind='Follow-up' AND visibility='Internal' ORDER BY due",
       );
       const retained = await query(
         "SELECT DISTINCT org FROM sp_history WHERE created<? AND (message LIKE '%→ Active ·%' OR message LIKE '%→ Approved ·%')",

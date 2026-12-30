@@ -112,6 +112,7 @@ const NAV_CONFIG = {
             { group: 'Company', label: 'My Profile',    href: '/prime/profile/edit',   icon: 'user' },
             { group: 'Company', label: 'Analytics',     href: '/prime/analytics',      icon: 'chart' },
             { group: 'Company', label: 'Plan Tools',    href: '/prime/tools',          icon: 'briefcase' },
+            { group: 'Account & help', label: 'Resources', href: '/prime/resources',   icon: 'book' },
             { group: 'Account & help', label: 'Settings', href: '/prime/settings',     icon: 'settings' },
             { group: 'Account & help', label: 'Help & FAQ', href: '/prime/faq',        icon: 'help' }
         ]
@@ -149,7 +150,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title><%= (locals.title && locals.title !== 'layouts/dashboard') ? locals.title : 'Dashboard | EVOGOVCON' %></title>
+    <title><%= (locals.title && locals.title !== 'layouts/dashboard') ? (/EVOGOVCON/.test(locals.title) ? locals.title : locals.title + ' | EVOGOVCON') : 'Dashboard | EVOGOVCON' %></title>
     
     <link rel="icon" href="/images/favicon-96.png" type="image/png" sizes="96x96">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -172,6 +173,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
     <link rel="stylesheet" href="/css/partners.css?v=4">
     <link rel="stylesheet" href="/css/portal-system.css?v=3">
     <link rel="stylesheet" href="/css/live-board.css?v=7">
+    <link rel="stylesheet" href="/css/page-alignment.css?v=1">
     <% if (locals.report && locals.title === 'Opportunity Report') { %>
     <link rel="stylesheet" href="/css/member-report.css?v=1">
     <% } %>
@@ -237,14 +239,14 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
             <div class="header-top-right">
                 <!-- Messages Shortcut -->
                 <a href="<%= navCfg.messagesHref %>" class="btn btn-sm btn-outline messages-shortcut-btn" aria-label="Messages">
-                    <%- icon('mail', 16) %> Messages
+                    <%- icon('mail', 16) %> <span class="btn-text">Messages</span>
                 </a>
 
                 <!-- Notification Bell -->
                 <div class="notification-container">
                     <button id="notification-bell" class="notification-bell" aria-label="Notifications">
                         <%- icon('bell', 18) %>
-                        <span id="notification-badge" class="badge notification-badge">0</span>
+                        <span id="notification-badge" class="badge notification-badge" style="display:none">0</span>
                     </button>
                     <div id="notification-announcer" class="sr-only" role="status" aria-live="polite"></div>
                     <div id="notification-dropdown" class="notification-dropdown">
@@ -272,7 +274,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
 
                 <!-- Always-Visible Sign Out Button -->
                 <a href="/logout" onclick="localStorage.removeItem('wfc_user');" class="btn btn-sm sign-out-btn" aria-label="Sign Out">
-                    <%- icon('logout', 16) %> Sign Out
+                    <%- icon('logout', 16) %> <span class="btn-text">Sign Out</span>
                 </a>
             </div>
         </header>

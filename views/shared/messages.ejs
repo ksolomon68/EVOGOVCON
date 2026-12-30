@@ -9,7 +9,7 @@
 
 <section class="hero-section">
     <div class="hero-content hero-welcome">
-        <h1>💬 Messages &amp; Document Sharing</h1>
+        <h1>Messages &amp; Document Sharing</h1>
         <p>Message and share project documents with accepted connections, approved/awarded project partners, and platform support. Labor communicates with small businesses; small businesses communicate with labor and primes.</p>
         <% if (locals.supportRecipient) { %>
             <a class="btn btn-primary" href="<%= basePath %>/messages?recipient=<%= encodeURIComponent('admin:' + supportRecipient.id) %>#message-compose">Message EVOBRAND</a>

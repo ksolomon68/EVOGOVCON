@@ -7,7 +7,7 @@
 
 <section class="hero-section">
     <div class="hero-content hero-welcome">
-        <h1>⭐ <%= user.type==='worker'?'Saved Jobs':'Saved Opportunities' %></h1>
+        <h1><%= user.type==='worker'?'Saved Jobs':'Saved Opportunities' %></h1>
         <p><%= user.type==='worker' ? 'Jobs you have bookmarked. Apply before they close.' : 'Contracting opportunities you have bookmarked. Submit your applications before the deadline.' %></p>
     </div>
 </section>

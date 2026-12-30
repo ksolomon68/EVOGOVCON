@@ -19,7 +19,7 @@
         <p><%= opp.listing_type !== 'job' && opp.posted_by_type === 'prime' ? 'Request for Qualifications (RFQ) · ' : '' %><%= opp.posted_by_name || 'EVOGOVCON' %> · Status: <strong><%= opp.status %></strong></p>
     </div>
 </section>
-<section class="recommendations-list" style="padding:var(--space-xl)"><dl><dt>Category</dt><dd><%= opp.category_name %></dd><dt>Location</dt><dd><%= opp.district_name %></dd><dt>Estimated value</dt><dd><%= opp.estimated_value || 'Not specified' %></dd><dt>Deadline</dt><dd><%= opp.due_date ? (locals.formatClosing?.(opp).when || opp.due_date) : 'Open until filled' %></dd></dl>
+<section class="recommendations-list" style="padding:var(--space-xl)"><dl class="opp-facts"><div><dt>Category</dt><dd><%= opp.category_name %></dd></div><div><dt>Location</dt><dd><%= opp.district_name %></dd></div><div><dt>Estimated value</dt><dd><%= opp.estimated_value || 'Not specified' %></dd></div><div><dt>Deadline</dt><dd><%= opp.due_date ? (locals.formatClosing?.(opp).when || opp.due_date) : 'Open until filled' %></dd></div></dl>
 <h2>Scope</h2><p style="white-space:pre-wrap"><%= opp.scope_summary %></p><h2>Requirements</h2><p style="white-space:pre-wrap"><%= opp.requirements || 'See scope of work.' %></p><p>Certifications: <%= opp.certifications || 'Not specified' %></p><p>Submission: <%= opp.submission_method || 'Online portal' %></p>
 <% const DETAIL_LINK_SUFFIX = {
     sam: ' on SAM.gov',

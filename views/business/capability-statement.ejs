@@ -123,6 +123,17 @@
       font-size: 1rem;
       text-decoration: none;
     }
+    .site-header { background: #0B0F19 !important; }
+    @media screen and (max-width: 700px) {
+      .cap-page { padding: 1.5rem 1.25rem; }
+      .cap-two-col { grid-template-columns: minmax(0, 1fr); }
+      .cap-contact-grid { grid-template-columns: 1fr 1fr; }
+      .cap-contact-item { overflow-wrap: anywhere; }
+      .cap-footer { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .cap-footer > div { text-align: left !important; }
+      .print-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+      .print-actions :is(.btn-print, .btn-back) { margin: 0; }
+    }
     @media print {
       .print-actions, .no-print { display: none !important; }
       .cap-page { padding: 0.4in 0.5in; }

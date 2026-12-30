@@ -5,7 +5,7 @@
 
 <section class="hero-section">
     <div class="hero-content hero-welcome">
-        <h1>📥 <%= user.type==='business'?'Job Applications':'Submitted Applications' %></h1>
+        <h1><%= user.type==='business'?'Job Applications':'Submitted Applications' %></h1>
         <p><%= user.type==='business'?'Review labor applications for your jobs.':'Review applications from small businesses and subcontractors.' %></p>
     </div>
 </section>

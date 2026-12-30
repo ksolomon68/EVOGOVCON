@@ -20,7 +20,9 @@ const BUILTIN_RESOURCES = [
   { title: 'SBA Federal Contracting Guide', description: 'Official Small Business Administration guide to winning federal and subcontracting opportunities.', url: 'https://www.sba.gov/federal-contracting/contracting-guide', icon: '💼', category: 'Federal Basics' },
   { title: 'Set-Aside & Certification Programs', description: 'Learn how 8(a), HUBZone, WOSB, and SDVOSB set-aside contracts work and how to qualify.', url: 'https://www.sba.gov/federal-contracting/contracting-assistance-programs', icon: '🏷️', category: 'Certifications' },
   { title: 'Subcontracting & Prompt Pay Rules', description: 'Understand prime-to-subcontractor payment terms, milestone billing, and federal prompt payment protections.', url: 'https://www.sba.gov/federal-contracting/contracting-guide/prime-subcontracting', icon: '🤝', category: 'Subcontracting' },
-  { title: 'Vendor Readiness Checklist', description: 'Interactive step-by-step checklist tracking Federal, State, and Subcontractor readiness milestones.', url: basePath + '/checklist', icon: '✅', category: 'EVOGOVCON Tool' },
+  role === 'prime'
+    ? { title: 'Readiness Report', description: 'Your readiness score, the gaps to close and a 90-day plan.', url: basePath + '/readiness-report', icon: '✅', category: 'EVOGOVCON Tool' }
+    : { title: 'Vendor Readiness Checklist', description: 'Interactive step-by-step checklist tracking Federal, State, and Subcontractor readiness milestones.', url: basePath + '/checklist', icon: '✅', category: 'EVOGOVCON Tool' },
   { title: 'Portal Help & FAQ', description: 'Answers to common questions about profiles, NAICS matching, capability statements, and bidding.', url: basePath + '/faq', icon: '❓', category: 'EVOGOVCON Tool' }
 ];
 
@@ -63,7 +65,7 @@ const allResources = portals.concat(dbResources).concat(BUILTIN_RESOURCES.filter
 
 <section class="hero-section">
   <div class="hero-content hero-welcome">
-    <h1>📚 Contracting Resource Library</h1>
+    <h1>Contracting Resource Library</h1>
     <p>Curated federal and state contracting guides, certification portals, and interactive readiness tools.</p>
   </div>
 </section>

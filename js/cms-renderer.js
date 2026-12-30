@@ -126,7 +126,9 @@
         });
 
         // Update <title> and <meta name="description">
-        if (pageData.meta) {
+        // Sub-pages such as /labor/register share a page's content but keep their own title.
+        const ownsMeta = document.body.getAttribute('data-cms-page') || window.location.pathname.startsWith('/pages/');
+        if (pageData.meta && ownsMeta) {
             if (pageData.meta.title) document.title = pageData.meta.title;
             const metaDesc = document.querySelector('meta[name="description"]');
             if (metaDesc && pageData.meta.description) {
