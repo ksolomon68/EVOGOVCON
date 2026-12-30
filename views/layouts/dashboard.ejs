@@ -175,9 +175,9 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
     <% if (locals.report && locals.title === 'Opportunity Report') { %>
     <link rel="stylesheet" href="/css/member-report.css?v=1">
     <% } %>
-    <% if (locals.assessment) { %><link rel="stylesheet" href="/css/readiness-report.css?v=2"><% } %>
+    <% if (locals.assessment) { %><link rel="stylesheet" href="/css/readiness-report.css?v=3"><% } %>
 </head>
-<body class="dashboard-v2">
+<body class="dashboard-v2<%= locals.assessment ? ' readiness-page' : '' %>">
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <!-- Server-Rendered Caltrans Sidebar -->
@@ -236,7 +236,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
 
             <div class="header-top-right">
                 <!-- Messages Shortcut -->
-                <a href="<%= navCfg.messagesHref %>" class="btn btn-sm btn-outline messages-shortcut-btn">
+                <a href="<%= navCfg.messagesHref %>" class="btn btn-sm btn-outline messages-shortcut-btn" aria-label="Messages">
                     <%- icon('mail', 16) %> Messages
                 </a>
 
@@ -271,7 +271,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
                 </div>
 
                 <!-- Always-Visible Sign Out Button -->
-                <a href="/logout" onclick="localStorage.removeItem('wfc_user');" class="btn btn-sm sign-out-btn">
+                <a href="/logout" onclick="localStorage.removeItem('wfc_user');" class="btn btn-sm sign-out-btn" aria-label="Sign Out">
                     <%- icon('logout', 16) %> Sign Out
                 </a>
             </div>

@@ -58,3 +58,62 @@
     .rr-line,.rr-summary,.rr-steps,.ready-report aside { break-inside:avoid; }
     .ready-report h2,.rr-kicker { break-after:avoid; }
 }
+
+/* Keep the mobile portal chrome and report on the same navy surface. */
+@media screen and (max-width: 800px) {
+    .readiness-page {
+        --rr-navy:#0f172a;
+        --rr-slate:#1e293b;
+        --rr-bright:#67e8f9;
+    }
+    .readiness-page :is(.dashboard-container,.main-content,#header-top) {
+        background:var(--rr-navy)!important;
+    }
+    .readiness-page #header-top { border:0!important; border-radius:0; box-shadow:0 1px #25475b; }
+    .readiness-page #header-top :is(.mobile-toggle-btn,.messages-shortcut-btn,.notification-bell,.sign-out-btn) {
+        background:var(--rr-slate)!important;
+        color:var(--rr-bright)!important;
+        border:1px solid #345269!important;
+        box-shadow:none;
+        white-space:nowrap;
+        padding:0 10px;
+        min-height:40px;
+    }
+    .readiness-page #header-top :is(.header-avatar,.header-user-info,.header-portal-title) { display:none!important; }
+    .readiness-page .header-top-left::after {
+        content:""; width:clamp(88px,27vw,150px); height:36px;
+        background:url(/images/evogovcon-logo-v2.png) center / contain no-repeat;
+    }
+    .readiness-page #header-top .messages-shortcut-btn { font-size:0!important; gap:0; width:40px; }
+    .readiness-page #header-top .header-top-right { gap:7px; }
+    .readiness-page #header-top .notification-badge { background:#06b6d4; color:var(--rr-navy); inset:0 0 auto auto; width:auto; min-width:16px; height:16px; line-height:14px; padding:0 3px; transform:none; border:1px solid var(--rr-navy); }
+    .readiness-page .ready-report {
+        --ink:#f8fafc;
+        --line:#30455d;
+        --link:var(--rr-bright);
+        --tint:var(--rr-slate);
+        background:var(--rr-navy);
+        border-inline:0;
+        border-radius:12px 12px 0 0;
+        color-scheme:dark;
+    }
+    .ready-report .rr-cover {
+        background:url(board-contours.svg) right top / 75% auto no-repeat,
+                   linear-gradient(115deg,var(--rr-navy),#103b51);
+    }
+    .ready-report :is(p,.rr-grid nav a) { color:#cbd5e1; }
+    .ready-report :is(button,.rr-action) { color:var(--rr-navy); }
+    .ready-report :is(h3,.rr-line label,.rr-grid strong) { color:#f8fafc; }
+    .ready-report .rr-gauge { background:conic-gradient(var(--cyan) var(--score),#38536a 0); }
+    .ready-report .rr-gauge div { background:var(--rr-slate); }
+    .ready-report :is(.rr-line select,.rr-steps li) { background:var(--rr-slate); color:#f8fafc; }
+    .ready-report .rr-steps [aria-current=step] { background:#10445a; color:var(--rr-bright); }
+}
+@media screen and (max-width: 530px) {
+    .ready-report .rr-summary { flex-direction:row; align-items:center; padding:1rem; }
+    .ready-report .rr-gauge div { width:74px; height:74px; }
+    .ready-report .rr-gauge strong { font-size:1.6rem; }
+}
+@media screen and (max-width: 369px) {
+    .readiness-page #header-top .sign-out-btn { font-size:0!important; gap:0; width:40px; }
+}
