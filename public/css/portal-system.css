@@ -195,6 +195,13 @@ body.dashboard-v2 .dash-panel {
     .evo-today { grid-template-columns: 1fr; }
 }
 
+/* main.css makes every .btn full width at this size, which would squeeze the text to nothing. */
+@media (max-width: 480px) {
+    .evo-todo li { flex-wrap: wrap; align-items: flex-start; }
+    .evo-todo-text { flex-basis: calc(100% - 28px - 0.85rem); }
+    .evo-todo .btn { width: calc(100% - 28px - 0.85rem); margin-left: auto; }
+}
+
 /* ── Readiness checklist tabs and progress ─────────────────────────────── */
 body.dashboard-v2 .checklist-tabs {
     display: flex; gap: 0.25rem; border-bottom: 1px solid var(--evo-line); margin: 0 0 1rem;
