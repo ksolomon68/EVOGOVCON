@@ -1,0 +1,102 @@
+<%
+const r=assessment, seat=locals.user?.seat;
+const sections={summary:'Executive summary',score:'Readiness score',capabilities:'Capabilities and gaps',buyers:r.worker?'Target employers':'Target buyers',stage:'Growth stage',plan:'90-day plan',path:'Your pathway'};
+const strength=r.pillars.filter(p=>p.earned===p.weight);
+const audience=r.worker?'employers':'buyers';
+%>
+<article class="ready-report">
+  <div class="rr-cover">
+    <div class="rr-kicker">EVOGOVCON &nbsp; / &nbsp; Member assessment</div>
+    <h1>Your readiness report</h1>
+    <p><strong><%= r.name %></strong> · <%= r.date %> UTC</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  <div class="rr-grid">
+    <nav aria-label="Report sections">
+      <strong>In this report</strong>
+      <% Object.entries(sections).forEach(([id,label],i)=>{ %>
+        <a href="#<%= id %>"><span>0<%= i+1 %></span> <%= label %></a>
+      <% }) %>
+    </nav>
+    <div>
+      <section id="summary">
+        <div class="rr-kicker">01 / Executive summary</div>
+        <h2><%= r.stages[r.stage] %></h2>
+        <div class="rr-summary">
+          <div class="rr-gauge" style="--score:<%= r.score %>%"><div><strong><%= r.score %></strong> / 100</div></div>
+          <div><b><%= r.level %></b><p><%= strength.length %> of <%= r.pillars.length %> preparation areas have full points. <%= r.rated %> of <%= r.skills.length %> capabilities rated.</p></div>
+        </div>
+        <p><strong>First action</strong> · <%= r.first %></p>
+        <% if(strength.length) { %><p><strong>On file</strong> · <%= strength.map(p=>p.title).join(', ') %></p><% } %>
+        <p><strong>Evidence</strong> · Account records and self-reported information. Check qualifications and eligibility with each <%= r.worker?'employer':'buyer' %>.</p>
+      </section>
+      <section id="score">
+        <div class="rr-kicker">02 / Readiness score</div>
+        <h2>What contributes to your score</h2>
+        <p><%= r.business?'This score uses the same weights as your Readiness Center.':'Each completed profile check earns 20 points.' %> The points below add up to your score. Self-ratings are separate.</p>
+        <% for(const p of r.pillars) { %>
+          <div class="rr-line"><div><strong><%= p.title %></strong><p><%= p.summary %></p>
+            <% if(!seat){ %><a href="<%= p.actionHref %>"><%= p.actionLabel %> →</a><% } %>
+          </div><b><%= p.earned %> / <%= p.weight %></b></div>
+        <% } %>
+        <details><summary>How to interpret this assessment</summary>
+          <p>Below 55 points, start with basic records. From 55 to 84, fill gaps. At 85 or above, review the evidence against a specific notice. A score cannot confirm registration, financial strength or award likelihood.</p>
+        </details>
+      </section>
+      <section id="capabilities">
+        <div class="rr-kicker">03 / Capabilities and gaps</div>
+        <h2>What can you demonstrate?</h2>
+        <p>Rate each area using the strongest evidence you could show today. Leave unknowns blank. Ratings below 3 identify areas to develop.</p>
+        <form method="post" action="<%= basePath %>/readiness-report">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% for(const c of r.skills){ %>
+            <div class="rr-line"><div><label for="rating-<%= c.key %>"><%= c.label %></label><p><%= c.action %></p></div>
+              <select id="rating-<%= c.key %>" name="<%= c.key %>" <%= seat?'disabled':'' %>>
+                <option value="">Unrated</option>
+                <% r.scale.forEach((label,i)=>{ %><option value="<%= i %>" <%= c.value===i?'selected':'' %>><%= i %> · <%= label %></option><% }) %>
+              </select>
+              <strong class="rr-paper"><%= c.value===null?'Unrated':c.value+'/4 · '+r.scale[c.value] %></strong>
+            </div>
+          <% } %>
+          <% if(!seat){ %><button type="submit">Save ratings and update plan</button><% } %>
+        </form>
+        <aside><strong>Priority gaps</strong>
+          <% if(!r.weak.length) { %><p><%= r.complete?'All rated areas are repeatable or documented. Review the evidence before your next submission.':'No gaps identified in the ratings so far. Unrated areas are still unknown.' %></p><% } %>
+          <% for(const c of r.weak.slice(0,3)){ %><p><b><%= c.label %> · <%= c.value %>/4</b> — <%= c.action %></p><% } %>
+        </aside>
+      </section>
+      <section id="buyers">
+        <div class="rr-kicker">04 / <%= sections.buyers %></div>
+        <h2>Who to research first</h2>
+        <p>Up to three <%= audience %> ranked by open listings that match your NAICS codes and work coverage. Review the linked notice for scope and eligibility.</p>
+        <% for(const b of r.buyers) { %>
+          <div class="rr-line"><div><strong><%= b.name %></strong><p>NAICS <%= b.code %> · <%= b.count %> matching <%= b.count===1?'listing':'listings' %></p>
+          <a href="/opportunities/<%= encodeURIComponent(b.id) %>"><%= b.title %> →</a></div></div>
+        <% } %>
+        <% if(!r.buyers.length){ %><aside><%= r.profile.length?'No matching named publishers yet. Review your coverage or check again after new listings arrive.':'Add relevant NAICS codes to identify potential '+audience+'.' %></aside><% } %>
+        <a href="<%= basePath %>/report">Open opportunity report →</a>
+      </section>
+      <section id="stage">
+        <div class="rr-kicker">05 / Growth stage</div>
+        <h2><%= r.stages[r.stage] %></h2>
+        <ol class="rr-steps"><% r.stages.forEach((s,i)=>{ %><li aria-current="<%= r.stage===i?'step':'false' %>">0<%= i+1 %><br><%= s %></li><% }) %></ol>
+        <p><%= ['Build your records to 55 points before moving to delivery evidence.','Reach 85 points and document each capability at level 3 or higher. Unrated areas still need review.','Your records and ratings support a search. Review codes and coverage until a named publisher matches.','You have a matching notice and documented or repeatable capabilities. Check the specific requirements before proceeding.'][r.stage] %></p>
+      </section>
+      <section id="plan">
+        <div class="rr-kicker">06 / Positioning and action plan</div>
+        <h2>Your next 90 days</h2>
+        <aside><strong>Draft introduction</strong>
+          <p><%= r.name %> · <%= r.offer || (r.profile.length?'NAICS '+r.profile.join(', '):'[Describe your specialty]') %></p>
+          <p>For <%= r.buyers[0]?.name || '[target organization]' %>, <%= r.worker?'I can contribute':'we can deliver' %> [specific outcome]. A comparable example is [project and measurable result].</p>
+        </aside>
+        <% for(const [days,title,task] of r.plan){ %><div class="rr-line"><div><span class="rr-kicker"><%= days %></span><h3><%= title %></h3><p><%= task %></p></div></div><% } %>
+      </section>
+      <section id="path">
+        <div class="rr-kicker">07 / Your pathway</div>
+        <h2><%= r.worker?'From preparation to placement':r.stage<3?'Start with a focused scope':'Evaluate a specific bid' %></h2>
+        <p><%= r.worker?'Compare one opening with your documented experience and confirm availability before applying.':r.stage<3?'Consider a subcontract with defined deliverables. Confirm the prime’s payment terms, insurance requirements and reporting expectations.':'Compare direct bidding with teaming. Seek a partner when a required capability exceeds your documented capacity.' %></p>
+        <a class="rr-action" href="<%= r.business?'/business/readiness':r.worker?'/labor/checklist':'/prime/documents' %>"><%= r.business?'Open Readiness Center':r.worker?'Open readiness checklist':'Review capability statement' %> →</a>
+      </section>
+    </div>
+  </div>
+</article>

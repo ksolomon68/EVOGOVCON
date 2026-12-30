@@ -1093,3 +1093,28 @@ test('opportunity reports are private to active members of each portal', async (
     assert.equal((await clients.worker.request('/business/report')).status,403);
     assert.notEqual((await fetch(base+'/business/report',{redirect:'manual'})).status,200);
 });
+
+test('readiness is separate from opportunities and ratings are private, validated and editable', async()=>{
+    for(const [role,portal] of [['business','business'],['worker','labor'],['prime','prime']]){
+        const {text,res}=await clients[role].page('/'+portal+'/readiness-report');
+        assert.equal(res.status,200);
+        assert.match(text,/Your next 90 days/);
+        assert.match(text,/readiness-report.css/);
+        assert.match(text,/Open opportunity report/);
+        assert.match(res.headers.get('cache-control'),/no-store/);
+    }
+    const path='/business/readiness-report';
+    assert.equal((await clients.worker.request(path)).status,403);
+    assert.equal((await clients.business.request(path,{method:'POST'})).status,403);
+    const ratings={service:'4',performance:'1',capacity:'',finance:'3',contracts:'3',partners:'3',leadership:'4',compliance:'3'};
+    try {
+        assert.equal((await clients.business.post(path,{...ratings,finance:'9'})).status,400);
+        assert.equal((await clients.business.post(path,ratings)).status,303);
+        assert.match((await clients.business.page(path)).text,/Past performance · 1\/4/);
+        assert.doesNotMatch((await clients.prime.page('/prime/readiness-report')).text,/Past performance · 1\/4/);
+        assert.equal((await clients.business.post(path,{...ratings,performance:'4'})).status,303);
+        assert.doesNotMatch((await clients.business.page(path)).text,/Past performance · 1\/4/);
+    } finally {
+        await db.execute("DELETE FROM readiness_assessments WHERE member_type='business' AND member_id=?",[clients.businessId]);
+    }
+});

@@ -2,6 +2,11 @@
 
 // Additive migrations work on both MySQL 8 and MariaDB. Never swallow failures.
 module.exports = async function migrate(db) {
+    await db.execute(`CREATE TABLE IF NOT EXISTS readiness_assessments (
+        member_type VARCHAR(20) NOT NULL, member_id INT NOT NULL, answers TEXT NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (member_type,member_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
     const [columns] = await db.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND COLUMN_NAME = 'posted_by_type'");
     if (!columns.length) await db.execute("ALTER TABLE opportunities ADD COLUMN posted_by_type VARCHAR(20) NOT NULL DEFAULT 'prime'");
     await db.execute(`CREATE TABLE IF NOT EXISTS capability_documents (

@@ -58,6 +58,7 @@ const NAV_CONFIG = {
             { group: 'Network', label: 'Messages',       href: '/labor/messages',   icon: 'mail' },
             { group: 'Profile', label: 'My Profile',     href: '/labor/profile',    icon: 'user' },
             { group: 'Profile', label: 'Upload Resume',  href: '/labor/documents',  icon: 'upload' },
+            { group: 'Profile', label: 'Readiness Report', href: '/labor/readiness-report', icon: 'clipboard' },
             { group: 'Profile', label: 'Readiness Checklist', href: '/labor/checklist', icon: 'checklist' },
             { group: 'Profile', label: 'Analytics',      href: '/labor/analytics',  icon: 'chart' },
             { group: 'Account & help', label: 'Resources', href: '/labor/resources', icon: 'book' },
@@ -85,6 +86,7 @@ const NAV_CONFIG = {
             { group: 'Network', label: 'Messages',       href: '/business/messages',  icon: 'mail' },
             { group: 'Profile & readiness', label: 'My Profile', href: '/business/profile', icon: 'user' },
             { group: 'Profile & readiness', label: 'Readiness Center', href: '/business/readiness', icon: 'shield' },
+            { group: 'Profile & readiness', label: 'Readiness Report', href: '/business/readiness-report', icon: 'clipboard' },
             { group: 'Profile & readiness', label: 'Readiness Checklist', href: '/business/checklist', icon: 'checklist' },
             { group: 'Profile & readiness', label: 'Analytics', href: '/business/analytics', icon: 'chart' },
             { group: 'Account & help', label: 'Resources', href: '/business/resources', icon: 'book' },
@@ -105,6 +107,7 @@ const NAV_CONFIG = {
             { group: 'Sourcing', label: 'Search Small Businesses', href: '/prime/search/businesses', icon: 'building' },
             { group: 'Sourcing', label: 'Connections',  href: '/prime/connections',    icon: 'connect' },
             { group: 'Sourcing', label: 'Messages',     href: '/prime/messages',       icon: 'mail' },
+            { group: 'Company', label: 'Readiness Report', href: '/prime/readiness-report', icon: 'clipboard' },
             { group: 'Company', label: 'Capability Statement', href: '/prime/documents', icon: 'upload' },
             { group: 'Company', label: 'My Profile',    href: '/prime/profile/edit',   icon: 'user' },
             { group: 'Company', label: 'Analytics',     href: '/prime/analytics',      icon: 'chart' },
@@ -172,6 +175,7 @@ const navCfg = NAV_CONFIG[currentRole] || NAV_CONFIG.worker;
     <% if (locals.report && locals.title === 'Opportunity Report') { %>
     <link rel="stylesheet" href="/css/member-report.css?v=1">
     <% } %>
+    <% if (locals.assessment) { %><link rel="stylesheet" href="/css/readiness-report.css?v=1"><% } %>
 </head>
 <body class="dashboard-v2">
     <a href="#main-content" class="skip-link">Skip to main content</a>

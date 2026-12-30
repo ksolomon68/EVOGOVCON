@@ -47,6 +47,25 @@ async function opportunity(req) {
 const open = lifecycle.isOpen;
 function publisher(req, res, next) { return ['prime','business','admin'].includes(req.user.type) ? next() : res.status(403).send('Only posting owners and administrators can manage listings.'); }
 
+const readinessReport = require('../services/readiness-report');
+const readinessPath = '/:portal(labor|business|prime)/readiness-report';
+router.get(readinessPath, ...portalAuth, wrap(async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    res.render('shared/readiness-report', {
+        title:'Readiness Report',basePath:'/'+req.params.portal,
+        assessment:await readinessReport.load(getDb(),req.user,req.account)
+    });
+}));
+router.post(readinessPath, ...portalAuth, csrf, wrap(async (req,res) => {
+    if (req.user.seat) return res.status(403).send('Only the account owner can change readiness ratings.');
+    const answers = readinessReport.parseAnswers(req.body,req.user.type==='worker');
+    if (!answers) return res.status(400).send('Check your ratings and try again.');
+    await getDb().execute(`INSERT INTO readiness_assessments (member_type,member_id,answers)
+        VALUES (?,?,?) ON DUPLICATE KEY UPDATE answers=VALUES(answers)`,
+        [req.user.type,req.user.id,JSON.stringify(answers)]);
+    res.redirect(303,'/'+req.params.portal+'/readiness-report#capabilities');
+}));
+
 router.get('/:portal(labor|business|prime)/report', ...portalAuth, wrap(async (req,res) => {
     const report = await require('../services/member-report').load(getDb(),req.user,req.account,req.query);
     res.set('Cache-Control','private, no-store');
